@@ -100,7 +100,9 @@ func _run() -> void:
 	_check("swiping scrolls the deck", viewer._grid._scroll.scroll_vertical > 50)
 	_check("and opens no details", hover._panel == null)
 	await _wait(1.0)
-	# The swipe flings the deck to its end, where the last card is in view.
+	# To the end of the deck, where the last card is in view.
+	viewer._grid._scroll.scroll_vertical = 100000
+	await _wait(0.1)
 	await _tap(_center(viewer._grid._grid.get_children()[-1]))
 	_check("tapping a deck card opens its details", hover._panel != null)
 	_game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)

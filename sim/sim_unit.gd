@@ -69,6 +69,8 @@ var breath_dir := Vector2.LEFT
 var air_left := 0.0
 var air_from := Vector2.ZERO
 var air_to := Vector2.ZERO
+## Seconds until the unit can leap again.
+var leap_wait := 0.0
 
 
 ## Whether enemies can target and hurt it right now.

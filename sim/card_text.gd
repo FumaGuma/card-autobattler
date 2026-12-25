@@ -80,6 +80,8 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_keyword(out, "Raider", "runs around the fight to attack the enemy camp")
 	elif float(def.get("damage", 0.0)) > 0.0:
 		_plain(out, TARGETING.get(def.get("targeting", "nearest"), ""))
+	if def.has("leap"):
+		_keyword(out, "Leap", "jumps over enemies that block its way")
 	match def.get("temperament", "aggressive"):
 		"scared":
 			_keyword(out, "Scared", "flees enemies within %d" % int(def.get("flee_radius", 0)))

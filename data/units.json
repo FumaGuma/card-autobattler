@@ -5,7 +5,7 @@
     "tower_chance": 0.4
   },
   "siege": {
-    "camp_hp": 450, "energy_rate": 1.0, "max_units": 16,
+    "camp_hp": 450, "energy_rate": 1.0,
     "alarm_at": 0.5, "alarm_reach": 420, "alarm_fear": 1.5, "alarm_energy": 5,
     "burn_after": 50, "burn_growth": 0.0022, "time_limit": 90,
     "defeat": 12, "min_defeat": 3
@@ -371,6 +371,7 @@
     "wolf": {
       "name": "Wolf", "icon": "wolf-head", "factions": ["warband"], "plural": "Wolves", "token": true, "cost": 0,
       "hp": 55, "damage": 6, "attack_cooldown": 0.7, "range": 8, "speed": 95, "aggro": 300,
+      "leap": {"distance": 130, "cooldown": 6, "time": 0.4},
       "targeting": "weakest", "temperament": "aggressive",
       "shape": "circle", "glyph": "w", "accent": "#ffe27a", "scale": 0.8
     },
@@ -466,13 +467,15 @@
 
     "dire_wolf": {
       "name": "Dire Wolf", "icon": "wolf-head", "plural": "Dire Wolves", "cost": 2,
-      "hp": 90, "damage": 8, "attack_cooldown": 0.7, "range": 8, "speed": 115, "aggro": 700,
+      "hp": 80, "damage": 8, "attack_cooldown": 0.7, "range": 8, "speed": 115, "aggro": 700,
+      "leap": {"distance": 130, "cooldown": 6, "time": 0.4},
       "targeting": "weakest", "temperament": "aggressive",
       "shape": "diamond", "glyph": "w", "accent": "#e6e0d2", "scale": 0.95
     },
     "alpha_wolf": {
       "name": "Alpha Wolf", "icon": "wolf-howl", "plural": "Alpha Wolves", "cost": 4,
       "hp": 190, "damage": 11, "attack_cooldown": 0.8, "range": 8, "speed": 100, "aggro": 500,
+      "leap": {"distance": 130, "cooldown": 6, "time": 0.4},
       "targeting": "weakest", "temperament": "aggressive",
       "aura": {"radius": 150, "damage_bonus": 0.3},
       "shape": "diamond", "glyph": "A", "accent": "#ffe27a", "scale": 1.25

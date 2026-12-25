@@ -69,6 +69,8 @@
   "battles": {
     "harvest": {"name": "The Harvest", "hint": "Scythes, chains and fire cut through crowds. Shoot them, or send few and sturdy units.", "might": 0.2,
       "army": ["reaper", "reaper", "reaper", "chain_wrecker", "fire_breather", "fire_breather", "orc_grunt", "orc_grunt"]},
+    "wolf_pack": {"name": "Wolf Pack", "hint": "Wolves leap over whoever stands in the way of the weakest. Guard your archers up close.", "might": 0.2,
+      "army": ["dire_wolf", "dire_wolf", "dire_wolf", "dire_wolf", "dire_wolf", "dire_wolf", "alpha_wolf", "alpha_wolf"]},
     "goblin_flood": {"name": "Goblin Flood", "hint": "Many small bodies at once. Splash and explosions shine here.", "might": 0.2,
       "army": ["goblin_pack", "goblin_pack", "goblin_pack", "goblin_pack", "goblin_pack", "goblin_pack", "orc_grunt", "orc_shaman"]},
     "iron_column": {"name": "Iron Column", "hint": "Armor everywhere. Small hits barely scratch it.", "might": 0.2,

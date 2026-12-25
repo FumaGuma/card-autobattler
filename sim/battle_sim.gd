@@ -55,6 +55,8 @@ const CUT_IN := 150.0
 ## Raiders also hunt shooters this near who have no fighter within RAID_GUARD of them.
 const RAID_HUNT := 220.0
 const RAID_GUARD := 110.0
+## Gap to an enemy in the way at which a leap goes off.
+const LEAP_CONTACT := 16.0
 ## Gap to an enemy fighter at which a shadowstep goes off.
 const STEP_CONTACT := 14.0
 
@@ -317,7 +319,7 @@ func _update_side(state: SideState) -> void:
 		return
 	state.energy = minf(state.max_energy, state.energy + state.regen * DT)
 	var cost := card_cost(state.side, id)
-	if state.energy < cost or not _has_room(state.side):
+	if state.energy < cost:
 		return
 	state.energy -= cost
 	state.draw_pile.pop_front()
@@ -346,11 +348,6 @@ func _update_side(state: SideState) -> void:
 		state.reshuffle(rng)
 		_order_by_keywords(state)
 		state.fallen = 0
-
-
-## Whether another unit fits on the field. In a siege cards wait for room, and summons that find none don't come.
-func _has_room(side: int) -> bool:
-	return siege.is_empty() or alive_count(side) < int(siege["max_units"])
 
 
 ## The unit on the field that brings a second copy of cards as cheap as this one. Two such units don't add up.
@@ -478,8 +475,6 @@ func _flush_spawns() -> void:
 		var batch := _pending_spawns.duplicate()
 		_pending_spawns.clear()
 		for spawn: Dictionary in batch:
-			if not spawn.get("sure", false) and not _has_room(spawn["side"]):
-				continue
 			var u := _spawn(spawn["id"], spawn["side"], spawn["pos"], spawn["owner"])
 			if spawn.has("mirror_hp"):
 				u.mirrored = true
@@ -502,6 +497,7 @@ func _think(u: SimUnit) -> void:
 		return
 	var tempo := _tempo(u)
 	u.cooldown = maxf(0.0, u.cooldown - DT * pace * tempo)
+	u.leap_wait = maxf(0.0, u.leap_wait - DT)
 	_tick_spawner(u, tempo)
 	_tick_pulse(u)
 	_tick_energy(u)
@@ -838,9 +834,44 @@ func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:
 	elif u.def.get("temperament", "") == "turret":
 		u.state = SimUnit.State.IDLE
 		u.facing = 1 if target.pos.x >= u.pos.x else -1
-	else:
+	elif not _leap(u, target):
 		u.state = SimUnit.State.MOVE
 		_move(u, (target.pos - u.pos).normalized(), speed)
+
+
+## Jumps over an enemy that stands between the unit and its target. A target too far off is not reached in one jump,
+## so a deep line still stops it.
+func _leap(u: SimUnit, target: SimUnit) -> bool:
+	if u.leap_wait > 0.0 or not u.def.has("leap"):
+		return false
+	var cfg: Dictionary = u.def["leap"]
+	var to_target := target.pos - u.pos
+	var dir := to_target.normalized()
+	var over := 0.0
+	for e: SimUnit in _armies[1 - u.side]:
+		if e == target or not e.is_exposed():
+			continue
+		var gap := e.pos - u.pos
+		var along := gap.dot(dir)
+		var touching := gap.length() <= e.radius + u.radius + LEAP_CONTACT
+		if touching and along > 0.0 and along < to_target.length() and absf(gap.cross(dir)) < e.radius + u.radius:
+			over = maxf(over, along + e.radius + u.radius)
+	if over <= 0.0:
+		return false
+	var beside := target.radius + u.radius + 4.0
+	var length := to_target.length() - beside
+	# With the blocker right in front of the target, it comes down on the far side.
+	if length < over:
+		length = to_target.length() + beside
+	length = minf(length, float(cfg["distance"]))
+	if length < over:
+		return false
+	u.leap_wait = float(cfg["cooldown"])
+	u.air_left = float(cfg["time"])
+	u.air_from = u.pos
+	u.air_to = _clamp_to_field(u.pos + dir * length, u.radius)
+	u.state = SimUnit.State.MOVE
+	return true
 
 
 func _update_tower() -> void:
@@ -1282,7 +1313,7 @@ func _tick_hatch(u: SimUnit) -> bool:
 	u.state = SimUnit.State.DEAD
 	u.death_tick = tick
 	u.target = null
-	_pending_spawns.append({"id": u.def["hatch"]["unit"], "side": u.side, "pos": u.pos, "owner": u.uid, "sure": true})
+	_pending_spawns.append({"id": u.def["hatch"]["unit"], "side": u.side, "pos": u.pos, "owner": u.uid})
 	return true
 
 
@@ -1342,7 +1373,7 @@ func _begin_phase(u: SimUnit, cfg: Dictionary) -> void:
 		u.warded_at = tick
 		_add_effect("ward", u.pos, u.radius)
 		for spot in _ward_spots(u, int(cfg["ward"]["count"])):
-			_pending_spawns.append({"id": cfg["ward"]["unit"], "side": u.side, "pos": spot, "owner": u.uid, "sure": true})
+			_pending_spawns.append({"id": cfg["ward"]["unit"], "side": u.side, "pos": spot, "owner": u.uid})
 	if cfg.has("fly"):
 		u.air_left = float(cfg["fly"]["time"])
 		u.air_from = u.pos
@@ -1387,6 +1418,13 @@ func _landing_spot(u: SimUnit) -> Vector2:
 
 
 func _fly(u: SimUnit) -> void:
+	if u.def.has("leap"):
+		u.air_left = maxf(0.0, u.air_left - DT)
+		u.pos = u.air_from.lerp(u.air_to, 1.0 - u.air_left / float(u.def["leap"]["time"]))
+		u.facing = 1 if u.air_to.x >= u.air_from.x else -1
+		if u.air_left <= 0.0:
+			u.cooldown = 0.0
+		return
 	var cfg: Dictionary = u.def["phases"][u.phase - 1]["fly"]
 	u.air_left = maxf(0.0, u.air_left - DT)
 	u.pos = u.air_from.lerp(u.air_to, smoothstep(0.0, 1.0, 1.0 - u.air_left / float(cfg["time"])))

@@ -28,6 +28,7 @@ const SOUL := Color(0.55, 0.95, 0.8)
 const TOAD_DEF := {"icon": "toad"}
 ## How high a flying unit rises above its shadow.
 const FLIGHT_HEIGHT := 150.0
+const LEAP_HEIGHT := 44.0
 const MIRROR_ALPHA := 0.72
 ## How thick the piece looks, as a share of its size.
 const THICKNESS := 0.13
@@ -63,6 +64,7 @@ var _venom := 0.0
 var _marks := Node2D.new()
 var _tilt := 0.0
 var _squash := 0.0
+var _was_leaping := false
 var _jolt := 0.0
 var _jolt_strength := 0.0
 var _shape := "circle"
@@ -112,6 +114,9 @@ func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	position = unit.prev_pos.lerp(unit.pos, alpha)
 	z_index = int(position.y) + (1000 if unit.air_left > 0.0 else 0)
 	_time += delta
+	if _was_leaping and unit.air_left <= 0.0:
+		_squash = SQUASH_TIME
+	_was_leaping = unit.air_left > 0.0
 	if unit.attack_count != _last_attack:
 		_last_attack = unit.attack_count
 		_lunge = LUNGE_TIME
@@ -319,7 +324,11 @@ func _arrive_scale() -> float:
 
 ## 0 on the ground, 1 at the top of a flight.
 func _height() -> float:
-	if unit.air_left <= 0.0 or unit.phase == 0:
+	if unit.air_left <= 0.0:
+		return 0.0
+	if unit.def.has("leap"):
+		return sin(PI * clampf(unit.air_left / float(unit.def["leap"]["time"]), 0.0, 1.0))
+	if unit.phase == 0:
 		return 0.0
 	return sin(PI * clampf(unit.air_left / float(unit.def["phases"][unit.phase - 1]["fly"]["time"]), 0.0, 1.0))
 
@@ -327,7 +336,7 @@ func _height() -> float:
 func _body_offset() -> Vector2:
 	var offset := Vector2.ZERO
 	if unit.air_left > 0.0:
-		return Vector2(0, -FLIGHT_HEIGHT * _height())
+		return Vector2(0, -(LEAP_HEIGHT if unit.def.has("leap") else FLIGHT_HEIGHT) * _height())
 	if unit.hatch_left > 0.0 and unit.hatch_left < 2.0:
 		offset.x += sin(_time * 40.0) * 1.5
 	if unit.owner_uid == 0:
