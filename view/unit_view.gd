@@ -15,6 +15,9 @@ const HOP_SPEED := 14.0
 const DRAW_SCALE := 1.6
 const RECOIL_DIST := 4.0
 const KNOCK_DIST := 3.0
+const CHILL := Color(0.6, 0.9, 1.0)
+const VENOM := Color(0.5, 0.85, 0.25)
+const WARD := Color(0.6, 0.85, 1.0)
 
 var unit: SimUnit
 var _shape := "circle"
@@ -86,6 +89,10 @@ func _draw() -> void:
 
 	var side_color: Color = Palette.SIDE[unit.side]
 	var fill := side_color
+	if unit.slow_left > 0.0:
+		fill = fill.lerp(CHILL, 0.55)
+	if not unit.poisons.is_empty():
+		fill = fill.lerp(VENOM, 0.55)
 	if _flash > 0.0:
 		fill = side_color.lerp(Color.WHITE, 0.7)
 	elif _heal_flash > 0.0:
@@ -108,6 +115,9 @@ func _draw() -> void:
 
 	if not alive or _arrive < ARRIVE_TIME:
 		return
+	if unit.shield > 0.0:
+		draw_circle(center, r * 1.35, Color(WARD, 0.16), true, -1.0, true)
+		draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(WARD, 0.85), 2.0, true)
 	var top := -size * 1.45 - 6.0
 	var width := 26.0 * size / 12.0
 	var bar := Rect2(-width * 0.5, top, width, 4.0)

@@ -19,6 +19,13 @@ const HEAVY_SCALE := 1.3
 const BOMB_LOB := 0.22
 const DUST := Color(0.75, 0.68, 0.5, 0.7)
 const BOLT := Color(0.72, 0.45, 1.0)
+const FROST := Color(0.6, 0.9, 1.0)
+const POISON := Color(0.55, 0.9, 0.3)
+const HOLY := Color(1.0, 0.92, 0.55)
+const TERROR := Color(0.5, 0.2, 0.65)
+const WARD := Color(0.55, 0.8, 1.0)
+## Projectiles that fly as a glowing orb, and its color.
+const ORBS := {"bolt": BOLT, "frost": FROST, "poison": POISON}
 const SMOKE := Color(0.25, 0.22, 0.2, 0.6)
 const NUMBER_TIME := 0.75
 const NUMBER_POP_TIME := 0.12
@@ -164,15 +171,15 @@ func _watch_projectiles(hit_dirs: Dictionary, delta: float) -> void:
 		if not _tracked.has(p):
 			var kind: String = p.source.def.get("projectile", "arrow")
 			_tracked[p] = {"start": p.prev_pos, "dir": Vector2.RIGHT, "target": p.target.uid, "kind": kind}
-			if kind == "bolt":
-				_shots.append({"kind": "ring", "pos": p.prev_pos, "size": 13.0, "color": BOLT, "age": 0.0, "time": 0.2})
+			if ORBS.has(kind):
+				_shots.append({"kind": "ring", "pos": p.prev_pos, "size": 13.0, "color": ORBS[kind], "age": 0.0, "time": 0.2})
 		var info: Dictionary = _tracked[p]
 		var dir := (p.target.pos - p.pos).normalized()
 		if dir != Vector2.ZERO:
 			info["dir"] = dir
 		# Chance per second rather than per frame, so trails look the same at any frame rate.
 		if info["kind"] != "arrow" and info["kind"] != "spear" and randf() < delta * 50.0:
-			var color := BOLT if info["kind"] == "bolt" else Palette.EXPLOSION
+			var color: Color = ORBS.get(info["kind"], Palette.EXPLOSION)
 			var at := _projectile_point(p, info)
 			_emit(at, Vector2.from_angle(randf() * TAU) * 14.0, 0.3, 2.0, color)
 	for p: BattleSim.Projectile in _tracked.keys():
@@ -255,6 +262,36 @@ func _watch_blasts() -> void:
 			continue
 		var at: Vector2 = effect["pos"]
 		var radius := float(effect["radius"])
+		match effect["kind"]:
+			"bless":
+				_add_wave(at, radius, HOLY, -60.0)
+				continue
+			"shield":
+				_add_wave(at, radius, WARD, -30.0)
+				continue
+			"fear":
+				_add_wave(at, radius, TERROR, 0.0)
+				_hold = maxf(_hold, HOLD_HIT)
+				continue
+			"charge":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 1.6, "color": Color.WHITE, "age": 0.0, "time": 0.35})
+				for i in 10:
+					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(60, 170), 0.45, randf_range(3.0, 5.0), DUST)
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"grow":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.6, "color": HOLY, "age": 0.0, "time": 0.4})
+				for i in 8:
+					_emit(at + Vector2(randf_range(-1, 1) * radius, radius), Vector2(0, randf_range(-120, -60)), 0.5, 2.5, HOLY)
+				continue
+			"energy":
+				_numbers.append({
+					"text": "+1", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE * 1.45 - 10.0), "drift": 0.0,
+					"scale": 1.4, "color": Palette.ENERGY.lightened(0.35), "age": 0.0,
+				})
+				for i in 8:
+					_emit(at, Vector2(randf_range(-30, 30), randf_range(-150, -70)), 0.6, 2.5, Palette.ENERGY.lightened(0.3))
+				continue
 		if effect["kind"] == "explosion":
 			_hold = maxf(_hold, HOLD_BIG)
 		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
@@ -262,6 +299,14 @@ func _watch_blasts() -> void:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
 		for i in 16:
 			_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(2.0, 5.0) * radius, randf_range(0.25, 0.5), 2.5, Palette.EXPLOSION.lightened(0.25), true, 200.0)
+
+
+## A ground wave out to `radius`, with sparks that rise at `lift`.
+func _add_wave(at: Vector2, radius: float, color: Color, lift: float) -> void:
+	_shots.append({"kind": "wave", "pos": at, "size": radius, "color": color, "age": 0.0, "time": 0.6})
+	for i in 18:
+		var spot := Vector2.from_angle(TAU * i / 18.0) * radius
+		_emit(at + spot * 0.5, spot * 1.4 + Vector2(0, lift), randf_range(0.4, 0.7), randf_range(2.0, 3.5), color)
 
 
 func _emit(at: Vector2, velocity: Vector2, life: float, size: float, color: Color, streak := false, gravity := 0.0) -> void:
@@ -326,6 +371,10 @@ func _draw_shot(shot: Dictionary) -> void:
 			_draw_taper(neck, pos + dir * size * 0.5, size * 0.24, Color(color, 0.6 * fade))
 		"ring":
 			draw_arc(pos, size * (0.4 + 0.6 * ease(t, 0.4)), 0.0, TAU, 32, Color(color, color.a * fade), 1.0 + 2.5 * fade, true)
+		"wave":
+			var reach := size * ease(t, 0.35)
+			draw_circle(pos, reach, Color(color, 0.22 * fade), true, -1.0, true)
+			draw_arc(pos, reach, 0.0, TAU, 48, Color(color, fade), 1.5 + 4.0 * fade, true)
 		"flash":
 			for i in 2:
 				var arm := Vector2.from_angle(shot["spin"] + i * PI * 0.5) * size * (0.6 + 0.4 * t)
@@ -424,9 +473,10 @@ func _draw_projectile(p: BattleSim.Projectile, info: Dictionary) -> void:
 			draw_circle(tip, 6.0, Color(0.15, 0.15, 0.15), true, -1.0, true)
 			draw_circle(tip + Vector2(-2, -2), 1.8, Color(1, 1, 1, 0.45), true, -1.0, true)
 			draw_circle(tip + Vector2(3, -6), 2.5, Palette.EXPLOSION, true, -1.0, true)
-		"bolt":
-			_draw_taper(tip, tip - dir * minf(flown, 46.0), 4.5, Color(BOLT, 0.55))
-			draw_circle(tip, 8.0, Color(BOLT, 0.35), true, -1.0, true)
+		"bolt", "frost", "poison":
+			var glow: Color = ORBS[info["kind"]]
+			_draw_taper(tip, tip - dir * minf(flown, 46.0), 4.5, Color(glow, 0.55))
+			draw_circle(tip, 8.0, Color(glow, 0.35), true, -1.0, true)
 			draw_circle(tip, 4.0, Color.WHITE, true, -1.0, true)
 		_:
 			var shaft := 22.0 if info["kind"] == "spear" else 14.0

@@ -34,3 +34,21 @@ icons are tinted in-game.
 | totem-mask.svg | Lorc |
 | troll.svg | Skoll |
 | warlord-helmet.svg | Caro Asercion |
+| hasty-grave.svg | Skoll |
+| prayer.svg | Lorc |
+| sword-brandish.svg | Delapouite |
+| roman-shield.svg | Delapouite |
+| scarecrow.svg | Lorc |
+| poison-bottle.svg | Lorc |
+| swap-bag.svg | Lorc |
+| crossed-bones.svg | Lorc |
+| mounted-knight.svg | Skoll |
+| gear-hammer.svg | Lorc |
+| ice-bolt.svg | Lorc |
+| healing-shield.svg | Delapouite |
+| centurion-helmet.svg | Delapouite |
+| bugle-call.svg | Lorc |
+| black-knight-helm.svg | Delapouite |
+| vampire-dracula.svg | Delapouite |
+| crowned-skull.svg | Lorc |
+| crossbow.svg | Carl Olsen |
