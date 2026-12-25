@@ -43,12 +43,14 @@ func show_encounter(encounter: Dictionary, tower := "") -> PanelContainer:
 	return self
 
 
-## A card, before it is a unit on the field. `with_rules` is off where the card already spells them out.
-func show_card(def: Dictionary, defs: Dictionary, with_rules := true) -> PanelContainer:
+## A card, before it is a unit on the field. With `all_rules` off it only explains keywords,
+## for when the card itself can be read right beside it.
+func show_card(def: Dictionary, defs: Dictionary, all_rules := true) -> PanelContainer:
 	_title(def)
 	_stats(def, live_stats(def))
-	if with_rules:
-		_rules(def, defs)
+	if all_rules:
+		_faction_names(def)
+	_rules(def, defs, all_rules)
 	_summons(def, defs)
 	return self
 
@@ -60,6 +62,7 @@ func show_unit(unit: SimUnit, sim: BattleSim) -> PanelContainer:
 	var status := status_line(unit, sim)
 	if not status.is_empty():
 		_text(status, Palette.WAX)
+	_faction_names(unit.def)
 	_rules(unit.def, sim.defs)
 	_summons(unit.def, sim.defs)
 	return self
@@ -158,11 +161,21 @@ func _stat(grid: GridContainer, kind: String, title: String, value: String, chan
 	grid.add_child(UiKit.number(value, 16, color))
 
 
-func _rules(def: Dictionary, defs: Dictionary) -> void:
+func _faction_names(def: Dictionary) -> void:
 	for id: String in Factions.of(def):
 		_text(Factions.all()[id]["name"], Factions.color(id))
-	for line in CardText.ability_lines(def, defs):
-		_text(line)
+
+
+func _rules(def: Dictionary, defs: Dictionary, all_rules := true) -> void:
+	for rule in CardText.rules(def, defs):
+		if all_rules or rule["kind"] == "keyword":
+			_rule(rule)
+
+
+func _rule(rule: Dictionary) -> void:
+	var line := UiKit.titled_text(rule["title"], rule["text"], 16)
+	line.custom_minimum_size.x = WIDTH - 20.0
+	_column.add_child(line)
 
 
 ## Units this one brings along, which have no card of their own to look at.

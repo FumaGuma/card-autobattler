@@ -10,6 +10,8 @@ const InfoPanel := preload("res://ui/info_panel.gd")
 const StatLine := preload("res://ui/stat_line.gd")
 const SIZES := {"large": Vector2(244, 310), "small": Vector2(180, 226)}
 const HEADER_HEIGHT := {"large": 100.0, "small": 74.0}
+## Keeps "Armor 4" together at the end of a line.
+const NO_BREAK := "\u00a0"
 const GEM_SIZE := {"large": 50.0, "small": 38.0}
 
 var unit_id := ""
@@ -55,8 +57,7 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 	text.add_theme_constant_override("separation", 3 if large else 1)
 	body.add_child(text)
 	text.add_child(StatLine.new().setup(def, 20 if large else 16))
-	for line in CardText.ability_lines(def, defs):
-		text.add_child(_wrapped(line, 18 if large else 14))
+	_add_rules(text, CardText.rules(def, defs), 18 if large else 14)
 
 	var gem_size: float = GEM_SIZE[size_name]
 	var corner := Control.new()
@@ -72,6 +73,24 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 		mouse_entered.connect(func() -> void: UiKit.lift(self, _style, true))
 		mouse_exited.connect(func() -> void: UiKit.lift(self, _style, false))
 	return self
+
+
+## Keywords share a line in bolder ink, since hovering explains them. Everything else gets its own line.
+func _add_rules(text: VBoxContainer, rules: Array[Dictionary], font_size: int) -> void:
+	var names := PackedStringArray()
+	for rule in rules:
+		if rule["kind"] == "keyword":
+			names.append(String(rule["short"]).replace(" ", NO_BREAK))
+	if not names.is_empty():
+		var line := _wrapped(", ".join(names), font_size)
+		line.add_theme_font_override("font", UiKit.keyword_font)
+		line.add_theme_color_override("font_color", Palette.INK)
+		text.add_child(line)
+	for rule in rules:
+		if rule["kind"] == "trigger":
+			text.add_child(UiKit.titled_text(rule["title"], rule["text"], font_size))
+		elif rule["kind"] == "plain":
+			text.add_child(_wrapped(rule["short"], font_size))
 
 
 func _header(def: Dictionary, side: int, color: Color, count: int, size_name: String) -> Control:
@@ -129,7 +148,7 @@ func hover_key() -> String:
 
 
 func hover_panel() -> Control:
-	# On a phone the card's own text is small, so the larger panel repeats it.
+	# On a phone the card's own text is small, so the larger panel repeats all of it.
 	return InfoPanel.new().show_card(_defs[unit_id], _defs, Touch.on)
 
 
