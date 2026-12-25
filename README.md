@@ -126,11 +126,13 @@ Current targets, from before relics were added (check them with `--relics=none`)
 
 ## Git workflow
 
-`main` is the version that works. Every change gets its own branch and lands through a pull request.
+`main` is the version that works. Simple changes go straight into `main` and get pushed. Bigger ones get their own branch and a pull request, so they can be tried before they land.
+
+For a bigger change:
 
 ```powershell
 git switch main; git pull               # start from the latest version
-git switch -c feature/damage-numbers    # one branch per change
+git switch -c feature/damage-numbers    # one branch per bigger change
 git add -A; git commit -m "Add floating damage numbers"
 git push -u origin HEAD                 # then open the pull request on GitHub
 ```
