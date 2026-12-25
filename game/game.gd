@@ -1,9 +1,11 @@
 extends Node
 ## Run flow: starting card pick -> map -> a stop on it -> map ... -> end screen. A stop is a battle
-## (-> card draft) (-> relic pick) (-> card dismissal), a shop, or an event with whatever picks it brings.
+## (-> card draft) (-> relic pick) (-> card dismissal), a shop, or an event with
+## whatever picks or battle it brings.
 ## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --shop=kind --event=id --steps=N --screen=start|relic|run|battle|draft|dismiss|shop|event|deck|end --screenshot=path.png --hover=x,y --touch=1
 
 const DismissScreen := preload("res://ui/dismiss_screen.gd")
+const Event := preload("res://sim/event.gd")
 const EventScreen := preload("res://ui/event_screen.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const LeaveNote := preload("res://ui/leave_note.gd")
@@ -123,14 +125,19 @@ func _show_offers(offers: Array[String], is_start: bool, title := "") -> void:
 
 ## Whatever is due next: picks from a battle or an event, then the shop or event of this stop, otherwise the map.
 func _continue_run() -> void:
-	if _run.relic_due:
+	if not _run.gift_due.is_empty():
+		_show_gift()
+	elif _run.relic_due:
 		_show_relic_pick()
 	elif _run.dismissal_due:
 		_show_dismissal()
-	elif _run.copy_due:
+	elif _run.copies_due > 0:
 		_show_copy_pick()
 	elif not _run.card_due.is_empty():
 		_show_event_cards()
+	elif _run.fight_due:
+		_run.fight_due = false
+		_start_battle()
 	elif not _run.event_due.is_empty():
 		_show_event(_run.event_due)
 	elif not _run.shop_due.is_empty():
@@ -146,20 +153,38 @@ func _show_event_cards() -> void:
 	_show_offers(offers, false, "A new recruit")
 
 
-func _show_event(id: String) -> void:
-	var screen := EventScreen.new().setup(_run, id)
+func _show_event(id: String, outcome := "") -> void:
+	var screen := EventScreen.new().setup(_run, id, outcome)
 	screen.done.connect(_continue_run)
 	screen.deck_pressed.connect(_open_deck)
 	_set_screen(screen)
 
 
+## The unit that an event asks for. Nothing is paid until one is picked, and going back returns to the event.
+func _show_gift() -> void:
+	var choice := _run.gift_due
+	var id := _run.event_due
+	var title: String = choice.get("pick_title", "Dismiss a unit")
+	var subtitle: String = choice.get("pick_text", "One copy leaves your deck for good")
+	var screen := DismissScreen.new().setup(_run, "Never mind", title, subtitle, true, Event.givable(_run, choice))
+	screen.picked.connect(func(card: String) -> void:
+		var outcome := Event.give(_run, card)
+		if outcome.is_empty():
+			_continue_run()
+		else:
+			_show_event(id, outcome))
+	screen.skipped.connect(func() -> void:
+		_run.gift_due = {}
+		_continue_run())
+	_set_screen(screen)
+
+
 func _show_copy_pick() -> void:
-	var screen := DismissScreen.new().setup(_run, "Never mind", "Train a double", "Your deck gets a second copy of the unit you choose", false)
+	var several := _run.copies_due > 1
+	var subtitle := "Your deck gets %s of the unit you choose" % ("%d more copies" % _run.copies_due if several else "a second copy")
+	var screen := DismissScreen.new().setup(_run, "", "Train doubles" if several else "Train a double", subtitle, false)
 	screen.picked.connect(func(id: String) -> void:
 		_run.copy_card(id)
-		_continue_run())
-	screen.skipped.connect(func() -> void:
-		_run.copy_due = false
 		_continue_run())
 	_set_screen(screen)
 
@@ -267,7 +292,13 @@ func _apply_debug_args() -> void:
 			_run.relic_due = false
 			_continue_run()
 		"event":
-			_show_event(_args.get("event", "campfire"))
+			var id: String = _args.get("event", "campfire")
+			if _run.trail.is_empty():
+				_run.enter(0)
+			# As if the map had this event here, since some of them turn into a battle.
+			_run.current_stop().merge({"stop": "event", "event": id}, true)
+			_run.event_due = id
+			_continue_run()
 		"deck":
 			_open_deck()
 		"end":

@@ -14,7 +14,7 @@ var _style: StyleBoxFlat
 func setup(id: String, def: Dictionary) -> PanelContainer:
 	_id = id
 	custom_minimum_size = CARD_SIZE
-	_style = UiKit.panel_style(Palette.PAPER, Palette.BRASS.darkened(0.3), 3, 9)
+	_style = UiKit.panel_style(Palette.PAPER, Palette.WAX if def.get("cursed", false) else Palette.BRASS.darkened(0.3), 3, 9)
 	_style.set_content_margin_all(16)
 	_style.shadow_color = Color(0, 0, 0, 0.4)
 	_style.shadow_size = 5

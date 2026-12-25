@@ -44,8 +44,10 @@ func _ready() -> void:
 	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Choose a relic" if _offers.size() > 1 else "You found a relic", 46, Palette.TEAL_CLOTH))
-	var subtitle := UiKit.label("It helps your army for the whole run", 20, Palette.INK)
+	var cursed: bool = defs[_offers[0]].get("cursed", false)
+	var title := "Choose your curse" if cursed else "Choose a relic" if _offers.size() > 1 else "You found a relic"
+	column.add_child(Ribbon.new().setup(title, 46, Palette.WAX if cursed else Palette.TEAL_CLOTH))
+	var subtitle := UiKit.label("It stays with your army for the whole run, for better and for worse" if cursed else "It helps your army for the whole run", 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
 

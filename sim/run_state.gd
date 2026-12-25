@@ -9,6 +9,8 @@ const RARITY_ORDER := ["common", "uncommon", "rare"]
 const RARITY_WEIGHTS := {"common": 60.0, "uncommon": 30.0, "rare": 10.0}
 const RARE_PITY_STEP := 5.0
 const OFFER_SIZE := 3
+## For a unit that an event turns into a random other one.
+const SWAP_WEIGHTS := {"common": 45.0, "uncommon": 35.0, "rare": 20.0}
 const RELIC_OFFER_SIZE := 3
 const DRAW_DAMAGE := 3
 
@@ -23,10 +25,16 @@ var deck: Array[String] = []
 var relics: Array[String] = []
 ## True while a relic is waiting: after winning an encounter that holds one and at some events.
 var relic_due := false
+## Whether that relic is one of the cursed ones.
+var relic_cursed := false
 ## True while the player may send a card away: after beating an elite.
 var dismissal_due := false
-## True while the player may add a copy of a card in the deck.
-var copy_due := false
+## How many copies of a card in the deck the player may add.
+var copies_due := 0
+## The event choice that waits for a unit to be given up, see event.gd. Empty for none.
+var gift_due: Dictionary = {}
+## True while an event has turned into a battle that has yet to be fought.
+var fight_due := false
 ## The lowest rarity of a card pick that an event brings, "" for none.
 var card_due := ""
 ## The kind of shop and the event at the current stop, until the player leaves them. "" for none.
@@ -107,6 +115,20 @@ func ahead_text() -> String:
 	var last := names[-1]
 	names.remove_at(names.size() - 1)
 	return "The road ahead: %s." % (last if names.is_empty() else "%s or %s" % [", ".join(names), last])
+
+
+## Turns the event at the current stop into a battle. `fight` is an encounter with a deck for the first half of the
+## map and one for the second under "decks", the gold it pays under "pay", and optionally "relic", "card" and "min_rarity".
+func start_ambush(fight: Dictionary) -> void:
+	var stop := current_stop()
+	stop.merge({"relic": false, "card": false}, true)
+	stop.merge(fight, true)
+	stop.merge({"stop": "battle", "kind": "normal", "tower": false, "deck": ambush_deck(fight), "about": fight["hint"]}, true)
+	fight_due = true
+
+
+func ambush_deck(fight: Dictionary) -> String:
+	return fight["decks"][int(trail.size() > columns.size() / 2.0 - 1.0)]
 
 
 ## Puts an encounter on the map and moves the army right before it, for trying it out.
@@ -228,7 +250,9 @@ func resolve_battle(winner: int, enemy_value: int) -> bool:
 	elif winner == BattleSim.Result.DRAW:
 		last_damage = DRAW_DAMAGE
 	hp -= last_damage
-	last_gold = int(data["shops"]["gold"][kind if winner == BattleSim.Result.PLAYER else "loss"])
+	last_gold = int(data["shops"]["gold"]["loss"])
+	if winner == BattleSim.Result.PLAYER:
+		last_gold = int(current_encounter().get("pay", data["shops"]["gold"][kind]))
 	gold += last_gold
 	if hp <= 0:
 		hp = 0
@@ -236,10 +260,11 @@ func resolve_battle(winner: int, enemy_value: int) -> bool:
 	if kind == "boss":
 		_boss_fought = true
 		defeated = defeated or winner != BattleSim.Result.PLAYER
-	_reward_min_rarity = "uncommon" if kind == "elite" else "common"
+	_reward_min_rarity = "uncommon" if kind == "elite" else current_encounter().get("min_rarity", "common")
 	var earned := winner == BattleSim.Result.PLAYER and not is_finished()
 	relic_due = earned and guards_relic
-	dismissal_due = earned and kind == "elite" and deck.size() > 1
+	relic_cursed = false
+	dismissal_due = earned and kind == "elite" and can_dismiss()
 	loot_due = loot if earned else ""
 	return not loot_due.is_empty()
 
@@ -354,6 +379,15 @@ func leading_factions() -> Array[String]:
 	return leading
 
 
+func can_dismiss() -> bool:
+	return deck.size() > 1 and not forbids_dismissal()
+
+
+## Whether a relic keeps every unit in the deck.
+func forbids_dismissal() -> bool:
+	return relic_effects().has("no_dismissal")
+
+
 ## Sends one copy of a card away for good.
 func dismiss_card(id: String) -> void:
 	deck.erase(id)
@@ -364,10 +398,11 @@ func keep_all_cards() -> void:
 	dismissal_due = false
 
 
-## Adds one more of a card in the deck.
+## Adds the copies that are due of a card in the deck.
 func copy_card(id: String) -> void:
-	deck.append(id)
-	copy_due = false
+	for i in copies_due:
+		deck.append(id)
+	copies_due = 0
 
 
 ## Cards for the pick that an event brought.
@@ -386,14 +421,15 @@ func take_card(id: String) -> void:
 ## A choice at events, and a single random relic after a battle.
 func make_relic_offers() -> Array[String]:
 	var from_battle: bool = current_stop().get("stop", "") == "battle"
-	return draw_relics(1 if from_battle else RELIC_OFFER_SIZE)
+	return draw_relics(1 if from_battle else RELIC_OFFER_SIZE, [], relic_cursed)
 
 
-## Up to `count` random relics that the run doesn't have yet and that aren't in `exclude`.
-func draw_relics(count: int, exclude: Array[String] = []) -> Array[String]:
+## Up to `count` random relics that the run doesn't have yet and that aren't in `exclude`. Cursed ones only come
+## when asked for.
+func draw_relics(count: int, exclude: Array[String] = [], cursed := false) -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in data["relics"]:
-		if not relics.has(id) and not exclude.has(id):
+		if not relics.has(id) and not exclude.has(id) and data["relics"][id].get("cursed", false) == cursed:
 			pool.append(id)
 	var offers: Array[String] = []
 	while offers.size() < count and not pool.is_empty():
@@ -404,6 +440,7 @@ func draw_relics(count: int, exclude: Array[String] = []) -> Array[String]:
 func take_relic(id: String) -> void:
 	relics.append(id)
 	relic_due = false
+	relic_cursed = false
 
 
 ## The effects of every relic held, in one dictionary. Each relic uses effect keys of its own.

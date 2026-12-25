@@ -81,7 +81,8 @@ func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_
 		var state := SideState.new()
 		state.setup(side, decks[side], rng, START_ENERGY, ENERGY_RATE * regens[side])
 		state.relics = relics[side]
-		state.energy = maxf(state.energy, state.relic("start_energy"))
+		state.energy = maxf(state.energy, maxf(state.relic("start_energy"), state.relic("early_energy")))
+		state.regen *= 1.0 - state.relic("slow_regen")
 		state.storm_timer = state.relic("storm_interval")
 		state.moon_timer = state.relic("moon_interval")
 		state.moon_damage = state.relic("moon_damage")
@@ -284,8 +285,9 @@ func _apply_relic_stats(u: SimUnit) -> void:
 		u.radius *= 1.2
 	if state.deck_size <= int(state.relic("lean_deck")):
 		bonus += state.relic("lean_bonus")
-	u.power = 1.0 + bonus
-	u.max_hp *= u.power
+	bonus += state.relic("crowd_bonus") * state.deck_size
+	u.power = 1.0 + bonus + state.relic("glass_power")
+	u.max_hp *= (1.0 + bonus) * (1.0 - state.relic("glass_frailty"))
 	u.hp = u.max_hp
 
 

@@ -1,46 +1,53 @@
 {
   "campfire": {
     "name": "Quiet Campfire", "icon": "campfire",
-    "about": "Rest your army, or send someone home.",
-    "text": "A ring of stones, dry wood and no enemy in sight. The army looks at you, hoping for a short night.",
+    "about": "Rest your army, or make room at the fire for others.",
+    "text": "A ring of stones, dry wood and no enemy in sight. A few cold faces watch from the edge of the light.",
     "choices": [
-      {"title": "Rest", "text": "Heal {hp} HP.", "effect": {"hp": 8}},
-      {"title": "Say farewell", "text": "Dismiss a unit.", "effect": {"dismiss": true}}
+      {"title": "Rest alone", "text": "Heal {hp} HP.", "effect": {"hp": 8}},
+      {"title": "Share the fire", "text": "Heal {hp} HP. Two Refugees join your deck.", "effect": {"hp": 20, "add": ["refugee", "refugee"]}},
+      {"title": "Send someone home", "text": "Pay {gold} gold for the journey and dismiss a unit.", "effect": {"give": "any", "gold": -60}}
     ]
   },
   "shrine": {
     "name": "Hungry Shrine", "icon": "candle-skull",
-    "about": "A relic, for those willing to bleed for it.",
+    "about": "A relic, for those willing to feed it.",
     "text": "The candles light themselves as you come closer. Something under the altar is breathing.",
     "choices": [
-      {"title": "Offer blood", "text": "Lose {hp} HP and choose a relic.", "effect": {"hp": -6, "relic": true}},
+      {"title": "Offer blood", "text": "Lose {hp} HP and choose a relic.", "effect": {"hp": -8, "relic": "good"}},
+      {"title": "Offer a champion", "text": "Give up an uncommon or rare unit and choose a relic.", "effect": {"give": "uncommon", "relic": "good"},
+        "pick_title": "Feed the shrine", "pick_text": "It wants somebody good. The unit you choose is gone for good"},
       {"title": "Scrape up the coins", "text": "Gain {gold} gold.", "effect": {"gold": 25}}
     ]
   },
   "deserters": {
     "name": "Band of Deserters", "icon": "run",
-    "about": "Skilled fighters looking for a new banner.",
-    "text": "They left their last army in a hurry and won't say why. They do fight well, and they do have full purses.",
+    "about": "Fighters looking for a new banner. Some of them even fight.",
+    "text": "They left their last army in a hurry and won't say why. The one in front looks dangerous. The ones behind look hungry.",
     "choices": [
-      {"title": "Hire one", "text": "Pay {gold} gold and choose an uncommon or rare card.", "effect": {"gold": -30, "card": "uncommon"}},
+      {"title": "Hire the best one", "text": "Pay {gold} gold and choose an uncommon or rare card.", "effect": {"gold": -30, "card": "uncommon"}},
+      {"title": "Take them all in", "text": "Choose a rare card. Two Deserters come along.", "effect": {"card": "rare", "add": ["deserter", "deserter"]}},
       {"title": "Shake them down", "text": "Gain {gold} gold.", "effect": {"gold": 35}}
     ]
   },
   "training": {
     "name": "Training Ground", "icon": "checked-shield",
-    "about": "Your best unit can teach a second one.",
+    "about": "Your best unit can teach others.",
     "text": "Straw dummies, blunt swords and an old sergeant who has seen worse recruits than yours.",
     "choices": [
-      {"title": "Train a double", "text": "Add a copy of a unit in your deck.", "effect": {"copy": true}},
+      {"title": "Train a double", "text": "Add a copy of a unit in your deck.", "effect": {"copy": 1}},
+      {"title": "Train with live steel", "text": "Lose {hp} HP and add {copy} copies of a unit in your deck.", "effect": {"hp": -7, "copy": 2}},
       {"title": "Do the sergeant's chores", "text": "Gain {gold} gold.", "effect": {"gold": 25}}
     ]
   },
   "crossroads": {
     "name": "Press Gang", "icon": "swap-bag",
-    "about": "Trade one of your units for another.",
-    "text": "A captain with a long list of names is short one soldier. You can have one of the captain's in return.",
+    "about": "A captain with too many of the wrong soldiers.",
+    "text": "The captain has a long list of names and a short temper. \"Everyone is worth something. These two are worth less.\"",
     "choices": [
-      {"title": "Trade", "text": "Dismiss a unit, then choose a card.", "effect": {"dismiss": true, "card": "common"}},
+      {"title": "Trade soldiers", "text": "Pay {gold} gold, give up a unit, then choose a card.", "effect": {"give": "any", "gold": -35, "card": "common"},
+        "pick_title": "Trade a unit", "pick_text": "The captain takes the unit you choose, and you pick a new one"},
+      {"title": "Take the leftovers", "text": "Gain {gold} gold. A Refugee and a Deserter join your deck.", "effect": {"gold": 70, "add": ["refugee", "deserter"]}},
       {"title": "Walk on", "text": "Nothing happens.", "effect": {}}
     ]
   },
@@ -49,8 +56,72 @@
     "about": "A friendly game for not so friendly stakes.",
     "text": "\"Even odds,\" says the goblin, and hides the other pair of dice behind its back.",
     "choices": [
-      {"title": "Play", "text": "Stake {stake} gold. Half the time you win {prize}.", "effect": {"stake": 30, "prize": 75, "chance": 0.5}},
+      {"title": "Play a round", "text": "Stake {gold} gold. Half the time you get {win_gold} back.", "effect": {"gold": -30, "chance": 0.5, "win": {"gold": 75}, "lose": {}},
+        "win_text": "The goblin counts out {win_gold} gold, very slowly.", "lose_text": "The dice are not on your side. The goblin keeps your {gold} gold."},
+      {"title": "Stake everything", "text": "Half the time all your gold doubles. Half the time it is gone.", "effect": {"stake_all": true, "chance": 0.5, "win": {}, "lose": {}},
+        "win_text": "Silence at the table. Your gold has doubled!", "lose_text": "Silence at the table. Then a goblin starts to giggle. Your purse is empty."},
       {"title": "Take the dice away", "text": "Gain {gold} gold.", "effect": {"gold": 15}}
+    ]
+  },
+  "toll": {
+    "name": "Goblin Toll Bridge", "icon": "goblin-head",
+    "about": "Pay the toll, or explain why not.",
+    "text": "\"Bridge tax,\" says the biggest one. The bridge is a plank. The chest behind them is not for show, though.",
+    "choices": [
+      {"title": "Pay up", "text": "Pay {gold} gold.", "effect": {"gold": -30}},
+      {"title": "Take the chest", "text": "Fight them for {fight_pay} gold and a random relic.", "effect": {"fight": {
+        "name": "The Toll Takers", "decks": ["toll_takers", "toll_takers_late"], "leader": "cutpurse", "pay": 60, "relic": true,
+        "hint": "Thieves in front, muscle behind. Every hit from a Cutpurse steals your energy."}}},
+      {"title": "Take the long way", "text": "A Refugee you meet on the way joins your deck.", "effect": {"add": ["refugee"]}}
+    ]
+  },
+  "wagon": {
+    "name": "Abandoned Wagon", "icon": "barrel",
+    "about": "Full of loot, and nobody around. Surely.",
+    "text": "The horses are gone, the crates are still nailed shut, and the bushes have stopped rustling.",
+    "choices": [
+      {"title": "Grab and run", "text": "Gain {gold} gold. Half the time, somebody was waiting for that.", "effect": {"gold": 45, "chance": 0.5, "win": {}, "lose": {"fight": {
+        "name": "Wagon Ambush", "decks": ["wagon_ambush", "wagon_ambush_late"], "leader": "powder_rat", "pay": 40,
+        "hint": "Goblins with powder kegs come out of every bush."}}},
+        "win_text": "Nobody came. You are {gold} gold richer and feel a little silly.", "lose_text": "The bushes stand up. They have fuses!"},
+      {"title": "Open every crate", "text": "Certain ambush. Win for {fight_pay} gold and a pick of uncommon or rare cards.", "effect": {"fight": {
+        "name": "Wagon Ambush", "decks": ["wagon_ambush", "wagon_ambush_late"], "leader": "powder_rat", "pay": 80, "card": true, "loot": "workshop", "min_rarity": "uncommon",
+        "hint": "Goblins with powder kegs come out of every bush."}}},
+      {"title": "Leave it alone", "text": "Nothing happens.", "effect": {}}
+    ]
+  },
+  "peddler": {
+    "name": "Peddler Without a Shadow", "icon": "hooded-assassin",
+    "about": "Everything is free. Nobody asks why.",
+    "text": "A blanket on the ground, three things on the blanket. \"No gold, please. They only want to be carried.\"",
+    "choices": [
+      {"title": "Pick something up", "text": "Choose a cursed relic. It is strong, and it has a price.", "effect": {"relic": "cursed"}},
+      {"title": "Sell your shadow", "text": "Gain {gold} gold, but lose {max_hp} max HP.", "effect": {"gold": 90, "max_hp": -6}},
+      {"title": "Back away slowly", "text": "Nothing happens.", "effect": {}}
+    ]
+  },
+  "barrow": {
+    "name": "Sunken Barrow", "icon": "hasty-grave",
+    "about": "Grave goods, and the ones they belong to.",
+    "text": "Rain has washed the door open. Gold glitters inside, on fingers that have not quite let go.",
+    "choices": [
+      {"title": "Take the gold", "text": "Gain {gold} gold. Two Restless Bones follow it into your deck.", "effect": {"gold": 90, "add": ["restless_bones", "restless_bones"]}},
+      {"title": "Go deeper", "text": "Fight the dead for a random relic and a pick of Undead cards.", "effect": {"fight": {
+        "name": "The Opened Barrow", "decks": ["opened_barrow", "opened_barrow_late"], "pay": 30, "relic": true, "card": true, "loot": "undead",
+        "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time."}}},
+      {"title": "Close the door", "text": "Heal {hp} HP. The dead are grateful.", "effect": {"hp": 4}}
+    ]
+  },
+  "kettle": {
+    "name": "Bubbling Kettle", "icon": "witch-hat",
+    "about": "Somebody goes in. Somebody else comes out.",
+    "text": "The witch is out. Her kettle is not. It hums when your soldiers walk past, and it seems to like some more than others.",
+    "choices": [
+      {"title": "Throw someone in", "text": "Lose {hp} HP. A unit turns into a random other one, for better or worse.", "effect": {"give": "any", "swap": true, "hp": -5},
+        "pick_title": "Into the kettle", "pick_text": "The unit you choose comes out as a random other one"},
+      {"title": "Taste the soup", "text": "Half the time heal {win_hp} HP. Half the time a Toad joins your deck.", "effect": {"chance": 0.5, "win": {"hp": 14}, "lose": {"add": ["kettle_toad"]}},
+        "win_text": "Leek, thyme and something that glows. Your army feels wonderful.", "lose_text": "It tastes of pond. Something hops out of the bowl and salutes. A Toad has joined your deck."},
+      {"title": "Tiptoe past", "text": "Nothing happens.", "effect": {}}
     ]
   }
 }
