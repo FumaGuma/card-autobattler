@@ -2,7 +2,7 @@
 
 A roguelike deck-building autobattler prototype in Godot 4.4 (GDScript, Compatibility renderer).
 
-The player drafts unit cards Slay the Spire–style (pick 1 of 3 after each win). In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
+The player drafts unit cards Slay the Spire–style (pick 1 of 3 at the start of a run and after each win). In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
 
 ## Running
 
@@ -14,7 +14,7 @@ godot --path . --editor             # open editor
 godot --headless --path . --import  # rebuild class cache after adding a class_name script
 ```
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen=battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen=start|run|battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
 ## Layout
 
@@ -24,14 +24,14 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 | `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, draft offers), `card_text.gd` (rules text generated from data) |
 | `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
 | `ui/` | Screens and widgets built in code: run screen, draft, deck viewer (D key), end screen, battle HUD, card widget |
-| `game/game.gd` | Screen flow: run screen → battle → draft → … → end |
+| `game/game.gd` | Screen flow: starting card pick → run screen → battle → draft → … → end |
 | `tools/` | Headless balance tools (see below) |
 | `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
 
 ## Core rules
 
 - **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive. Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
-- **Run:** six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
+- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
 ## Unit data fields

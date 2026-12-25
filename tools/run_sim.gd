@@ -1,7 +1,8 @@
 extends SceneTree
 ## Plays whole runs headless with a drafting bot, to check that drafting decisions matter.
 ## Usage: godot --headless --path . --script res://tools/run_sim.gd -- --runs=100 --policy=random
-## Policies: skip (never takes a card), random, rarity (highest rarity offered), favorite (always takes --card=id if offered, else rarity).
+## Every run opens with the starting card pick, which cannot be skipped: the skip bot takes the first offer.
+## Policies: skip (takes no rewards), random, rarity (highest rarity offered), favorite (always takes --card=id if offered, else rarity).
 
 const POLICIES := ["skip", "random", "rarity"]
 const RARITY_RANK := {"common": 0, "uncommon": 1, "rare": 2}
@@ -32,6 +33,9 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String) ->
 		run.start(data, r + 1)
 		var picker := RandomNumberGenerator.new()
 		picker.seed = r + 1000
+		var first_card := _choose(run, policy, picker, data["units"], favorite, true)
+		run.take_card(first_card)
+		picks[first_card] = int(picks.get(first_card, 0)) + 1
 		while not run.is_finished():
 			var index := run.floor_index
 			var sim := BattleSim.new()
@@ -68,10 +72,12 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String) ->
 		print("   picks: " + "  ".join(parts))
 
 
-func _choose(run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String) -> String:
+func _choose(run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String, must_take := false) -> String:
 	var offers := run.make_offers()
-	if offers.is_empty() or policy == "skip":
+	if offers.is_empty():
 		return ""
+	if policy == "skip":
+		return offers[0] if must_take else ""
 	if policy == "random":
 		return offers[picker.randi_range(0, offers.size() - 1)]
 	if policy == "favorite" and offers.has(favorite):

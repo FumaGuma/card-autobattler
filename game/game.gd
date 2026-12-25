@@ -1,6 +1,6 @@
 extends Node
-## Run flow: run screen -> battle -> card draft -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --screen=battle|draft|deck|end --screenshot=path.png
+## Run flow: starting card pick -> run screen -> battle -> card draft -> run screen ... -> end screen.
+## Debug args: --run-seed=N --debug-deck=id,id --screen=start|run|battle|draft|deck|end --screenshot=path.png
 
 var _data: Dictionary
 var _run: RunState
@@ -31,7 +31,7 @@ func _start_run() -> void:
 	_run.start(_data, seed_value)
 	for id in String(_args.get("debug-deck", "")).split(",", false):
 		_run.take_card(id)
-	_show_run_screen()
+	_show_start_pick()
 
 
 func _set_screen(node: Node) -> void:
@@ -39,6 +39,15 @@ func _set_screen(node: Node) -> void:
 		_screen.queue_free()
 	_screen = node
 	add_child(node)
+
+
+func _show_start_pick() -> void:
+	var screen := DraftScreen.new().setup(_run, _run.make_offers(), true)
+	screen.picked.connect(func(id: String) -> void:
+		_run.take_card(id)
+		_show_run_screen())
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
 
 
 func _show_run_screen() -> void:
@@ -91,6 +100,8 @@ func _open_deck() -> void:
 func _apply_debug_args() -> void:
 	var screen: String = _args.get("screen", "")
 	match screen:
+		"run":
+			_show_run_screen()
 		"battle":
 			_start_battle()
 		"draft":

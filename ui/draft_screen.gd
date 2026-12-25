@@ -1,6 +1,6 @@
 class_name DraftScreen
 extends Control
-## Card reward after a win: pick one of the offers, or skip to heal.
+## Card pick: one of the offers. After a win it can be skipped to heal; at the start of a run it cannot.
 
 signal picked(id: String)
 signal skipped
@@ -8,11 +8,13 @@ signal deck_pressed
 
 var _run: RunState
 var _offers: Array[String] = []
+var _is_start := false
 
 
-func setup(run: RunState, offers: Array[String]) -> DraftScreen:
+func setup(run: RunState, offers: Array[String], is_start := false) -> DraftScreen:
 	_run = run
 	_offers = offers
+	_is_start = is_start
 	return self
 
 
@@ -31,10 +33,10 @@ func _ready() -> void:
 	header.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
-	var title := UiKit.label("Victory!", 44)
+	var title := UiKit.label("Choose your first card" if _is_start else "Victory!", 44)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var subtitle_text := "Choose a card to add to your deck"
+	var subtitle_text := "It joins your starting deck for the whole run" if _is_start else "Choose a card to add to your deck"
 	if _run.reward_min_rarity() != "common":
 		subtitle_text += "  (elite reward: uncommon or better)"
 	var subtitle := UiKit.label(subtitle_text, 18, Palette.MUTED)
@@ -52,6 +54,8 @@ func _ready() -> void:
 	column.add_child(offers_row)
 	column.add_child(UiKit.spacer())
 
+	if _is_start:
+		return
 	var skip := UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(skip)
