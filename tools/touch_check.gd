@@ -145,7 +145,8 @@ func _check_card_removal(hover: Node) -> void:
 	var grid: Control = _find(load("res://ui/card_grid.gd"))
 	_check("swiping there scrolls and keeps every card", grid._scroll.scroll_vertical > 50 and run.deck.size() == cards)
 	await _wait(1.0)
-	await _tap(Vector2(500, 450))
+	var in_view: Array = grid._grid.get_children().filter(func(card: Control) -> bool: return Rect2(0, 260, 1280, 380).has_point(_center(card)))
+	await _tap(_center(in_view[0]))
 	await _wait(DEAL_TIME)
 	_check("tapping a card dismisses one copy", run.deck.size() == cards - 1 and _game._screen is RunScreen)
 

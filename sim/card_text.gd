@@ -146,14 +146,20 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "Shields nearby allies for %d HP every %ds" % [int(pulse["shield"]), int(pulse["interval"])])
 	if pulse.has("hex"):
 		_keyword(out, "Hex", "turns your priciest unit into a toad for %ss, every %ds" % [_number(pulse["hex"]), int(pulse["interval"])])
+	if pulse.has("sacrifice"):
+		_plain(out, "Every %ss sacrifices an ally costing 2 or less for %d energy" % [_number(pulse["interval"]), int(pulse["sacrifice"])])
+	if def.has("rampage"):
+		_plain(out, "Every enemy death makes your army attack %d%% faster (max %d%%)" % [_percent(def["rampage"]["per_kill"]), _percent(def["rampage"]["max"])])
+	if def.has("shatter"):
+		_plain(out, "Deals x%s damage to chilled enemies" % _number(def["shatter"]))
 	if pulse.has("devour"):
 		_plain(out, "Every %ss eats a %s near it and gains %s" % [_number(pulse["interval"]), defs[pulse["devour"]]["name"], _growth_text(pulse)])
 	if def.has("volatile"):
-		_plain(out, "Allies near it explode for %d when they die" % int(def["volatile"]["damage"]))
+		_plain(out, "Your units explode for %d when they die" % int(def["volatile"]["damage"]))
 	if def.has("contagion"):
-		_plain(out, "Your poison also spreads to everyone near the target")
+		_plain(out, "Your poison is x%s and spreads to enemies near the target" % _number(def["contagion"]["power"]))
 	if def.has("double_cheap"):
-		_plain(out, "Your cards that cost %d or less deploy twice" % int(def["double_cheap"]))
+		_plain(out, "Your cards that cost %d or less deploy twice, the second with %d%% HP" % [int(def["double_cheap"]), _percent(def["double_health"])])
 	if pulse.has("drum"):
 		var beat := "+%d%%" % _percent(pulse["drum"])
 		_keyword(out, "War drum", "every %ds its whole army deals %s damage for the battle" % [int(pulse["interval"]), beat], beat)
@@ -165,7 +171,13 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	if not spawner.is_empty():
 		_plain(out, "%s a %s every %ds (max %d)" % [spawner.get("verb", "Raises"), defs[spawner["unit"]]["name"], int(spawner["interval"]), int(spawner["max"])])
 	var aura: Dictionary = def.get("aura", {})
-	if not aura.is_empty():
+	if aura.has("twin"):
+		_keyword(out, "Aura", "nearby ranged allies shoot twice, at two enemies if they can", "double shot")
+	elif aura.has("haste"):
+		_keyword(out, "Aura", "nearby %s units attack and build %d%% faster, and can build %d more" % [Factions.all()[aura["faction"]]["name"], _percent(aura["haste"]), int(aura["crew"])], "+%d%% speed" % _percent(aura["haste"]))
+	elif aura.has("reflect"):
+		_keyword(out, "Aura", "damage that shields and shield walls block for nearby allies is dealt back to the attacker", "retribution")
+	elif not aura.is_empty():
 		var bonus := "+%d%% damage" % _percent(aura.get("damage_bonus", 0.0))
 		var text := "nearby %s deal %s" % [Factions.all()[aura["faction"]]["name"] if aura.has("faction") else "allies", bonus]
 		if aura.get("fearless", false):

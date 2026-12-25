@@ -24,15 +24,16 @@ Rules for new cards:
 | Group | Common | Uncommon | Rare |
 |---|---|---|---|
 | Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord |
-| Kingdom | Militia Band, Phalanx | Shieldbearer, Shield Priest, Rearguard Captain | Banner Bearer, Herald |
-| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry | |
-| Workshop | | Bombardier, Engineer | Ballista, Demolitionist |
-| Coven | Poisoner | Frost Mage | Coven Mother |
+| Kingdom | Militia Band, Phalanx | Shieldbearer, Shield Priest, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
+| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Spotter | Warchief |
+| Workshop | | Bombardier, Engineer | Ballista, Demolitionist, Overseer |
+| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother |
 | Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | Ringleader |
 
 | Bridge | Factions | Why |
 |---|---|---|
 | Martyr | Kingdom, Undead | Blesses the line by dying |
+| Blood Priest | Kingdom, Undead | Turns cheap units into energy |
 | Squire | Kingdom, Warband | Grows with every kill |
 | Plague Zombie | Undead, Workshop | A walking bomb |
 | Dread Knight | Undead, Coven | Fear |

@@ -131,6 +131,10 @@ func _ready() -> void:
 	add_to_group(HoverInfo.FIELD_GROUP)
 
 
+func sim() -> BattleSim:
+	return _sim
+
+
 func _exit_tree() -> void:
 	if _sim:
 		_sim.dispose()

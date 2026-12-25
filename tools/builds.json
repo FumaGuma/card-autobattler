@@ -10,10 +10,5 @@
   "last_stand": {"cards": ["rearguard_captain", "rearguard_captain", "militia", "militia", "squire", "martyr", "herald"], "relics": ["echo_horn"]},
   "bombs": {"cards": ["plague_zombie", "plague_zombie", "plague_zombie", "bombardier", "militia", "packmaster", "grave_digger"], "relics": ["powder_keg"]},
   "cheap_crowd": {"cards": ["squire", "squire", "pikeman", "pikeman", "phalanx", "martyr", "plunderer"], "relics": ["paupers_purse"]},
-  "feeding_the_lord": {"cards": ["grave_digger", "grave_digger", "bone_rattler", "necromancer", "martyr", "plague_zombie", "gravelord"], "relics": ["muster_drum"]},
-  "chain_reaction": {"cards": ["plague_zombie", "plague_zombie", "plague_zombie", "martyr", "squire", "ringleader", "demolitionist"], "relics": []},
-  "two_for_one": {"cards": ["martyr", "squire", "squire", "plague_zombie", "ringleader", "rearguard_captain", "rearguard_captain"], "relics": []},
-  "plague": {"cards": ["poisoner", "poisoner", "poisoner", "frost_mage", "scarecrow", "dread_knight", "coven_mother"], "relics": ["witching_moon"]},
-  "herald_chain": {"cards": ["herald", "herald", "herald", "dread_knight", "vampire_lord", "veteran", "ballista"], "relics": ["echo_horn"]},
   "goodstuff": {"cards": ["veteran", "hunter", "berserker", "cleric", "shieldbearer", "pikeman", "frost_mage"], "relics": []}
 }

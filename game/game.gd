@@ -2,7 +2,7 @@ extends Node
 ## Run flow: starting card pick -> map -> a stop on it -> map ... -> end screen. A stop is a battle
 ## (-> card draft) (-> relic pick) (-> card dismissal), a shop, or an event with
 ## whatever picks or battle it brings.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --shop=kind --event=id --steps=N --screen=start|relic|run|battle|draft|dismiss|shop|event|deck|end --screenshot=path.png --hover=x,y --touch=1
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --shop=kind --event=id --steps=N --combo=id --trial=battle --screen=start|trial|relic|run|battle|draft|dismiss|shop|event|deck|end --screenshot=path.png --hover=x,y --touch=1
 
 const DismissScreen := preload("res://ui/dismiss_screen.gd")
 const Event := preload("res://sim/event.gd")
@@ -12,6 +12,8 @@ const LeaveNote := preload("res://ui/leave_note.gd")
 const RelicScreen := preload("res://ui/relic_screen.gd")
 const Shop := preload("res://sim/shop.gd")
 const ShopScreen := preload("res://ui/shop_screen.gd")
+const Trial := preload("res://sim/trial.gd")
+const TrialScreen := preload("res://ui/trial_screen.gd")
 
 var _data: Dictionary
 var _run: RunState
@@ -21,6 +23,9 @@ var _args: Dictionary
 var _leave_note: LeaveNote
 ## The row of the battle that `--encounter` asks for, or -1.
 var _asked_row := -1
+## What is chosen on the testing ground and how its battles went, see trial_screen.gd.
+var _trial := {"combo": "two_for_one", "battle": "goblin_flood", "with_key": true, "score": {}, "last": {}}
+var _in_trial := false
 
 
 func _ready() -> void:
@@ -52,7 +57,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_deck()
 		get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_ESCAPE:
-		get_tree().quit()
+		if not _leave_trial():
+			get_tree().quit()
 
 
 ## The back button or gesture on Android. Leaving loses the run, so it takes a second press.
@@ -61,6 +67,8 @@ func _notification(what: int) -> void:
 		return
 	if _deck_viewer.is_open():
 		_deck_viewer.close()
+	elif _leave_trial():
+		pass
 	elif _leave_note.is_showing():
 		get_tree().quit()
 	else:
@@ -120,6 +128,7 @@ func _show_offers(offers: Array[String], is_start: bool, title := "") -> void:
 		_continue_run())
 	screen.skipped.connect(_continue_run)
 	screen.deck_pressed.connect(_open_deck)
+	screen.trial_pressed.connect(_show_trial)
 	_set_screen(screen)
 
 
@@ -244,6 +253,51 @@ func _enter_stop(row: int) -> void:
 		_continue_run()
 
 
+func _show_trial() -> void:
+	_in_trial = true
+	var screen := TrialScreen.new().setup(_data, _trial)
+	screen.fight_pressed.connect(_start_trial)
+	screen.deck_pressed.connect(_open_deck)
+	screen.left.connect(_leave_trial)
+	_set_screen(screen)
+
+
+## Back from a fight to the testing ground, or from there to the first card pick. False when not there at all.
+func _leave_trial() -> bool:
+	if not _in_trial:
+		return false
+	if _screen is BattleView:
+		_show_trial()
+	else:
+		_in_trial = false
+		_start_run()
+	return true
+
+
+func _trial_deck() -> Array:
+	return Trial.deck_of(_data, _data["combos"]["combos"][_trial["combo"]], _trial["with_key"])
+
+
+## No run is touched: the fight only counts on the testing ground.
+func _start_trial() -> void:
+	_in_trial = true
+	var combo: Dictionary = _data["combos"]["combos"][_trial["combo"]]
+	var deck := _trial_deck()
+	for fight in Trial.battles(_data, deck):
+		if fight["id"] != _trial["battle"]:
+			continue
+		var battle := BattleView.new().setup(_data, deck, fight["army"], randi(), fight["regen"], fight["name"], combo["relics"], fight["effects"])
+		battle.finished.connect(func(winner: int, _enemy_value: int) -> void:
+			var key: String = TrialScreen.score_key(_trial, fight["id"])
+			var score: Array = _trial["score"].get(key, [0, 0])
+			_trial["score"][key] = [score[0] + int(winner == BattleSim.Result.PLAYER), score[1] + 1]
+			_trial["last"] = TrialScreen.summary(battle.sim(), fight["name"])
+			_show_trial())
+		battle.deck_pressed.connect(_open_deck)
+		_set_screen(battle)
+		return
+
+
 func _start_battle() -> void:
 	var encounter := _run.current_encounter()
 	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics, _run.enemy_effects(), _run.tower_config())
@@ -270,18 +324,25 @@ func _show_end() -> void:
 
 
 func _open_deck() -> void:
-	_deck_viewer.open(_run.deck)
+	_deck_viewer.open(_trial_deck() if _in_trial else _run.deck)
 
 
 func _apply_debug_args() -> void:
 	var screen: String = _args.get("screen", "")
+	_trial["combo"] = _args.get("combo", _trial["combo"])
+	_trial["battle"] = _args.get("trial", _trial["battle"])
 	match screen:
+		"trial":
+			_show_trial()
 		"relic":
 			_show_relic_pick()
 		"run":
 			_show_run_screen()
 		"battle":
-			_enter_stop(maxi(_asked_row, _run.reachable()[0]))
+			if _args.has("combo"):
+				_start_trial()
+			else:
+				_enter_stop(maxi(_asked_row, _run.reachable()[0]))
 		"draft":
 			_run.loot_due = "warband"
 			_show_draft()

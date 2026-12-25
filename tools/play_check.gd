@@ -22,6 +22,7 @@ func _play() -> void:
 	Engine.time_scale = 20.0
 	_game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_game)
+	await _try_testing_ground()
 	var finished := 0
 	for i in range(_from, _from + _runs):
 		seed(i)
@@ -36,6 +37,31 @@ func _play() -> void:
 	print("Screens seen: %s" % ", ".join(_seen.keys()))
 	print("All runs reached the end" if finished == _runs else "FAILED: only %d of %d runs reached the end" % [finished, _runs])
 	quit(int(finished < _runs))
+
+
+## Every combo once, through the screen's own buttons, each against a battle of its own.
+func _try_testing_ground() -> void:
+	_game._screen.trial_pressed.emit()
+	var combos: Array = _game._data["combos"]["combos"].keys()
+	for i in combos.size():
+		var screen: Node = _game._screen
+		var battles: Array = screen.Trial.battles(_game._data, [])
+		screen._choose("combo", combos[i])
+		screen._choose("battle", battles[i % battles.size()]["id"])
+		if i % 2 == 1:
+			screen._toggle_key()
+		screen.fight_pressed.emit()
+		await create_timer(0.5).timeout
+		var battle: Node = _game._screen
+		if not battle is BattleView:
+			print("FAILED: the testing ground did not start %s" % combos[i])
+			return
+		battle.finished.emit(BattleSim.Result.PLAYER, 0)
+		await create_timer(0.05).timeout
+		if _game._trial["last"].is_empty():
+			print("FAILED: no result shown for %s" % combos[i])
+	_game._screen.left.emit()
+	print("Testing ground: %d combos fought, back on %s" % [combos.size(), _game._screen.get_script().resource_path.get_file()])
 
 
 func _click(at: Vector2) -> void:

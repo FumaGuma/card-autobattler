@@ -1,0 +1,75 @@
+{
+  "combos": {
+    "two_for_one": {
+      "name": "Two for One", "key": "ringleader",
+      "about": "Cheap cards come twice and die twice. The Captains arrive last and grow for every loss.",
+      "cards": ["martyr", "squire", "squire", "plague_zombie", "rearguard_captain", "rearguard_captain"], "relics": []
+    },
+    "chain_reaction": {
+      "name": "Chain Reaction", "key": "demolitionist",
+      "about": "Every unit explodes on death, on top of the zombies' own blast.",
+      "cards": ["plague_zombie", "plague_zombie", "plague_zombie", "militia", "grave_digger", "ringleader"], "relics": []
+    },
+    "feeding_the_lord": {
+      "name": "Feeding the Lord", "key": "gravelord",
+      "about": "The dead rise as Skeletons, and the Gravelord eats them to become a giant.",
+      "cards": ["grave_digger", "grave_digger", "bone_rattler", "necromancer", "martyr", "plague_zombie"], "relics": ["muster_drum"]
+    },
+    "plague": {
+      "name": "The Plague", "key": "coven_mother",
+      "about": "Every dose of poison is doubled and lands on the whole crowd.",
+      "cards": ["poisoner", "poisoner", "poisoner", "poisoner", "scarecrow", "dread_knight"], "relics": ["split_quiver"]
+    },
+    "herald_chain": {
+      "name": "Herald Chain", "key": "herald",
+      "about": "The Horn doubles the first Herald, and the Heralds double each other. Then the big ones arrive twice.",
+      "cards": ["herald", "herald", "dread_knight", "vampire_lord", "veteran", "ballista"], "relics": ["echo_horn"]
+    },
+    "double_volley": {
+      "name": "Double Volley", "key": "spotter",
+      "about": "Poison, frost and bombs near the Spotter all land twice.",
+      "cards": ["poisoner", "poisoner", "frost_mage", "bombardier", "shieldbearer", "shieldbearer"], "relics": ["battle_hymn"]
+    },
+    "war_factory": {
+      "name": "War Factory", "key": "overseer",
+      "about": "The Overseer makes engineers build faster and their turrets shoot faster.",
+      "cards": ["engineer", "engineer", "engineer", "bombardier", "bombardier", "ballista"], "relics": ["muster_drum"]
+    },
+    "rampage": {
+      "name": "Rampage", "key": "warchief",
+      "about": "Every kill speeds up the whole army, which brings the next kill sooner.",
+      "cards": ["berserker", "berserker", "cavalry", "packmaster", "plunderer", "squire"], "relics": ["vampire_fang"]
+    },
+    "blood_for_power": {
+      "name": "Blood for Power", "key": "blood_priest",
+      "about": "The Priest turns small units into energy. That pays for giants long before the enemy expects them.",
+      "cards": ["martyr", "militia", "grave_digger", "vampire_lord", "dread_knight", "lich"], "relics": ["muster_drum"]
+    },
+    "deep_freeze": {
+      "name": "Deep Freeze", "key": "frost_reaper",
+      "about": "Frost Mages chill the crowd, and Reapers hit chilled enemies three times as hard.",
+      "cards": ["frost_reaper", "frost_reaper", "frost_mage", "frost_mage", "frost_mage", "shieldbearer"], "relics": ["battle_hymn"]
+    },
+    "mirror_wall": {
+      "name": "Mirror Wall", "key": "oathkeeper",
+      "about": "Shields and shield walls stop most of the damage, and the Oathkeeper sends it back.",
+      "cards": ["phalanx", "phalanx", "phalanx", "phalanx", "shield_priest", "shield_priest"], "relics": ["thornmail"]
+    },
+    "no_plan": {
+      "name": "No Plan", "key": "veteran",
+      "about": "Seven solid cards that do nothing for each other. A good combo should beat this.",
+      "cards": ["hunter", "berserker", "cleric", "shieldbearer", "pikeman", "frost_mage"], "relics": []
+    }
+  },
+  "battles": {
+    "goblin_flood": {"name": "Goblin Flood", "hint": "Many small bodies at once. Splash and explosions shine here.", "might": 0.2,
+      "army": ["goblin_pack", "goblin_pack", "goblin_pack", "goblin_pack", "goblin_pack", "goblin_pack", "orc_grunt", "orc_shaman"]},
+    "iron_column": {"name": "Iron Column", "hint": "Armor everywhere. Small hits barely scratch it.", "might": 0.2,
+      "army": ["ironclad", "ironclad", "ironclad", "ironclad", "ironclad", "ironclad", "ironclad", "orc_shaman"]},
+    "spear_rain": {"name": "Spear Rain", "hint": "A line of throwers behind a few grunts. Slow armies get picked apart.", "might": 0.2,
+      "army": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_thrower", "orc_thrower", "orc_thrower", "orc_thrower"]},
+    "two_giants": {"name": "The Giants", "hint": "Few enemies with a lot of health. Tests damage on a single target.", "might": 0.2,
+      "army": ["troll", "troll", "orc_brute", "orc_brute", "orc_shaman"]}
+  },
+  "late": ["war_drums", "warlord", "barrow_king", "ashwing", "mirror_queen"]
+}

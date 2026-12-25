@@ -329,7 +329,7 @@ func _watch_blasts() -> void:
 				continue
 			"energy":
 				_numbers.append({
-					"text": "+1", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE * 1.45 - 10.0), "drift": 0.0,
+					"text": "+%d" % int(effect.get("amount", 1)), "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE * 1.45 - 10.0), "drift": 0.0,
 					"scale": 1.4, "color": Palette.ENERGY.lightened(0.35), "age": 0.0,
 				})
 				for i in 8:

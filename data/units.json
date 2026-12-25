@@ -15,8 +15,8 @@
     "hunter": {"name": "Hunter", "cards": ["hunter", "archer", "packmaster", "cavalry", "shadow_blade"]},
     "swarm": {"name": "Swarm", "cards": ["militia", "grave_digger", "packmaster", "engineer", "bone_rattler", "necromancer", "gravelord", "demolitionist"]},
     "cheap": {"name": "Cheap", "cards": ["swordsman", "pikeman", "squire", "martyr", "phalanx", "plague_zombie", "scarecrow", "plunderer", "ringleader"]},
-    "ranged": {"name": "Ranged", "cards": ["archer", "poisoner", "hunter", "bombardier", "frost_mage", "necromancer", "ballista", "lich", "coven_mother"]},
-    "support": {"name": "Support", "cards": ["martyr", "cleric", "shield_priest", "bone_rattler", "rearguard_captain", "banner_bearer", "herald", "ringleader"]}
+    "ranged": {"name": "Ranged", "cards": ["archer", "poisoner", "hunter", "bombardier", "frost_mage", "necromancer", "ballista", "lich", "coven_mother", "spotter"]},
+    "support": {"name": "Support", "cards": ["martyr", "cleric", "shield_priest", "bone_rattler", "rearguard_captain", "banner_bearer", "herald", "ringleader", "spotter", "overseer", "blood_priest", "oathkeeper"]}
   },
   "floors": [
     {"kind": "normal", "might": -0.1, "card_chance": 0.3, "encounters": [
@@ -285,22 +285,64 @@
       "name": "Demolitionist", "icon": "barrel", "factions": ["workshop"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
       "hp": 80, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
       "targeting": "nearest", "temperament": "escort",
-      "volatile": {"radius": 230, "blast": 80, "damage": 34},
+      "volatile": {"blast": 85, "damage": 36},
       "shape": "pentagon", "glyph": "D", "accent": "#ff9a4d", "scale": 1.0
     },
     "coven_mother": {
       "name": "Coven Mother", "icon": "witch-hat", "factions": ["coven"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
       "hp": 60, "damage": 6, "attack_cooldown": 1.4, "range": 170, "speed": 48, "aggro": 300,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 90, "projectile": "bolt",
-      "contagion": 125,
+      "contagion": {"radius": 125, "power": 2},
       "shape": "triangle", "glyph": "M", "accent": "#9be36b", "scale": 1.1
     },
     "ringleader": {
-      "name": "Ringleader", "icon": "hunting-horn", "rarity": "rare", "cost": 4, "keywords": ["opener"],
+      "name": "Ringleader", "icon": "hunting-horn", "rarity": "rare", "cost": 5, "keywords": ["opener"],
       "hp": 70, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
       "targeting": "nearest", "temperament": "escort",
-      "double_cheap": 2,
+      "double_cheap": 2, "double_health": 0.5,
       "shape": "pentagon", "glyph": "R", "accent": "#ffe27a", "scale": 1.0
+    },
+    "spotter": {
+      "name": "Spotter", "icon": "high-shot", "factions": ["warband"], "rarity": "uncommon", "cost": 3, "keywords": ["opener"],
+      "hp": 80, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 60, "aggro": 240,
+      "targeting": "nearest", "temperament": "escort",
+      "aura": {"radius": 260, "twin": 1.0},
+      "shape": "pentagon", "glyph": "S", "accent": "#ffe27a", "scale": 1.0
+    },
+    "overseer": {
+      "name": "Overseer", "icon": "stopwatch", "factions": ["workshop"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
+      "hp": 80, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
+      "targeting": "nearest", "temperament": "escort",
+      "aura": {"radius": 260, "haste": 1.0, "crew": 2, "faction": "workshop"},
+      "shape": "pentagon", "glyph": "O", "accent": "#ffe27a", "scale": 1.0
+    },
+    "warchief": {
+      "name": "Warchief", "icon": "lightning-shout", "factions": ["warband"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
+      "hp": 100, "damage": 8, "attack_cooldown": 1.0, "range": 10, "speed": 60, "aggro": 240,
+      "targeting": "nearest", "temperament": "escort",
+      "rampage": {"per_kill": 0.2, "max": 2.0},
+      "shape": "hexagon", "glyph": "W", "accent": "#ff9a4d", "scale": 1.15
+    },
+    "blood_priest": {
+      "name": "Blood Priest", "icon": "hearts", "factions": ["kingdom", "undead"], "rarity": "uncommon", "cost": 3, "keywords": ["opener"],
+      "hp": 70, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "targeting": "nearest", "temperament": "escort",
+      "pulse": {"interval": 3, "first": 4, "radius": 170, "sacrifice": 2},
+      "shape": "pentagon", "glyph": "B", "accent": "#ff7a7a", "scale": 1.0
+    },
+    "frost_reaper": {
+      "name": "Frost Reaper", "icon": "sharp-axe", "factions": ["coven"], "rarity": "uncommon", "cost": 4,
+      "hp": 95, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 75, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shatter": 3,
+      "shape": "diamond", "glyph": "R", "accent": "#a8ecff", "scale": 1.05
+    },
+    "oathkeeper": {
+      "name": "Oathkeeper", "icon": "mailed-fist", "factions": ["kingdom"], "rarity": "rare", "cost": 4,
+      "hp": 140, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "targeting": "nearest", "temperament": "escort",
+      "aura": {"radius": 190, "reflect": 1.0},
+      "shape": "square", "glyph": "K", "accent": "#a8d8ff", "scale": 1.1
     },
     "bolt_thrower": {
       "name": "Bolt Thrower", "icon": "crossbow", "factions": ["workshop"], "token": true, "cost": 0,

@@ -64,7 +64,13 @@ var winner: int = Result.ONGOING
 var seed_value := 0
 ## Per unit id: {"deployed", "damage", "healing", "deaths"}. Read by balance tools.
 var stats: Dictionary = {}
+## Per side: damage dealt by unit id, for the testing ground.
+var damage_by: Array[Dictionary] = [{}, {}]
 var _next_uid := 1
+## Whether anyone on the field has an aura of haste, so that the others are only asked for when it matters.
+var _any_haste_aura := false
+## Damage that the latest hit lost to a shield or a shield wall.
+var _last_blocked := 0.0
 var _pending_spawns: Array[Dictionary] = []
 
 
@@ -103,6 +109,7 @@ func step() -> void:
 		_update_relics(state)
 	_update_tower()
 	_flush_spawns()
+	_any_haste_aura = units.any(func(u: SimUnit) -> bool: return u.is_alive() and u.def.get("aura", {}).has("haste"))
 	for u in units:
 		u.prev_pos = u.pos
 	for u in units:
@@ -161,9 +168,19 @@ func attack_damage(u: SimUnit) -> float:
 ## Seconds between the unit's attacks at its current pace.
 func attack_interval(u: SimUnit) -> float:
 	var pace := u.slow_factor if u.slow_left > 0.0 else 1.0
+	return _attack_cooldown(u) / (pace * _tempo(u))
+
+
+## How much faster the unit attacks and builds than normal, from relics, a frenzy and auras.
+func _tempo(u: SimUnit) -> float:
+	var state := sides[u.side]
+	var tempo := 1.0
 	if is_hasted(u):
-		pace *= 1.0 + sides[u.side].relic("haste_bonus")
-	return _attack_cooldown(u) / pace
+		tempo += state.relic("haste_bonus")
+	tempo += state.frenzy_bonus
+	if _any_haste_aura:
+		tempo += float(aura_at(u)["haste"])
+	return tempo
 
 
 func is_hasted(u: SimUnit) -> bool:
@@ -226,21 +243,24 @@ func _update_side(state: SideState) -> void:
 	if state.discard.size() <= int(state.relic("echo_cards")):
 		copies += 1
 		state.note_relic("echo_cards")
-	if _doubles_cheap(state.side, id):
-		copies += 1
 	for i in copies:
 		_spawn(id, state.side)
+	var ringleader := _ringleader_for(state.side, id)
+	if ringleader:
+		_add_effect("rally", ringleader.pos, ringleader.radius)
+		var double := _spawn(id, state.side)
+		double.max_hp *= float(ringleader.def["double_health"])
+		double.hp = double.max_hp
 	if state.relic("haste_time") > 0.0:
 		_rally(state)
 
 
-## Whether a unit on the field brings a second copy of cards as cheap as this one. Two such units don't add up.
-func _doubles_cheap(side: int, id: String) -> bool:
+## The unit on the field that brings a second copy of cards as cheap as this one. Two such units don't add up.
+func _ringleader_for(side: int, id: String) -> SimUnit:
 	for u in units:
 		if u.side == side and u.is_alive() and u.hex_left <= 0.0 and float(defs[id]["cost"]) <= float(u.def.get("double_cheap", -1.0)):
-			_add_effect("rally", u.pos, u.radius)
-			return true
-	return false
+			return u
+	return null
 
 
 ## Relic effects that run on a clock.
@@ -375,10 +395,9 @@ func _think(u: SimUnit) -> void:
 	if u.hex_left > 0.0:
 		_hop_about(u, pace)
 		return
-	var state := sides[u.side]
-	var tempo := 1.0 + state.relic("haste_bonus") if is_hasted(u) else 1.0
+	var tempo := _tempo(u)
 	u.cooldown = maxf(0.0, u.cooldown - DT * pace * tempo)
-	_tick_spawner(u)
+	_tick_spawner(u, tempo)
 	_tick_pulse(u)
 	_tick_energy(u)
 	var speed: float = u.def["speed"] * pace
@@ -692,11 +711,15 @@ func _can_fight(u: SimUnit) -> bool:
 	return u.def.has("heal") or float(u.def.get("damage", 0.0)) > 0.0
 
 
-## Strongest aura covering the unit: {"damage_bonus": float, "fearless": bool}. Auras do not stack.
+## Strongest auras covering the unit: {"damage_bonus", "fearless", "haste", "twin", "reflect", "crew"}. The same kind does not stack.
 ## An aura with a "faction" only covers units of that faction.
 func aura_at(u: SimUnit) -> Dictionary:
 	var bonus := 0.0
 	var fearless := false
+	var haste := 0.0
+	var twin := 0.0
+	var reflect := 0.0
+	var crew := 0
 	for a in units:
 		if a.side != u.side or not a.is_alive() or not a.def.has("aura") or a.hex_left > 0.0:
 			continue
@@ -707,7 +730,11 @@ func aura_at(u: SimUnit) -> Dictionary:
 			continue
 		bonus = maxf(bonus, float(aura.get("damage_bonus", 0.0)))
 		fearless = fearless or bool(aura.get("fearless", false))
-	return {"damage_bonus": bonus, "fearless": fearless}
+		haste = maxf(haste, float(aura.get("haste", 0.0)))
+		twin = maxf(twin, float(aura.get("twin", 0.0)))
+		crew = maxi(crew, int(aura.get("crew", 0)))
+		reflect = maxf(reflect, float(aura.get("reflect", 0.0)))
+	return {"damage_bonus": bonus, "fearless": fearless, "haste": haste, "twin": twin, "reflect": reflect, "crew": crew}
 
 
 func _attack_cooldown(u: SimUnit) -> float:
@@ -717,16 +744,16 @@ func _attack_cooldown(u: SimUnit) -> float:
 	return base
 
 
-func _tick_spawner(u: SimUnit) -> void:
+func _tick_spawner(u: SimUnit, tempo: float) -> void:
 	var cfg: Dictionary = u.def.get("spawner", {})
 	if cfg.is_empty():
 		return
-	u.spawn_timer -= DT
+	u.spawn_timer -= DT * tempo
 	if u.spawn_timer > 0.0:
 		return
 	u.spawn_timer = float(cfg["interval"])
 	var extra := int(sides[u.side].relic("extra_summons"))
-	var room := int(cfg["max"]) + extra - _count_summons(u, cfg["unit"])
+	var room := int(cfg["max"]) + int(aura_at(u)["crew"]) + extra - _count_summons(u, cfg["unit"])
 	for i in mini(1 + extra, room):
 		_pending_spawns.append({
 			"id": cfg["unit"],
@@ -778,6 +805,15 @@ func _tick_pulse(u: SimUnit) -> void:
 			_die(meal)
 			_grow(u, cfg)
 			reached = true
+	if cfg.has("sacrifice"):
+		var state := sides[u.side]
+		var victim := _least_ally(u, radius)
+		# With the whole deck played there is nothing left to pay for.
+		if victim and not state.draw_pile.is_empty():
+			_die(victim)
+			state.energy = minf(state.max_energy, state.energy + float(cfg["sacrifice"]))
+			effects.append({"kind": "energy", "pos": u.pos, "radius": u.radius, "tick": tick, "amount": int(cfg["sacrifice"])})
+			reached = true
 	if cfg.has("drum") and alive_count(1 - u.side) > 0:
 		for a in units:
 			if a.side == u.side and a.is_alive():
@@ -819,6 +855,21 @@ func _nearest_of(u: SimUnit, id: String, radius: float) -> SimUnit:
 	for a in units:
 		if a.side == u.side and a != u and a.def_id == id and a.is_alive() and a.pos.distance_to(u.pos) <= best_dist:
 			best_dist = a.pos.distance_to(u.pos)
+			best = a
+	return best
+
+
+## The cheapest ally nearby that costs 2 or less, summoned ones first, and the most hurt of those.
+func _least_ally(u: SimUnit, radius: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_score := INF
+	for a in units:
+		var cost := float(a.def.get("cost", 0))
+		if a == u or a.side != u.side or not a.is_alive() or cost > 2.0 or a.pos.distance_to(u.pos) > radius:
+			continue
+		var score := cost * 10000.0 + a.hp
+		if score < best_score:
+			best_score = score
 			best = a
 	return best
 
@@ -1046,6 +1097,10 @@ func _attack(u: SimUnit, target: SimUnit) -> void:
 		_add_effect("charge", target.pos, 30.0)
 	if u.def.has("projectile"):
 		_shoot(u, target, damage)
+		var double_shot := float(aura_at(u)["twin"])
+		if double_shot > 0.0:
+			var second := _second_target(u, target)
+			_shoot(u, second if second else target, damage * double_shot)
 		var twin := sides[u.side].relic("twin_shot")
 		if twin > 0.0:
 			var other := _second_target(u, target)
@@ -1105,7 +1160,14 @@ func _hit(source: SimUnit, target: SimUnit, amount: float) -> void:
 func _strike(source: SimUnit, target: SimUnit, amount: float) -> float:
 	if not target.is_exposed():
 		return 0.0
+	if target.slow_left > 0.0 and source.def.has("shatter"):
+		amount *= float(source.def["shatter"])
+		_add_effect("charge", target.pos, 30.0)
 	var dealt := _damage(target, amount, source.def_id)
+	if _last_blocked > 0.0 and source.is_alive():
+		var returned := _last_blocked * float(aura_at(target)["reflect"])
+		if returned > 0.0:
+			_damage(source, returned, target.def_id)
 	if target.is_alive():
 		_apply_on_hit(source, target)
 	else:
@@ -1152,14 +1214,17 @@ func _block_of(u: SimUnit) -> float:
 
 ## `piercing` damage ignores armor.
 func _damage(target: SimUnit, amount: float, source_id: String, piercing := false) -> float:
+	_last_blocked = 0.0
 	if not target.is_exposed():
 		return 0.0
-	amount *= 1.0 - _block_of(target)
+	var blocked := amount * _block_of(target)
+	amount -= blocked
 	var armor := float(target.def.get("armor", 0.0))
 	if armor > 0.0 and not piercing:
 		amount = maxf(minf(amount, ARMOR_MIN_DAMAGE), amount - armor)
 	var absorbed := minf(target.shield, amount)
 	target.shield -= absorbed
+	blocked += absorbed
 	amount -= absorbed
 	var next := _next_phase(target)
 	if not next.is_empty():
@@ -1167,12 +1232,16 @@ func _damage(target: SimUnit, amount: float, source_id: String, piercing := fals
 		amount = minf(amount, target.hp - float(next["below"]) * target.max_hp)
 	var dealt := minf(amount, target.hp)
 	_stat(source_id, "damage", dealt)
+	var tally := damage_by[1 - target.side]
+	tally[source_id] = float(tally.get(source_id, 0.0)) + dealt
 	target.hp -= amount
 	target.hurt_count += 1
 	if not next.is_empty() and target.hp <= float(next["below"]) * target.max_hp + 0.001:
 		_begin_phase(target, next)
 	elif target.hp <= 0.0 and not _try_revive(target):
 		_die(target)
+	# Set last, because a death can set off explosions that land here too.
+	_last_blocked = blocked
 	return dealt
 
 
@@ -1189,7 +1258,26 @@ func _die(u: SimUnit) -> void:
 	u.target = null
 	_stat(u.def_id, "deaths", 1.0)
 	sides[u.side].fallen += 1
+	_add_frenzy(1 - u.side)
+	if u.def.has("rampage") and _chief_of(u.side) == null:
+		sides[u.side].frenzy_bonus = 0.0
 	_on_death(u)
+
+
+## An army with a "rampage" unit attacks faster with every enemy that dies, until that unit falls.
+func _add_frenzy(side: int) -> void:
+	var chief := _chief_of(side)
+	if chief:
+		var cfg: Dictionary = chief.def["rampage"]
+		sides[side].frenzy_bonus = minf(float(cfg["max"]), sides[side].frenzy_bonus + float(cfg["per_kill"]))
+		_add_effect("rally", chief.pos, chief.radius)
+
+
+func _chief_of(side: int) -> SimUnit:
+	for a in units:
+		if a.side == side and a.is_alive() and a.hex_left <= 0.0 and a.def.has("rampage"):
+			return a
+	return null
 
 
 ## The Phoenix Feather saves the side's first dying card unit. Summons don't count.
@@ -1224,7 +1312,7 @@ func _on_death(u: SimUnit) -> void:
 		_summon(u, cfg["summon"])
 	if cfg.has("bless"):
 		_bless_around(u, cfg["bless"])
-	_blow_up_near_demolitionist(u)
+	_blow_up_with_demolitionist(u)
 	_relics_on_death(u)
 	for e in units:
 		if e.side != u.side and e.is_alive() and e.def.has("raise_foes"):
@@ -1237,14 +1325,12 @@ func _on_death(u: SimUnit) -> void:
 				_summon(a, a.def["raise_fallen"], u.pos)
 
 
-## Units with "volatile" make allies around them explode when they die, though not themselves.
-func _blow_up_near_demolitionist(u: SimUnit) -> void:
+## A unit with "volatile" makes its whole army explode on death, though not itself.
+func _blow_up_with_demolitionist(u: SimUnit) -> void:
 	for a in units:
 		if a == u or a.side != u.side or not a.is_alive() or a.hex_left > 0.0 or not a.def.has("volatile"):
 			continue
 		var cfg: Dictionary = a.def["volatile"]
-		if a.pos.distance_to(u.pos) > float(cfg["radius"]):
-			continue
 		var blast := float(cfg["blast"])
 		_add_effect("explosion", u.pos, blast)
 		for e in units:
@@ -1253,17 +1339,21 @@ func _blow_up_near_demolitionist(u: SimUnit) -> void:
 		return
 
 
-## A poisoned hit. While the shooter's side has a unit with "contagion", it also poisons everyone near the target.
+## A poisoned hit. While the shooter's side has a unit with "contagion", its poison is stronger and
+## also gets on everyone near the target.
 func _poison(source: SimUnit, target: SimUnit, cfg: Dictionary) -> void:
 	var reach := 0.0
+	var power := 1.0
 	for a in units:
 		if a.side == source.side and a.is_alive() and a.hex_left <= 0.0:
-			reach = maxf(reach, float(a.def.get("contagion", 0.0)))
+			var cfg_of: Dictionary = a.def.get("contagion", {})
+			reach = maxf(reach, float(cfg_of.get("radius", 0.0)))
+			power = maxf(power, float(cfg_of.get("power", 1.0)))
 	if reach > 0.0:
 		_add_effect("plague", target.pos, reach)
 	for e in units:
 		if e == target or (e.side == target.side and e.is_exposed() and e.pos.distance_to(target.pos) <= reach):
-			e.poisons.append({"dps": float(cfg["dps"]), "left": float(cfg["duration"]), "source": source.def_id})
+			e.poisons.append({"dps": float(cfg["dps"]) * power, "left": float(cfg["duration"]), "source": source.def_id})
 
 
 ## Heals nearby allies and raises their damage for the rest of the battle.

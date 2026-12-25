@@ -2,6 +2,7 @@ extends SceneTree
 ## Compares decks in battle: the starter deck plus some cards and relics, against a gauntlet of encounters.
 ## Usage: godot --headless --path . --script res://tools/build_lab.gd -- --mode=builds --games=6
 ## --mode=builds   every build in tools/builds.json, with and without its relics
+## --mode=combos   every combo of the testing ground against its battles, with its key card and with a plain card instead; --key=1 or --key=0 for one of the two
 ## --mode=cards    the starter deck plus one of each card
 ## --mode=relics   one deck with each relic in turn
 ## --mode=deck --cards=id,id --relics=id,id --without=id,id   one deck, to compare by hand
@@ -14,6 +15,7 @@ extends SceneTree
 ## --field=N changes how many cards of the deck are drawn for a battle, 0 for all.
 ## "margin" is the average army value left (ours minus theirs), which says more than win rates in few games.
 
+const Trial := preload("res://sim/trial.gd")
 const LATE := "war_camp,restless_barrow,war_drums,warlord,barrow_king,ashwing,mirror_queen"
 const MIDDLE := "goblin_raid,orc_warband,iron_line,cutpurse_gang,troll_hunters"
 
@@ -49,6 +51,10 @@ func _init() -> void:
 	base.append_array(_list(args, "base"))
 	for id in _list(args, "without"):
 		base.erase(id)
+	if mode == "combos":
+		_check_combos(_list(args, "only"))
+		quit()
+		return
 	var jobs: Array[Array] = []
 	match mode:
 		"builds":
@@ -74,6 +80,38 @@ func _init() -> void:
 		if i % int(part[1]) == int(part[0]) and (only.is_empty() or jobs[i][0].trim_suffix("+relics") in only):
 			_report(jobs[i][0], base + Array(jobs[i][1]), jobs[i][2])
 	quit()
+
+
+func _check_combos(only: Array) -> void:
+	var combos: Dictionary = _data["combos"]["combos"]
+	for id: String in combos:
+		if not only.is_empty() and id not in only:
+			continue
+		for with_key: bool in [true, false]:
+			if not with_key and combos[id]["key"] == Trial.STAND_IN:
+				continue
+			if Args.parse().get("key", str(int(with_key))) != str(int(with_key)):
+				continue
+			var deck := Trial.deck_of(_data, combos[id], with_key)
+			var effects := RunState.merge_effects(_data["relics"], combos[id]["relics"])
+			var cells := PackedStringArray()
+			var won := {true: 0, false: 0}
+			var fought := {true: 0, false: 0}
+			var seconds := 0.0
+			for battle in Trial.battles(_data, deck):
+				var wins := 0
+				for g in _games:
+					var sim := BattleSim.new()
+					sim.setup(_data["units"], deck, battle["army"], g + 1, 1.0, battle["regen"], effects, battle["effects"])
+					while not sim.is_finished():
+						sim.step()
+					wins += int(sim.winner == BattleSim.Result.PLAYER)
+					seconds += sim.elapsed()
+					sim.dispose()
+				won[battle["late"]] += wins
+				fought[battle["late"]] += _games
+				cells.append("%s %3d" % [String(battle["id"]).left(8), roundi(100.0 * wins / _games)])
+			print("%-24s late=%3d%% tests=%3d%% %3.0fs | %s" % [id + ("" if with_key else " -key"), roundi(100.0 * won[true] / fought[true]), roundi(100.0 * won[false] / fought[false]), seconds / (fought[true] + fought[false]), "  ".join(cells)])
 
 
 func _report(title: String, deck: Array, relics: Array) -> void:

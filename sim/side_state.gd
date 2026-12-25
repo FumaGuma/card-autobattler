@@ -20,6 +20,8 @@ var relics: Dictionary = {}
 ## Effect key -> how often it went off this battle, so the HUD can flash the relic.
 var relic_triggers: Dictionary = {}
 var haste_left := 0.0
+## How much faster the side attacks, from the kills since its Warchief arrived.
+var frenzy_bonus := 0.0
 var storm_timer := 0.0
 var moon_timer := 0.0
 ## Damage of the Witching Moon, set by the deck.

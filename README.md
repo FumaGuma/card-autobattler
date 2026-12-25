@@ -16,7 +16,7 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run right before that battle, for example `ashwing`), `--gold=N`, `--steps=N` (starts N stops into the map), `--shop=kind` and `--event=id` (for those screens), `--screen=start|relic|run|battle|draft|dismiss|shop|event|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; `--screenshot-at=<seconds>` says when, in sim seconds for battles).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run right before that battle, for example `ashwing`), `--gold=N`, `--steps=N` (starts N stops into the map), `--shop=kind` and `--event=id` (for those screens), `--combo=id` and `--trial=battle` (what the testing ground starts with; `--screen=battle` then fights it), `--screen=start|trial|relic|run|battle|draft|dismiss|shop|event|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; `--screenshot-at=<seconds>` says when, in sim seconds for battles).
 
 ### Branch Player
 
@@ -96,7 +96,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
   - Deploy and death: `deploy_at: front`, `on_deploy.summon` / `.double_next` (next card deploys twice) / `.avenge` (grows per unit lost), `on_death.explode` / `.summon` / `.bless`, `raise_fallen` (summons when one of your cards dies; summoned units don't count).
   - Over time: `spawner`, `energy` (extra energy while alive), `pulse` with `fear` or `shield`.
   - Support: `aura` (`damage_bonus`, `fearless`, and `faction` to cover only that faction), `keywords` (`opener` / `reserve`).
-  - Combo cards: `volatile` (allies in `radius` explode when they die), `contagion` (radius in which your poisoned hits also poison others), `double_cheap` (your cards up to this cost deploy twice) and `pulse` with `devour` (eats an ally of that kind and grows).
+  - Combo cards: `volatile` (your units explode when they die), `contagion` (your poison is `power` times as strong and also gets on everyone in `radius` of the target), `double_cheap` (your cards up to this cost deploy twice, the second with `double_health` of its HP), `rampage` (every enemy death makes your army attack faster), `shatter` (damage factor against chilled enemies), `pulse` with `sacrifice` (kills a cheap ally for energy), `aura` with `twin` (ranged allies shoot twice), `haste` and `crew` (faster attacks and building, more builds) or `reflect` (blocked damage goes back) and `pulse` with `devour` (eats an ally of that kind and grows).
   - Enemy tricks: `armor` (less damage from every hit, not from poison), `self_destruct` (dies when it reaches an enemy, for `on_death.explode`), `on_hit.steal` (takes energy), `hatch` (turns into another unit after `time`; eggs and bone piles), `raise_foes` (raises enemies that die), `targeting: crowd`, and `pulse` with `hex` (toad), `drum` (lasting damage for the whole side) or `mirror` (copies the priciest enemy). `first` in a pulse is the wait before it first goes off.
   - Bosses: `boss` (immune to fear, pushing, hexes and mirrors), `breath` (a cone after a `windup`), and `phases`, a list that starts at HP share `below` and does one of `summon`, `ward` (untouchable until the summoned guards die) or `fly` (lands on the farthest enemy). `shout` is the text shown.
 - **Meta:** `factions` (none for neutral, two for a bridge card), `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
@@ -142,6 +142,12 @@ Energy comes in at `ENERGY_RATE` in `sim/battle_sim.gd`, half a point per second
 - Call `state.note_relic("key")` when an effect goes off, and its icon flashes in battle.
 - The sim takes effects for either side, so enemies could carry relics too.
 
+## Testing ground
+
+The first card pick has a "Testing ground" button. There you pick a ready-made combo deck and a battle, watch the fight and see which units did the damage, with or without the combo's key card. Combos, test battles and the late battles on offer are in `data/combos.json`; every combo joins the starter deck. Esc leaves a test fight.
+
+`--mode=combos` of the build lab fights the same battles many times: `godot --headless --path . --script res://tools/build_lab.gd -- --mode=combos --games=6 --only=rampage`.
+
 ## Balance tools
 
 `tools/build_lab.gd` compares whole decks, single cards or relics against a set of battles; the builds it knows are in `tools/builds.json` and its options are at the top of the script. Split it over processes with `--part=0/8`.
@@ -185,7 +191,7 @@ git push                                    # back up main to GitHub
 
 ## Status and next ideas
 
-Working: the battle sim, 37 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 17 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
+Working: the battle sim, 43 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 17 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 

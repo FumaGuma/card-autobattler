@@ -5,6 +5,7 @@ extends Control
 signal picked(id: String)
 signal skipped
 signal deck_pressed
+signal trial_pressed
 
 const Badge := preload("res://ui/badge.gd")
 const CardDeal := preload("res://ui/card_deal.gd")
@@ -96,6 +97,9 @@ func _ready() -> void:
 	ahead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(ahead)
 	if _is_start:
+		var trial := UiKit.button("Testing ground", func() -> void: trial_pressed.emit(), 18)
+		trial.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(trial)
 		return
 	var skip := UiKit.button("Skip", func() -> void: skipped.emit(), 18)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
