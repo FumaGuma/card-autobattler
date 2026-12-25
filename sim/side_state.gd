@@ -6,6 +6,10 @@ const Factions := preload("res://data/factions.gd")
 var side := 0
 var draw_pile: Array[String] = []
 var discard: Array[String] = []
+## Every card played in this battle, in order. A card that came back is in it again.
+var played: Array[String] = []
+## Whether the played cards come back once the pile is empty.
+var returns := false
 ## Cards of the deck that were not drawn for this battle.
 var benched: Array[String] = []
 var energy := 0.0
@@ -13,7 +17,7 @@ var max_energy := 10.0
 var regen := 1.0
 ## How many upcoming cards deploy twice.
 var double_next := 0
-## Units this side has lost in the battle, summons included.
+## Units this side has lost, summons included. When cards return, only those since the last shuffle.
 var fallen := 0
 ## Relic effects active for this side, see data/relics.json. Empty for sides without relics.
 var relics: Dictionary = {}

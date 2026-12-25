@@ -2,7 +2,10 @@ class_name BattleSim
 extends RefCounted
 ## Deterministic battle simulation. Same defs, decks and seed always give the same result.
 ## Rendering reads this state; it never writes to it.
-## Each card deploys once. A side loses when it has no cards left and nobody on the field who can fight or heal.
+## With a siege (see units.json) both decks are shuffled again and again, each side has a camp along its edge of the
+## field, and the side whose camp falls loses. Late in the battle the camp with less ground in front of it burns.
+## Without one each card deploys once, and a side loses when it has no cards left and nobody on the field who can
+## fight or heal. The tools use that to compare the two.
 
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const TICK_RATE := 20
@@ -35,6 +38,17 @@ const TOAD_SPEED := 26.0
 const WARD_EDGE := 50.0
 ## How far into the tower's ring units walk to take it, as a share of its radius.
 const TOWER_STAND := 0.65
+## With camps, units arrive all along their edge of the field instead of near its middle.
+const SIEGE_SPREAD := 185.0
+## How many of a side's foremost fighters mark how far it has come, and how fast the line follows them.
+const VANGUARD := 3
+const LINE_SPEED := 90.0
+## Raiders ride along the wing this far from the edge of the field, fight whoever gets this close, and hunt shooters
+## within RAID_HUNT who have no fighter within RAID_GUARD of them.
+const RAID_WING := 45.0
+const RAID_CONTACT := 48.0
+const RAID_HUNT := 260.0
+const RAID_GUARD := 110.0
 
 enum Result { ONGOING = -1, PLAYER = 0, ENEMY = 1, DRAW = 2 }
 
@@ -46,6 +60,11 @@ class Projectile:
 	var source: SimUnit
 	var damage := 0.0
 	var done := false
+	## Where on the wall it lands, for shots at a camp.
+	var spot := Vector2.INF
+
+	func goal() -> Vector2:
+		return target.pos if spot == Vector2.INF else spot
 
 
 var defs: Dictionary = {}
@@ -59,6 +78,12 @@ var projectiles: Array[Projectile] = []
 var effects: Array[Dictionary] = []
 ## Null in battles without one.
 var tower: EnergyTower
+## The numbers of the siege, or empty in a battle without camps.
+var siege: Dictionary = {}
+## One per side in a siege. They are not among `units`, so nothing heals, scares or targets them by accident.
+var camps: Array[SimUnit] = []
+## Where the armies meet, as an x on the field. Everything on a side's own side of it is its ground.
+var front_x := FIELD.get_center().x
 var tick := 0
 var winner: int = Result.ONGOING
 var seed_value := 0
@@ -74,18 +99,19 @@ var _last_blocked := 0.0
 var _pending_spawns: Array[Dictionary] = []
 
 
-func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_a := 1.0, regen_b := 1.0, relics_a := {}, relics_b := {}, tower_cfg := {}) -> void:
+func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_a := 1.0, regen_b := 1.0, relics_a := {}, relics_b := {}, tower_cfg := {}, siege_cfg := {}) -> void:
 	defs = p_defs
 	seed_value = p_seed
 	rng.seed = p_seed
 	if not tower_cfg.is_empty():
 		tower = EnergyTower.new().setup(tower_cfg, FIELD.get_center())
+	siege = siege_cfg
 	var decks := [deck_a, deck_b]
 	var regens := [regen_a, regen_b]
 	var relics := [relics_a, relics_b]
 	for side in 2:
 		var state := SideState.new()
-		state.setup(side, decks[side], rng, START_ENERGY, ENERGY_RATE * regens[side])
+		state.setup(side, decks[side], rng, START_ENERGY, float(siege.get("energy_rate", ENERGY_RATE)) * regens[side])
 		state.relics = relics[side]
 		state.energy = maxf(state.energy, maxf(state.relic("start_energy"), state.relic("early_energy")))
 		state.regen *= 1.0 - state.relic("slow_regen")
@@ -97,7 +123,10 @@ func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_
 				state.moon_damage += state.relic("moon_per_card")
 		_draw_army(state)
 		_order_by_keywords(state)
+		state.returns = not siege.is_empty()
 		sides.append(state)
+		if not siege.is_empty():
+			camps.append(_build_camp(side))
 
 
 func step() -> void:
@@ -120,6 +149,8 @@ func step() -> void:
 	_update_projectiles()
 	_flush_spawns()
 	_cleanup()
+	if not siege.is_empty():
+		_update_ground()
 	_check_end()
 
 
@@ -148,6 +179,33 @@ func army_value(side: int) -> int:
 	for id in sides[side].draw_pile:
 		total += float(defs[id].get("cost", 0))
 	return int(total)
+
+
+## What losing this battle costs the run: with camps, more the better the enemy's camp still stands.
+func defeat_damage() -> int:
+	if siege.is_empty():
+		return army_value(1)
+	return maxi(int(siege["min_defeat"]), roundi(float(siege["defeat"]) * camp_share(1)))
+
+
+## Health left in a side's camp, from 0 to 1.
+func camp_share(side: int) -> float:
+	return clampf(camps[side].hp / camps[side].max_hp, 0.0, 1.0)
+
+
+func time_limit() -> float:
+	return float(siege.get("time_limit", TIME_LIMIT))
+
+
+## The side that holds less ground, or -1 while both hold the same.
+func losing_ground() -> int:
+	var lead := front_x - FIELD.get_center().x
+	return -1 if absf(lead) < 1.0 else (1 if lead > 0.0 else 0)
+
+
+## The side whose camp is burning right now, or -1.
+func burning_side() -> int:
+	return -1 if siege.is_empty() or elapsed() < float(siege["burn_after"]) else losing_ground()
 
 
 ## Energy a side pays for a card, after relics.
@@ -196,6 +254,7 @@ func dispose() -> void:
 	units.clear()
 	projectiles.clear()
 	effects.clear()
+	camps.clear()
 
 
 ## With a limit on cards per battle, the pile is already shuffled, so its end stays home.
@@ -231,16 +290,19 @@ func _update_side(state: SideState) -> void:
 		return
 	state.energy = minf(state.max_energy, state.energy + state.regen * DT)
 	var cost := card_cost(state.side, id)
-	if state.energy < cost:
+	if state.energy < cost or not _has_room(state.side):
 		return
 	state.energy -= cost
 	state.draw_pile.pop_front()
-	state.discard.append(id)
+	state.played.append(id)
+	# A boss only comes once.
+	if not (state.returns and defs[id].has("boss")):
+		state.discard.append(id)
 	var copies := 1
 	if state.double_next > 0:
 		state.double_next -= 1
 		copies = 2
-	if state.discard.size() <= int(state.relic("echo_cards")):
+	if state.played.size() <= int(state.relic("echo_cards")):
 		copies += 1
 		state.note_relic("echo_cards")
 	for i in copies:
@@ -253,6 +315,15 @@ func _update_side(state: SideState) -> void:
 		double.hp = double.max_hp
 	if state.relic("haste_time") > 0.0:
 		_rally(state)
+	if state.returns and state.draw_pile.is_empty():
+		state.reshuffle(rng)
+		_order_by_keywords(state)
+		state.fallen = 0
+
+
+## Whether another unit fits on the field. In a siege cards wait for room, and summons that find none don't come.
+func _has_room(side: int) -> bool:
+	return siege.is_empty() or alive_count(side) < int(siege["max_units"])
 
 
 ## The unit on the field that brings a second copy of cards as cheap as this one. Two such units don't add up.
@@ -325,8 +396,13 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 	if at == Vector2.INF:
 		var x: float = FIELD.position.x + 30.0 if side == 0 else FIELD.end.x - 30.0
 		if u.def.get("deploy_at", "") == "front":
-			x = FIELD.get_center().x - _forward(side) * FRONT_LINE_OFFSET
-		u.pos = Vector2(x, FIELD.get_center().y + rng.randf_range(-SPAWN_SPREAD, SPAWN_SPREAD))
+			# An army that was pushed back has its front line closer to home.
+			var line := FIELD.get_center().x
+			if losing_ground() == side:
+				line = front_x
+			x = clampf(line - _forward(side) * FRONT_LINE_OFFSET, FIELD.position.x + 30.0, FIELD.end.x - 30.0)
+		var spread := SPAWN_SPREAD if siege.is_empty() else SIEGE_SPREAD
+		u.pos = Vector2(x, FIELD.get_center().y + rng.randf_range(-spread, spread))
 	else:
 		u.pos = _clamp_to_field(at, u.radius)
 	u.prev_pos = u.pos
@@ -375,6 +451,8 @@ func _flush_spawns() -> void:
 		var batch := _pending_spawns.duplicate()
 		_pending_spawns.clear()
 		for spawn: Dictionary in batch:
+			if not spawn.get("sure", false) and not _has_room(spawn["side"]):
+				continue
 			var u := _spawn(spawn["id"], spawn["side"], spawn["pos"], spawn["owner"])
 			if spawn.has("mirror_hp"):
 				u.mirrored = true
@@ -432,15 +510,158 @@ func _think(u: SimUnit) -> void:
 		u.target = null
 		_approach_tower(u, speed)
 		return
-	var target := _pick_target(u)
+	var raids: bool = u.def.get("raider", false) and not siege.is_empty()
+	var target := _raid_target(u) if raids else _pick_target(u)
 	if target == null:
 		u.target = null
+		if raids:
+			_ride_to_camp(u, speed)
+			return
 		if temperament == "turret":
 			u.state = SimUnit.State.IDLE
+		elif not siege.is_empty():
+			_storm_camp(u, speed)
 		else:
 			_hold_front_line(u, speed)
 		return
 	_engage(u, target, speed)
+
+
+## The camp stands behind the whole edge of the field, in place of a unit so that shots can fly at it.
+func _build_camp(side: int) -> SimUnit:
+	var camp := SimUnit.new()
+	camp.uid = _take_uid()
+	camp.side = side
+	camp.max_hp = float(siege["camp_hp"])
+	camp.hp = camp.max_hp
+	camp.pos = Vector2(FIELD.position.x if side == 0 else FIELD.end.x, FIELD.get_center().y)
+	camp.prev_pos = camp.pos
+	return camp
+
+
+## Nobody in the way: walk straight at the enemy's camp and strike it.
+func _storm_camp(u: SimUnit, speed: float) -> void:
+	var camp := camps[1 - u.side]
+	if absf(camp.pos.x - u.pos.x) - u.radius > maxf(float(u.def["range"]), 4.0):
+		u.state = SimUnit.State.MOVE
+		_move(u, Vector2(_forward(u.side), 0.0), speed)
+		return
+	u.state = SimUnit.State.ATTACK
+	u.facing = int(_forward(u.side))
+	if u.cooldown > 0.0:
+		return
+	u.cooldown = _attack_cooldown(u)
+	u.run_up = 0.0
+	u.attack_count += 1
+	if u.def.get("self_destruct", false):
+		_hurt_camp(camp, float(u.def["on_death"]["explode"]["damage"]), u.def_id)
+		_die(u)
+	elif u.def.has("projectile"):
+		_shoot(u, camp, _camp_damage(u))
+		projectiles[-1].spot = Vector2(camp.pos.x, u.pos.y)
+	else:
+		_hurt_camp(camp, _camp_damage(u), u.def_id)
+
+
+## Whom a raider stops for: a taunt, whoever is in its face, or a shooter nobody protects.
+func _raid_target(u: SimUnit) -> SimUnit:
+	var target := _taunter_near(u)
+	if target == null:
+		target = _nearest_enemy_to(u.pos, u.side, u.radius + RAID_CONTACT)
+	if target:
+		return target
+	var best_dist := RAID_HUNT
+	for e in units:
+		if e.side == u.side or not e.is_exposed() or not _is_ranged(e) or e.pos.distance_to(u.pos) >= best_dist:
+			continue
+		if not units.any(func(g: SimUnit) -> bool:
+			return g.side == e.side and g.is_alive() and not _is_ranged(g) and _can_fight(g) and g.pos.distance_to(e.pos) <= RAID_GUARD):
+			best_dist = e.pos.distance_to(u.pos)
+			target = e
+	return target
+
+
+## Along the wing with fewer enemies on it, then straight at the camp.
+func _ride_to_camp(u: SimUnit, speed: float) -> void:
+	var wall := camps[1 - u.side].pos.x
+	if u.wing == 0:
+		var above := 0
+		var below := 0
+		for e in units:
+			if e.side != u.side and e.is_exposed():
+				if e.pos.y < FIELD.get_center().y:
+					above += 1
+				else:
+					below += 1
+		u.wing = signi(above - below) if above != below else (1 if u.pos.y > FIELD.get_center().y else -1)
+	var lane := FIELD.position.y + RAID_WING if u.wing < 0 else FIELD.end.y - RAID_WING
+	if absf(lane - u.pos.y) > 6.0 and absf(wall - u.pos.x) > 160.0:
+		u.state = SimUnit.State.MOVE
+		_move(u, Vector2(_forward(u.side) * 0.6, signf(lane - u.pos.y)).normalized(), speed)
+		return
+	_storm_camp(u, speed)
+
+
+## Poison does all of its damage to a camp at once.
+func _camp_damage(u: SimUnit) -> float:
+	var dose: Dictionary = u.def.get("on_hit", {}).get("poison", {})
+	return attack_damage(u) + float(dose.get("dps", 0.0)) * float(dose.get("duration", 0.0))
+
+
+## Camps never heal. Each one sounds its alarm once, which throws back everyone who is on its ground.
+func _hurt_camp(camp: SimUnit, amount: float, source_id: String) -> void:
+	if camp.hp <= 0.0:
+		return
+	var dealt := minf(amount, camp.hp)
+	camp.hp -= dealt
+	camp.hurt_count += 1
+	if not source_id.is_empty():
+		_stat(source_id, "damage", dealt)
+		var tally := damage_by[1 - camp.side]
+		tally[source_id] = float(tally.get(source_id, 0.0)) + dealt
+	if camp.phase == 0 and camp.hp > 0.0 and camp.hp <= camp.max_hp * float(siege["alarm_at"]):
+		_sound_alarm(camp)
+
+
+func _sound_alarm(camp: SimUnit) -> void:
+	camp.phase = 1
+	var reach := float(siege["alarm_reach"])
+	effects.append({"kind": "alarm", "pos": camp.pos, "radius": reach, "tick": tick, "side": camp.side})
+	for e in units:
+		if e.side == camp.side or not e.is_exposed() or absf(e.pos.x - camp.pos.x) > reach:
+			continue
+		var gap := reach - absf(e.pos.x - camp.pos.x)
+		e.pos = _shove(e, Vector2(_forward(camp.side) * gap, 0.0))
+		if not e.def.has("boss"):
+			e.fear_left = maxf(e.fear_left, float(siege["alarm_fear"]))
+	var state := sides[camp.side]
+	state.energy = minf(state.max_energy, state.energy + float(siege["alarm_energy"]))
+
+
+## Moves the line between the armies, and burns the camp of the side with less ground once it is late enough.
+func _update_ground() -> void:
+	var middle := (_advance_of(0) + _advance_of(1)) * 0.5
+	front_x = move_toward(front_x, middle, LINE_SPEED * DT)
+	var side := burning_side()
+	if side >= 0:
+		var pace := float(siege["burn_growth"]) * (elapsed() - float(siege["burn_after"]))
+		_hurt_camp(camps[side], camps[side].max_hp * pace * DT, "")
+
+
+## How far a side's foremost fighters have come, as an x. Its own edge when it has none.
+func _advance_of(side: int) -> float:
+	var reached: Array[float] = []
+	for u in units:
+		if u.side == side and u.is_alive() and _can_fight(u) and u.air_left <= 0.0:
+			reached.append((u.pos.x - camps[side].pos.x) * _forward(side))
+	if reached.is_empty():
+		return camps[side].pos.x
+	reached.sort()
+	var foremost := reached.slice(-VANGUARD)
+	var total := 0.0
+	for depth in foremost:
+		total += depth
+	return camps[side].pos.x + _forward(side) * total / foremost.size()
 
 
 func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:
@@ -606,7 +827,7 @@ func _pick_target(u: SimUnit) -> SimUnit:
 		if score < best_score:
 			best_score = score
 			best = e
-	if best:
+	if best or not siege.is_empty():
 		return best
 	return _nearest_enemy_to(u.pos, u.side, INF)
 
@@ -900,7 +1121,7 @@ func _tick_hatch(u: SimUnit) -> bool:
 	u.state = SimUnit.State.DEAD
 	u.death_tick = tick
 	u.target = null
-	_pending_spawns.append({"id": u.def["hatch"]["unit"], "side": u.side, "pos": u.pos, "owner": u.uid})
+	_pending_spawns.append({"id": u.def["hatch"]["unit"], "side": u.side, "pos": u.pos, "owner": u.uid, "sure": true})
 	return true
 
 
@@ -960,7 +1181,7 @@ func _begin_phase(u: SimUnit, cfg: Dictionary) -> void:
 		u.warded_at = tick
 		_add_effect("ward", u.pos, u.radius)
 		for spot in _ward_spots(u, int(cfg["ward"]["count"])):
-			_pending_spawns.append({"id": cfg["ward"]["unit"], "side": u.side, "pos": spot, "owner": u.uid})
+			_pending_spawns.append({"id": cfg["ward"]["unit"], "side": u.side, "pos": spot, "owner": u.uid, "sure": true})
 	if cfg.has("fly"):
 		u.air_left = float(cfg["fly"]["time"])
 		u.air_from = u.pos
@@ -1106,8 +1327,28 @@ func _attack(u: SimUnit, target: SimUnit) -> void:
 			var other := _second_target(u, target)
 			if other:
 				_shoot(u, other, damage * twin)
+	elif u.def.has("sweep"):
+		_sweep(u, target, damage)
 	else:
 		_hit(u, target, damage)
+
+
+## A blow that hits everyone in an arc toward the target, each for full damage.
+func _sweep(u: SimUnit, target: SimUnit, damage: float) -> void:
+	var cfg: Dictionary = u.def["sweep"]
+	var dir := (target.pos - u.pos).normalized()
+	var half := deg_to_rad(float(cfg["angle"])) * 0.5
+	var reach := u.radius + float(u.def["range"])
+	effects.append({"kind": "sweep", "pos": u.pos, "radius": reach, "tick": tick, "dir": dir, "angle": half})
+	for e in units:
+		if e.side == u.side or not e.is_exposed() or not u.is_alive():
+			continue
+		var offset := e.pos - u.pos
+		if e != target and (offset.length() - e.radius > reach or absf(dir.angle_to(offset)) > half):
+			continue
+		_hit(u, e, damage)
+		if cfg.has("knockback") and e.is_alive():
+			e.pos = _shove(e, offset.normalized() * float(cfg["knockback"]))
 
 
 func _shoot(u: SimUnit, target: SimUnit, damage: float) -> void:
@@ -1453,9 +1694,12 @@ func _update_projectiles() -> void:
 		if not p.target.is_alive():
 			p.done = true
 			continue
-		var to_target := p.target.pos - p.pos
+		var to_target := p.goal() - p.pos
 		if to_target.length() <= step_len:
-			_hit(p.source, p.target, p.damage)
+			if p.spot == Vector2.INF:
+				_hit(p.source, p.target, p.damage)
+			else:
+				_hurt_camp(p.target, p.damage, p.source.def_id)
 			p.done = true
 		else:
 			p.pos += to_target.normalized() * step_len
@@ -1480,6 +1724,12 @@ func _cleanup() -> void:
 
 
 func _check_end() -> void:
+	if not siege.is_empty():
+		var fallen := camps.any(func(camp: SimUnit) -> bool: return camp.hp <= 0.0)
+		if fallen or elapsed() >= time_limit():
+			# An exact tie goes to the enemy.
+			winner = Result.PLAYER if camp_share(0) > camp_share(1) else Result.ENEMY
+		return
 	var player_out := _is_out(0)
 	var enemy_out := _is_out(1)
 	if player_out and enemy_out:

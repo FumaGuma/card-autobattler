@@ -5,6 +5,12 @@
     "start_deck": "player_starter",
     "tower_chance": 0.4
   },
+  "siege": {
+    "camp_hp": 700, "energy_rate": 1.0, "max_units": 16,
+    "alarm_at": 0.5, "alarm_reach": 420, "alarm_fear": 1.5, "alarm_energy": 5,
+    "burn_after": 60, "burn_growth": 0.0022, "time_limit": 90,
+    "defeat": 12, "min_defeat": 3
+  },
   "energy_tower": {"radius": 110, "capture_time": 1.5, "interval": 3, "amount": 1},
   "loot": {
     "warband": {"name": "Warband", "factions": ["warband"]},
@@ -212,7 +218,7 @@
     "cavalry": {
       "name": "Cavalry", "icon": "mounted-knight", "factions": ["warband"], "rarity": "uncommon", "cost": 4,
       "hp": 100, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 125, "aggro": 320,
-      "targeting": "nearest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive", "raider": true,
       "charge": {"distance": 120, "multiplier": 3, "knockback": 45},
       "shape": "diamond", "glyph": "C", "accent": "#ffe27a", "scale": 1.2
     },
@@ -416,7 +422,7 @@
     "orc_raider": {
       "name": "Orc Raider", "icon": "sharp-axe", "cost": 3,
       "hp": 65, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 105, "aggro": 400,
-      "targeting": "weakest", "temperament": "aggressive",
+      "targeting": "weakest", "temperament": "aggressive", "raider": true,
       "shape": "diamond", "glyph": "R", "accent": "#ffe27a", "scale": 0.9
     },
     "orc_brute": {
@@ -491,6 +497,25 @@
       "hp": 60, "damage": 15, "attack_cooldown": 3.4, "range": 350, "speed": 22, "aggro": 420,
       "targeting": "crowd", "temperament": "aggressive", "projectile": "bomb", "splash": 65,
       "shape": "hexagon", "glyph": "M", "accent": "#ffe27a", "scale": 1.2
+    },
+    "reaper": {
+      "name": "Reaper", "icon": "scythe", "cost": 4,
+      "hp": 105, "damage": 17, "attack_cooldown": 1.8, "range": 30, "speed": 52, "aggro": 260,
+      "targeting": "crowd", "temperament": "aggressive", "sweep": {"angle": 170},
+      "shape": "diamond", "glyph": "S", "accent": "#d9f0b0", "scale": 1.2
+    },
+    "chain_wrecker": {
+      "name": "Chain Wrecker", "icon": "chain-ball", "cost": 5,
+      "hp": 190, "damage": 16, "attack_cooldown": 2.6, "range": 38, "speed": 38, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive", "sweep": {"angle": 360, "knockback": 45},
+      "shape": "hexagon", "glyph": "O", "accent": "#d5dbe8", "scale": 1.45
+    },
+    "fire_breather": {
+      "name": "Fire Breather", "icon": "torch-breath", "cost": 3,
+      "hp": 50, "damage": 5, "attack_cooldown": 1.1, "range": 10, "speed": 55, "aggro": 260,
+      "targeting": "crowd", "temperament": "aggressive",
+      "breath": {"interval": 5, "first": 2, "windup": 1.0, "range": 140, "angle": 55, "damage": 20},
+      "shape": "circle", "glyph": "F", "accent": "#ffb060", "scale": 1.0
     },
     "palisade": {
       "name": "Palisade", "icon": "roman-shield", "cost": 2, "keywords": ["opener"],
