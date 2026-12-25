@@ -20,7 +20,7 @@ var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var deck: Array[String] = []
 var relics: Array[String] = []
-## True while a relic pick is waiting: at the start of a run and after winning an encounter marked "relic".
+## True while a relic pick is waiting: at the start of a run and after winning an encounter that holds one.
 var relic_due := false
 ## True while the player may send a card away: after beating an elite.
 var dismissal_due := false
@@ -69,13 +69,15 @@ func _draw_route() -> void:
 	picker.seed = hash("towers:%d" % seed_value)
 	for encounter in route:
 		encounter["tower"] = picker.randf() < float(data["run"]["tower_chance"])
+	picker.seed = hash("relics:%d" % seed_value)
+	for i in route.size():
+		route[i]["relic"] = picker.randf() < float(data["floors"][i].get("relic_chance", 0.0))
 
 
-## An encounter together with its floor's kind, relic reward and shop.
+## An encounter together with its floor's kind and shop.
 static func _with_stage(encounter: Dictionary, stage: Dictionary) -> Dictionary:
 	var out := encounter.duplicate()
 	out["kind"] = stage.get("kind", "normal")
-	out["relic"] = stage.get("relic", false)
 	out["shop"] = stage.get("shop", "")
 	return out
 
@@ -85,9 +87,10 @@ func jump_to(deck_name: String) -> bool:
 	for i in data["floors"].size():
 		for encounter: Dictionary in data["floors"][i]["encounters"]:
 			if encounter["deck"] == deck_name:
-				var tower: bool = route[i]["tower"]
+				var before := route[i]
 				route[i] = _with_stage(encounter, data["floors"][i])
-				route[i]["tower"] = tower
+				route[i]["tower"] = before["tower"]
+				route[i]["relic"] = before["relic"]
 				floor_index = i
 				return true
 	return false
@@ -156,7 +159,7 @@ func reward_min_rarity() -> String:
 ## Applies a battle outcome, pays its gold and advances the floor. Returns true when the player earned a card reward.
 func resolve_battle(winner: int, enemy_value: int) -> bool:
 	var kind: String = current_encounter().get("kind", "normal")
-	var guards_relic: bool = current_encounter().get("relic", false)
+	var guards_relic: bool = current_encounter()["relic"]
 	var shop: String = current_encounter()["shop"]
 	last_damage = 0
 	if winner == BattleSim.Result.ENEMY:

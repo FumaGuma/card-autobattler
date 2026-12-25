@@ -122,7 +122,7 @@ func _draw_floor(i: int, encounter: Dictionary) -> void:
 	draw_arc(at, r, 0, TAU, 40, rim, 3.0, true)
 	if kind != "normal":
 		draw_arc(at, r - 4.5, 0, TAU, 40, Color(rim, 0.7), 1.3, true)
-	if encounter.get("relic", false) and not done:
+	if encounter["relic"] and not done:
 		_draw_relic_mark(at + Vector2(r, -r) * 0.85)
 	if encounter["tower"] and not done:
 		_draw_tower_mark(at + Vector2(-r, -r) * 0.85)
@@ -148,7 +148,7 @@ func _draw_floor(i: int, encounter: Dictionary) -> void:
 		note = "You are here"
 	elif kind != "normal":
 		note = kind.capitalize()
-	if encounter.get("relic", false) and i >= _current and i != _lost_at:
+	if encounter["relic"] and i >= _current and i != _lost_at:
 		note = "Relic" if note.is_empty() else note + ", relic"
 	draw_string(ThemeDB.fallback_font, Vector2(at.x - width * 0.5, y + 16.0), note, HORIZONTAL_ALIGNMENT_CENTER, width, 13, RED_INK if kind == "boss" or i == _lost_at else Palette.INK_SOFT)
 

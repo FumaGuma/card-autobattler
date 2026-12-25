@@ -12,7 +12,7 @@
       {"name": "Orc Scouts", "deck": "orc_scouts", "hint": "A plain fight, evenly matched."},
       {"name": "Wolf Hunt", "deck": "wolf_hunt", "hint": "Fast wolves run down whoever is weakest. Get bodies on the field early."}
     ]},
-    {"kind": "normal", "relic": true, "encounters": [
+    {"kind": "normal", "encounters": [
       {"name": "Goblin Raid", "deck": "goblin_raid", "hint": "A swarm of small bodies. Splash damage eats it up."},
       {"name": "Powder Rats", "deck": "powder_rats", "leader": "powder_rat", "hint": "Goblins with powder kegs blow up in your ranks. Shoot them before they arrive, or send someone cheap ahead."}
     ]},
@@ -21,7 +21,7 @@
       {"name": "The Iron Line", "deck": "iron_line", "hint": "Armor shrugs off small hits. Bring heavy blows or poison."},
       {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "leader": "cutpurse", "hint": "Every hit from a thief steals your energy. Expensive hands get stuck."}
     ]},
-    {"kind": "elite", "relic": true, "encounters": [
+    {"kind": "elite", "relic_chance": 0.5, "encounters": [
       {"name": "Troll Hunters", "deck": "troll_hunters", "hint": "The Troll heals as it hits and speeds up when hurt. Bring it down in one go."},
       {"name": "The Siege Line", "deck": "siege_line", "leader": "mortar", "hint": "Mortars behind a palisade shell your biggest crowd. Reach the back, or spread out."},
       {"name": "Hex Coven", "deck": "hex_coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
