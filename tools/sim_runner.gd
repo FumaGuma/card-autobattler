@@ -2,11 +2,12 @@ extends SceneTree
 ## Headless balance runner for one matchup.
 ## Usage: godot --headless --path . --script res://tools/sim_runner.gd -- --games=500 --player=player_starter --enemy=orc_scouts --enemy-regen=1.2 --set="archer.range=150;orc_grunt.hp=90"
 ## --player-cards=id,id adds cards to the player deck for "what if I drafted X" checks.
-## --relics=id,id gives the player relics.
+## --relics=id,id gives the player relics. --tower=1 puts an energy tower in the middle.
 
 var _enemy_regen := 1.0
 var _relics := {}
 var _enemy_effects := {}
+var _tower := {}
 
 
 func _init() -> void:
@@ -14,6 +15,8 @@ func _init() -> void:
 	var games := int(args.get("games", "200"))
 	var data := GameData.load_data()
 	_apply_overrides(data["units"], args.get("set", ""))
+	if args.get("tower", "0") == "1":
+		_tower = data["energy_tower"]
 	var player_deck: Array = data["decks"][args.get("player", "player_starter")].duplicate()
 	for id in String(args.get("player-cards", "")).split(",", false):
 		player_deck.append(id)
@@ -65,7 +68,7 @@ func _init() -> void:
 
 func _run(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int) -> BattleSim:
 	var sim := BattleSim.new()
-	sim.setup(data["units"], player_deck, enemy_deck, seed_value, 1.0, _enemy_regen, _relics, _enemy_effects)
+	sim.setup(data["units"], player_deck, enemy_deck, seed_value, 1.0, _enemy_regen, _relics, _enemy_effects, _tower)
 	while not sim.is_finished():
 		sim.step()
 	return sim

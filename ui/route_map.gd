@@ -2,6 +2,7 @@ extends Control
 ## The run's floors as a route inked on the map: crossed-out battles behind, the next one ringed, the boss at the end.
 
 const InfoPanel := preload("res://ui/info_panel.gd")
+const EnergyTower := preload("res://sim/energy_tower.gd")
 const NODE_RADIUS := 25.0
 const BOSS_RADIUS := 31.0
 ## Up and down steps that keep the route from looking like a straight progress bar.
@@ -45,7 +46,8 @@ func hover_key() -> String:
 
 
 func hover_panel() -> Control:
-	return InfoPanel.new().show_encounter(_run.encounters()[_hovered])
+	var encounter: Dictionary = _run.encounters()[_hovered]
+	return InfoPanel.new().show_encounter(encounter, EnergyTower.text_of(_run.data["energy_tower"]) if encounter["tower"] else "")
 
 
 func hover_rect() -> Rect2:
@@ -95,6 +97,8 @@ func _draw_floor(i: int, encounter: Dictionary) -> void:
 		draw_arc(at, r - 4.5, 0, TAU, 40, Color(rim, 0.7), 1.3, true)
 	if encounter.get("relic", false) and not done:
 		_draw_relic_mark(at + Vector2(r, -r) * 0.85)
+	if encounter["tower"] and not done:
+		_draw_tower_mark(at + Vector2(-r, -r) * 0.85)
 	var icon := IconLibrary.get_icon(_leader(encounter).get("icon", ""))
 	if icon:
 		var half := r * 0.66
@@ -128,6 +132,15 @@ func _draw_relic_mark(at: Vector2) -> void:
 	draw_circle(at, 10.0, Palette.BRASS, true, -1.0, true)
 	draw_arc(at, 10.0, 0, TAU, 24, Palette.BRASS.darkened(0.5), 1.5, true)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)]), Palette.WAX)
+
+
+## A small tower with its crystal beside battles that have one.
+func _draw_tower_mark(at: Vector2) -> void:
+	draw_circle(at + Vector2(1, 2), 11.0, Color(0, 0, 0, 0.3), true, -1.0, true)
+	draw_circle(at, 11.0, InfoPanel.TOWER, true, -1.0, true)
+	draw_arc(at, 11.0, 0, TAU, 24, InfoPanel.TOWER.darkened(0.5), 1.5, true)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 8), at + Vector2(5, 8), at + Vector2(3, 0), at + Vector2(-3, 0)]), Palette.PAPER_LIGHT)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -9), at + Vector2(4, -4), at + Vector2(0, 1), at + Vector2(-4, -4)]), Palette.ENERGY.lightened(0.4))
 
 
 ## The costliest unit in the army stands for it on the map, unless the encounter names a "leader".

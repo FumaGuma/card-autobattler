@@ -1,6 +1,6 @@
 extends Node
 ## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) (-> card dismissal) -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --screen=start|relic|run|battle|draft|dismiss|deck|end --screenshot=path.png --hover=x,y --touch=1
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --screen=start|relic|run|battle|draft|dismiss|deck|end --screenshot=path.png --hover=x,y --touch=1
 
 const DismissScreen := preload("res://ui/dismiss_screen.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
@@ -70,6 +70,9 @@ func _start_run() -> void:
 	_run.relic_due = true
 	if _args.has("encounter") and not _run.jump_to(_args["encounter"]):
 		push_warning("No encounter with deck %s" % _args["encounter"])
+	if _args.has("tower"):
+		for encounter: Dictionary in _run.encounters():
+			encounter["tower"] = _args["tower"] == "1"
 	_show_start_pick()
 
 
@@ -137,7 +140,7 @@ func _show_run_screen() -> void:
 
 func _start_battle() -> void:
 	var encounter := _run.current_encounter()
-	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics, _run.enemy_effects())
+	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics, _run.enemy_effects(), _run.tower_config())
 	battle.finished.connect(_on_battle_finished)
 	battle.deck_pressed.connect(_open_deck)
 	_set_screen(battle)

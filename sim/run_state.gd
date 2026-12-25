@@ -57,6 +57,10 @@ func _draw_route() -> void:
 	for stage: Dictionary in data["floors"]:
 		var options: Array = stage["encounters"]
 		route.append(_with_stage(options[picker.randi_range(0, options.size() - 1)], stage))
+	# Drawn separately, so towers don't change which battles a seed brings.
+	picker.seed = hash("towers:%d" % seed_value)
+	for encounter in route:
+		encounter["tower"] = picker.randf() < float(data["run"]["tower_chance"])
 
 
 ## An encounter together with its floor's kind and relic reward.
@@ -72,7 +76,9 @@ func jump_to(deck_name: String) -> bool:
 	for i in data["floors"].size():
 		for encounter: Dictionary in data["floors"][i]["encounters"]:
 			if encounter["deck"] == deck_name:
+				var tower: bool = route[i]["tower"]
 				route[i] = _with_stage(encounter, data["floors"][i])
+				route[i]["tower"] = tower
 				floor_index = i
 				return true
 	return false
@@ -111,6 +117,11 @@ static func army_for(p_data: Dictionary, encounter: Dictionary, player_deck: Arr
 ## Effects the enemy side fights with, under the same keys as relic effects.
 func enemy_effects() -> Dictionary:
 	return current_encounter().get("effects", {})
+
+
+## The numbers of the energy tower in the current battle, or empty when it has none.
+func tower_config() -> Dictionary:
+	return data["energy_tower"] if current_encounter()["tower"] else {}
 
 
 func enemy_regen() -> float:

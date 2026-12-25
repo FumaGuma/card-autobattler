@@ -1,8 +1,10 @@
 {
   "run": {
     "start_hp": 30,
-    "start_deck": "player_starter"
+    "start_deck": "player_starter",
+    "tower_chance": 0.4
   },
+  "energy_tower": {"radius": 110, "capture_time": 1.5, "interval": 1.5, "amount": 1},
   "floors": [
     {"kind": "normal", "encounters": [
       {"name": "Orc Scouts", "deck": "orc_scouts", "hint": "A plain fight, evenly matched."},

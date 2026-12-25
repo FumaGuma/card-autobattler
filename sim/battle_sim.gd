@@ -4,6 +4,7 @@ extends RefCounted
 ## Rendering reads this state; it never writes to it.
 ## Each card deploys once. A side loses when it has no cards left and nobody on the field who can fight or heal.
 
+const EnergyTower := preload("res://sim/energy_tower.gd")
 const TICK_RATE := 20
 const DT := 1.0 / TICK_RATE
 const FIELD := Rect2(70, 160, 1140, 440)
@@ -27,6 +28,8 @@ const ARMOR_MIN_DAMAGE := 1.0
 const TOAD_SPEED := 26.0
 ## How far the edge units of a ward stand from the top and bottom of the field.
 const WARD_EDGE := 50.0
+## How far into the tower's ring units walk to take it, as a share of its radius.
+const TOWER_STAND := 0.65
 
 enum Result { ONGOING = -1, PLAYER = 0, ENEMY = 1, DRAW = 2 }
 
@@ -47,8 +50,10 @@ var units: Array[SimUnit] = []
 var projectiles: Array[Projectile] = []
 ## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
 ## shield, fear, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
-## slam, ward, mirror, shout (with "text").
+## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side").
 var effects: Array[Dictionary] = []
+## Null in battles without one.
+var tower: EnergyTower
 var tick := 0
 var winner: int = Result.ONGOING
 var seed_value := 0
@@ -58,10 +63,12 @@ var _next_uid := 1
 var _pending_spawns: Array[Dictionary] = []
 
 
-func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_a := 1.0, regen_b := 1.0, relics_a := {}, relics_b := {}) -> void:
+func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_a := 1.0, regen_b := 1.0, relics_a := {}, relics_b := {}, tower_cfg := {}) -> void:
 	defs = p_defs
 	seed_value = p_seed
 	rng.seed = p_seed
+	if not tower_cfg.is_empty():
+		tower = EnergyTower.new().setup(tower_cfg, FIELD.get_center())
 	var decks := [deck_a, deck_b]
 	var regens := [regen_a, regen_b]
 	var relics := [relics_a, relics_b]
@@ -84,6 +91,7 @@ func step() -> void:
 	for state in sides:
 		_update_side(state)
 		_update_relics(state)
+	_update_tower()
 	_flush_spawns()
 	for u in units:
 		u.prev_pos = u.pos
@@ -91,6 +99,7 @@ func step() -> void:
 		if u.is_alive():
 			_think(u)
 	_separate()
+	_keep_off_tower()
 	_update_projectiles()
 	_flush_spawns()
 	_cleanup()
@@ -362,6 +371,10 @@ func _think(u: SimUnit) -> void:
 
 	if u.def.has("breath") and _think_breath(u):
 		return
+	if _wants_tower(u):
+		u.target = null
+		_approach_tower(u, speed)
+		return
 	var target := _pick_target(u)
 	if target == null:
 		u.target = null
@@ -389,6 +402,61 @@ func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:
 	else:
 		u.state = SimUnit.State.MOVE
 		_move(u, (target.pos - u.pos).normalized(), speed)
+
+
+func _update_tower() -> void:
+	if tower == null:
+		return
+	if tower.contest(_count_at_tower(0), _count_at_tower(1), DT):
+		effects.append({"kind": "capture", "pos": tower.pos, "radius": tower.radius, "tick": tick, "side": tower.owner})
+	if tower.owner == EnergyTower.NOBODY:
+		return
+	var state := sides[tower.owner]
+	tower.energy_timer -= DT
+	if tower.energy_timer > 0.0 or state.draw_pile.is_empty():
+		return
+	tower.energy_timer = tower.interval
+	state.energy = minf(state.max_energy, state.energy + tower.amount)
+	effects.append({"kind": "tower_energy", "pos": tower.pos, "radius": EnergyTower.SIZE, "tick": tick, "side": tower.owner, "amount": tower.amount})
+
+
+## Units that count toward holding the tower. Decoys, eggs, toads and whoever is in the air don't.
+func _count_at_tower(side: int) -> int:
+	var count := 0
+	for u in units:
+		if u.side == side and u.is_alive() and _can_fight(u) and u.hex_left <= 0.0 and u.air_left <= 0.0 and u.pos.distance_to(tower.pos) <= tower.radius:
+			count += 1
+	return count
+
+
+## Melee fighters go and take a tower their side doesn't hold, unless there is somebody to fight first.
+## Archers, bosses, guardians and those who hunt the back row keep to their own plans.
+func _wants_tower(u: SimUnit) -> bool:
+	if tower == null or tower.owner == u.side or not u.def.get("temperament", "aggressive") in ["aggressive", "berserker"]:
+		return false
+	if _is_ranged(u) or u.def.has("boss") or u.def.get("self_destruct", false) or u.def.get("targeting", "") == "backline":
+		return false
+	return _nearest_enemy_to(u.pos, u.side, float(u.def["aggro"])) == null \
+		and _nearest_enemy_to(tower.pos, u.side, tower.radius) == null and _taunter_near(u) == null
+
+
+func _approach_tower(u: SimUnit, speed: float) -> void:
+	if u.pos.distance_to(tower.pos) <= tower.radius * TOWER_STAND:
+		u.state = SimUnit.State.IDLE
+		return
+	u.state = SimUnit.State.MOVE
+	_move(u, (tower.pos - u.pos).normalized(), speed)
+
+
+## Turns a step into the tower into one along its wall.
+func _around_tower(u: SimUnit, dir: Vector2) -> Vector2:
+	if tower == null:
+		return dir
+	var inward := tower.pos - u.pos
+	if inward.length() > EnergyTower.SIZE + u.radius + 3.0 or dir.dot(inward) <= 0.0:
+		return dir
+	var along := inward.normalized().orthogonal()
+	return along if dir.dot(along) >= 0.0 else -along
 
 
 ## Stays beside the side's most expensive unit and attacks whatever comes near it.
@@ -1148,6 +1216,7 @@ func _add_effect(kind: String, pos: Vector2, radius: float) -> void:
 
 
 func _move(u: SimUnit, dir: Vector2, speed: float) -> void:
+	dir = _around_tower(u, dir)
 	u.run_up += speed * DT
 	u.pos = _clamp_to_field(u.pos + dir * speed * DT, u.radius)
 	if absf(dir.x) > 0.05:
@@ -1184,6 +1253,20 @@ func _separate() -> void:
 			else:
 				a.pos = _clamp_to_field(a.pos - push, a.radius)
 				b.pos = _clamp_to_field(b.pos + push, b.radius)
+
+
+## The tower stands firm, so units give way to it.
+func _keep_off_tower() -> void:
+	if tower == null:
+		return
+	for u in units:
+		if not u.is_alive() or u.air_left > 0.0 or u.def.get("temperament", "") == "turret":
+			continue
+		var offset := u.pos - tower.pos
+		var reach := EnergyTower.SIZE + u.radius
+		if offset.length() < reach:
+			var out := offset.normalized() if offset.length() > 0.001 else Vector2(-_forward(u.side), 0.0)
+			u.pos = tower.pos + out * reach
 
 
 func _update_projectiles() -> void:

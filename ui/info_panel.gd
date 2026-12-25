@@ -5,6 +5,7 @@ const Factions := preload("res://data/factions.gd")
 const StatLine := preload("res://ui/stat_line.gd")
 const WIDTH := 264.0
 const RAISED := Color(0.13, 0.42, 0.13)
+const TOWER := Color(0.30, 0.12, 0.45)
 const LOWERED := Color(0.66, 0.13, 0.11)
 
 var _column: VBoxContainer
@@ -32,10 +33,13 @@ func show_note(title: String, text: String) -> PanelContainer:
 	return self
 
 
-## A battle on the route map.
-func show_encounter(encounter: Dictionary) -> PanelContainer:
+## A battle on the route map. `tower` is what its energy tower does, if it has one.
+func show_encounter(encounter: Dictionary, tower := "") -> PanelContainer:
 	_column.add_child(UiKit.heading(encounter["name"], 20, Palette.INK))
 	_text(encounter["hint"])
+	if not tower.is_empty():
+		_column.add_child(UiKit.heading("Energy Tower", 16, TOWER))
+		_text(tower)
 	return self
 
 

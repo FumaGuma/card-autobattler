@@ -16,7 +16,7 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--screen=start|relic|run|battle|draft|dismiss|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--screen=start|relic|run|battle|draft|dismiss|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
 ### On an Android phone
 
@@ -31,7 +31,7 @@ Copy the .apk to the phone and open it there, or with the phone plugged in and U
 `util/touch.gd` decides whether the game is played with fingers. With touch, a tap on a unit, relic or card opens its details until the next tap. Cards and relics on offer are picked with a tap, and holding a card shows its details instead. The deck scrolls with a swipe, battles get a deck button, and Android's back button closes the deck or asks before leaving. A control whose tap does something needs `tap_picks()` returning true for its details to wait for a hold. Check it all with:
 
 ```powershell
-godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --debug-relics=<any relic id>
+godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --tower=1 --debug-relics=<any relic id>
 ```
 
 ## Layout
@@ -41,8 +41,8 @@ godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run
 | `data/units.json` | All content: units, decks, encounters, run settings |
 | `data/factions.json` | The five factions: name, icon, color and motto. `factions.gd` reads them |
 | `data/relics.json` | Relics: name, icon, text and effect numbers |
-| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, relics, offers), `card_text.gd` (rules text generated from data) |
-| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
+| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `energy_tower.gd` (who holds the tower), `run_state.gd` (HP, floors, deck, relics, offers), `card_text.gd` (rules text generated from data) |
+| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `tower_view.gd` (the energy tower), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
 | `ui/` | Screens and widgets built in code: run screen, draft, relic pick, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
 | `game/game.gd` | Screen flow: starting card pick → relic pick → run screen → battle → draft (→ relic pick) → … → end |
 | `tools/` | Headless balance tools (see below) |
@@ -55,6 +55,7 @@ godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run
 - **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six floors (`floors` in the JSON), with an elite on floor 4 and a boss on floor 6. Each floor lists several encounters and the run's seed picks one of them, so the whole route, boss included, is on the map from the start. Hovering a battle on the map shows its hint. Winning earns a draft of 3 offers by rarity weight with rare pity: one from the deck's strongest faction, one flexible and one wild; elite rewards are uncommon or better. The card can be skipped. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
 - **Factions:** every card is neutral, in one faction, or a bridge between two. The design, the card list and ideas for new cards are in [docs/factions.md](docs/factions.md).
 - **Relics:** pick 1 of 3 at the start of a run, after the first card, and after winning an encounter marked `"relic": true` (floors 2 and 4). Relics can't be skipped and never repeat within a run.
+- **Energy tower:** some battles have one in the middle of the field, and the map marks them beforehand. The side with more fighters in its ring takes it, gets energy at once and then keeps getting it until the other side takes it. Melee fighters walk to a tower their side doesn't hold when no enemy is near; archers, bosses, guardians and back row hunters ignore it. Its numbers are in `units.json` under `energy_tower`, and `run.tower_chance` sets how often it appears, rolled per battle from the run's seed.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
 ## Unit data fields
@@ -103,6 +104,8 @@ Current targets, from before relics were added (check them with `--relics=none`)
 - Drafting must matter: the skip bot should clearly lose to the random bot, which should lose to the rarity bot.
 - A well-drafted deck should beat the boss about 45% of the time.
 - In the "starter deck plus one card vs `orc_warband`" test (baseline about 8%), commons should land around 12–15%, uncommons 15–22%, and rares 20–30%.
+
+`sim_runner` and `trace` take `--tower=1` for a battle with the energy tower, and `run_sim` takes `--tower-chance=0` (or any other share).
 
 ## Gotchas
 

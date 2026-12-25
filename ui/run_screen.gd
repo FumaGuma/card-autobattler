@@ -5,6 +5,8 @@ extends Control
 signal fight_pressed
 signal deck_pressed
 
+const EnergyTower := preload("res://sim/energy_tower.gd")
+const InfoPanel := preload("res://ui/info_panel.gd")
 const Badge := preload("res://ui/badge.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const RouteMap := preload("res://ui/route_map.gd")
@@ -50,6 +52,10 @@ func _ready() -> void:
 	var hint := UiKit.label(encounter["hint"], 20, Palette.INK)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(hint)
+	if encounter["tower"]:
+		var tower := UiKit.label("Energy Tower in the middle. " + EnergyTower.text_of(_run.tower_config()), 18, InfoPanel.TOWER)
+		tower.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		page.add_child(tower)
 	var summary := UiKit.label("%d cards, %d energy total. Openers deploy first, Reserves last, the rest shuffled." % [deck.size(), _deck_cost(deck)], 18, Palette.INK_SOFT)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(summary)

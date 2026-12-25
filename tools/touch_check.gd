@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays through the touch controls with simulated fingers and reports what does not work:
-## godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --debug-relics=<any relic id>
+## godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --tower=1 --debug-relics=<any relic id>
 
 var _game: Node
 var _failed := 0
@@ -68,6 +68,12 @@ func _run() -> void:
 
 	_game._start_battle()
 	await _wait(0.2)
+	if _game._screen._tower_view:
+		await _tap(_game._screen._tower_view.body_rect().get_center())
+		await _wait(0.5)
+		_check("tapping the energy tower opens its details, and they stay", hover._panel != null and hover._key.begins_with("tower"))
+		await _tap(Vector2(640, 700))
+		_check("tapping the table closes them", hover._panel == null)
 	await _tap(_center(_button("4x")))
 	_check("the speed buttons work", _game._screen._speed == 4.0)
 	await _wait(3.0)

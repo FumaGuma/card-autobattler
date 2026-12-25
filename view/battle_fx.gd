@@ -5,6 +5,7 @@ extends Node2D
 ## A blow worth a hit-stop just landed; `hold` is how long to freeze, in effect seconds.
 signal impact(hold: float)
 
+const EnergyTower := preload("res://sim/energy_tower.gd")
 const SWING_TIME := 0.24
 const BLAST_TIME := 0.45
 const HEAL_TIME := 0.4
@@ -31,6 +32,9 @@ const SOUL := Color(0.55, 0.95, 0.8)
 const SHOUT_TIME := 2.0
 ## Projectiles that fly as a glowing orb, and its color.
 const ORBS := {"bolt": BOLT, "frost": FROST, "poison": POISON, "fire": FIRE}
+## Where each side's energy bar is, for the energy a tower sends there.
+const ENERGY_BARS := [Vector2(166, 48), Vector2(1024, 48)]
+const TowerView := preload("res://view/tower_view.gd")
 const SMOKE := Color(0.25, 0.22, 0.2, 0.6)
 const NUMBER_TIME := 0.75
 const NUMBER_POP_TIME := 0.12
@@ -305,6 +309,13 @@ func _watch_blasts() -> void:
 				for i in 8:
 					_emit(at, Vector2(randf_range(-30, 30), randf_range(-150, -70)), 0.6, 2.5, Palette.ENERGY.lightened(0.3))
 				continue
+			"capture":
+				_add_wave(at, radius, Palette.SIDE[effect["side"]], -50.0)
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -TowerView.CRYSTAL - 34.0), "text": "Tower taken!", "size": 22.0, "color": Palette.SIDE[effect["side"]].lightened(0.4), "age": 0.0, "time": 1.2})
+				continue
+			"tower_energy":
+				_add_tower_energy(at + Vector2(0, -TowerView.CRYSTAL), effect["side"], effect["amount"])
+				continue
 			"lightning":
 				_add_lightning(at, radius)
 				continue
@@ -353,6 +364,12 @@ func _watch_blasts() -> void:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
 		for i in 16:
 			_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(2.0, 5.0) * radius, randf_range(0.25, 0.5), 2.5, Palette.EXPLOSION.lightened(0.25), true, 200.0)
+
+
+func _add_tower_energy(from: Vector2, side: int, amount: float) -> void:
+	_numbers.append({"text": "+%s" % EnergyTower.number_text(amount), "pos": from + Vector2(0, -20), "drift": 0.0, "scale": 1.4, "color": Palette.ENERGY.lightened(0.35), "age": 0.0})
+	for i in 5:
+		_shots.append({"kind": "mote", "pos": from, "end": ENERGY_BARS[side] + Vector2(randf_range(-60, 60), 0), "size": randf_range(3.0, 4.5), "color": Palette.ENERGY, "age": -0.05 * i, "time": 0.7})
 
 
 ## A ground wave out to `radius`, with sparks that rise at `lift`.
@@ -494,6 +511,13 @@ func _draw_shot(shot: Dictionary) -> void:
 			var reach := size * ease(t, 0.35)
 			draw_circle(pos, reach, Color(color, 0.22 * fade), true, -1.0, true)
 			draw_arc(pos, reach, 0.0, TAU, 48, Color(color, fade), 1.5 + 4.0 * fade, true)
+		"mote":
+			if t > 0.0:
+				var path := pos.lerp(shot["end"], ease(t, 1.8)) - Vector2(0, 30.0 * sin(PI * t))
+				var behind := pos.lerp(shot["end"], ease(maxf(0.0, t - 0.08), 1.8)) - Vector2(0, 30.0 * sin(PI * maxf(0.0, t - 0.08)))
+				_draw_taper(path, behind, size, Color(color, 0.45))
+				draw_circle(path, size * 1.8, Color(color, 0.3), true, -1.0, true)
+				draw_circle(path, size * 0.8, color.lightened(0.55), true, -1.0, true)
 		"flash":
 			for i in 2:
 				var arm := Vector2.from_angle(shot["spin"] + i * PI * 0.5) * size * (0.6 + 0.4 * t)

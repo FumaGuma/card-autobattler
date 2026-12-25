@@ -5,10 +5,12 @@ extends Node2D
 signal finished(winner: int, enemy_value: int)
 signal deck_pressed
 
+const EnergyTower := preload("res://sim/energy_tower.gd")
 const BattleFx := preload("res://view/battle_fx.gd")
 const Battlefield := preload("res://view/battlefield.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
+const TowerView := preload("res://view/tower_view.gd")
 const UnitRadii := preload("res://view/unit_radii.gd")
 ## Hit-stop waits this long after a blow, so it freezes on a visible swing or blast instead of the frame before it.
 const HIT_STOP_DELAY := 0.05
@@ -25,6 +27,8 @@ var _enemy_regen := 1.0
 var _enemy_name := "Enemy"
 var _relics: Array = []
 var _enemy_effects: Dictionary = {}
+var _tower_config: Dictionary = {}
+var _tower_view: TowerView
 var _sim: BattleSim
 var _views: Dictionary = {}
 var _accumulator := 0.0
@@ -37,6 +41,7 @@ var _stop_gap := 0.0
 var _hovered := 0
 ## False again in every frame in which nobody asks for a unit, for example with the mouse on a card.
 var _hover_asked := false
+var _tower_hover_asked := false
 var _radii: UnitRadii
 var _unit_layer: Node2D
 var _fx: BattleFx
@@ -45,7 +50,7 @@ var _screenshot_path := ""
 var _screenshot_at := -1.0
 
 
-func setup(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int, enemy_regen: float, enemy_name: String, relics: Array = [], enemy_effects := {}) -> BattleView:
+func setup(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int, enemy_regen: float, enemy_name: String, relics: Array = [], enemy_effects := {}, tower_config := {}) -> BattleView:
 	_data = data
 	_player_deck = player_deck
 	_enemy_deck = enemy_deck
@@ -54,6 +59,7 @@ func setup(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: 
 	_enemy_name = enemy_name
 	_relics = relics
 	_enemy_effects = enemy_effects
+	_tower_config = tower_config
 	return self
 
 
@@ -66,6 +72,11 @@ func _ready() -> void:
 	var field := Battlefield.new()
 	field.setup(_seed)
 	add_child(field)
+	_sim = BattleSim.new()
+	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.merge_effects(_data["relics"], _relics), _enemy_effects, _tower_config)
+	if _sim.tower:
+		_tower_view = TowerView.new().setup(_sim.tower)
+		add_child(_tower_view)
 	_radii = UnitRadii.new()
 	add_child(_radii)
 	_unit_layer = Node2D.new()
@@ -83,8 +94,6 @@ func _ready() -> void:
 	_hud.result_closed.connect(func() -> void: finished.emit(_sim.winner, _sim.army_value(1)))
 	_hud.set_defs(_data["units"])
 	add_to_group(HoverInfo.FIELD_GROUP)
-	_sim = BattleSim.new()
-	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.merge_effects(_data["relics"], _relics), _enemy_effects)
 
 
 func _exit_tree() -> void:
@@ -136,7 +145,7 @@ func _save_screenshot() -> void:
 	get_tree().quit()
 
 
-## Details of the unit under the mouse, with live numbers, for the hover panel.
+## Details of the unit under the mouse, or else the tower, with live numbers, for the hover panel.
 func hover_at(point: Vector2) -> Dictionary:
 	var best: UnitView = null
 	var best_dist := INF
@@ -152,8 +161,22 @@ func hover_at(point: Vector2) -> Dictionary:
 			best_dist = dist
 	if best == null:
 		_hovered = 0
+		if _tower_view and _tower_view.body_rect().grow(Touch.REACH if Touch.on else 0.0).has_point(point):
+			return _tower_details()
 		return {}
 	return _unit_details(best.unit.uid)
+
+
+func _tower_details() -> Dictionary:
+	_tower_hover_asked = true
+	var holder: String = {0: "Your army holds it.", 1: "The enemy holds it."}.get(_sim.tower.owner, "Nobody holds it yet.")
+	return {
+		"id": -1,
+		"follow": _tower_details,
+		"key": "tower " + holder,
+		"build": func() -> Control: return InfoPanel.new().show_note("Energy Tower", EnergyTower.text_of(_tower_config) + " " + holder),
+		"rect": _tower_view.body_rect(),
+	}
 
 
 ## Empty once the unit is gone.
@@ -183,6 +206,10 @@ func _sync_views(delta: float) -> void:
 	if not _hover_asked:
 		_hovered = 0
 	_hover_asked = false
+	if _tower_view:
+		_tower_view.hovered = _tower_hover_asked
+		_tower_view.sync(delta)
+	_tower_hover_asked = false
 	var present := {}
 	for u in _sim.units:
 		present[u.uid] = true
