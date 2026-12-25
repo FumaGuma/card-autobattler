@@ -29,7 +29,7 @@
     {"kind": "normal", "card_chance": 0.3, "encounters": [
       {"name": "Orc Warband", "deck": "orc_warband", "loot": "warband", "hint": "A broad army with a Brute at its heart. Raw strength decides it."},
       {"name": "The Iron Line", "deck": "iron_line", "loot": "kingdom", "hint": "Armor shrugs off small hits. Bring heavy blows or poison."},
-      {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "loot": "cheap", "leader": "cutpurse", "hint": "Every hit from a thief steals your energy. Expensive hands get stuck."}
+      {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "loot": "cheap", "leader": "cutpurse", "hint": "Quick thieves that each steal a bit of energy with their first hit. Kill them early, and they never get to."}
     ]},
     {"kind": "elite", "card_chance": 1.0, "relic_chance": 1.0, "encounters": [
       {"name": "Troll Hunters", "deck": "troll_hunters", "loot": "ranged", "hint": "The Troll heals as it hits and speeds up when hurt. Bring it down in one go."},
@@ -480,7 +480,7 @@
     },
     "cutpurse": {
       "name": "Cutpurse", "icon": "shiny-purse", "cost": 2,
-      "hp": 120, "damage": 7, "attack_cooldown": 1.3, "range": 8, "speed": 100, "aggro": 320,
+      "hp": 80, "damage": 7, "attack_cooldown": 1.3, "range": 8, "speed": 90, "aggro": 320,
       "targeting": "nearest", "temperament": "aggressive",
       "on_hit": {"steal": 1},
       "shape": "circle", "glyph": "$", "accent": "#d3a6ff", "scale": 0.9

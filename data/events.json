@@ -71,7 +71,7 @@
       {"title": "Pay up", "text": "Pay {gold} gold.", "effect": {"gold": -30}},
       {"title": "Take the chest", "text": "Fight them for {fight_pay} gold and a random relic.", "effect": {"fight": {
         "name": "The Toll Takers", "decks": ["toll_takers", "toll_takers_late"], "leader": "cutpurse", "pay": 60, "relic": true,
-        "hint": "Thieves in front, muscle behind. Every hit from a Cutpurse steals your energy."}}},
+        "hint": "Thieves in front, muscle behind. Each Cutpurse steals energy with its first hit."}}},
       {"title": "Take the long way", "text": "A Refugee you meet on the way joins your deck.", "effect": {"add": ["refugee"]}}
     ]
   },
