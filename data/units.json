@@ -140,7 +140,7 @@
     "outrider": {
       "name": "Outrider", "icon": "broadsword", "factions": ["warband"], "rarity": "uncommon", "cost": 3,
       "hp": 130, "damage": 15, "attack_cooldown": 0.8, "range": 10, "speed": 110, "aggro": 320,
-      "targeting": "nearest", "temperament": "aggressive", "flanker": true,
+      "targeting": "nearest", "temperament": "aggressive", "flanker": 2.0,
       "shape": "diamond", "glyph": "O", "accent": "#ffe27a", "scale": 0.95
     },
     "banner_bearer": {

@@ -39,6 +39,8 @@ var run_up := 0.0
 ## The ranged unit that a flanker or shadowstepper is after, and whether the latter has used its step.
 var quarry: SimUnit
 var stepped := false
+## Slips between enemy fighters on the way to its quarry, instead of bumping into them.
+var slips := false
 ## The edge a raider or flanker rides along: -1 for the upper one, 1 for the lower one, 0 before it has chosen.
 var wing := 0
 ## A thief only steals with its first hit, or a few of them would take all the energy a side makes.

@@ -45,11 +45,10 @@ const SIEGE_SPREAD := 185.0
 ## How many of a side's foremost fighters mark how far it has come, and how fast the line follows them.
 const VANGUARD := 3
 const LINE_SPEED := 90.0
-## Raiders and flankers ride this far from the edge of the field, bend around fighters closer than SHY and only stop
-## for those in CONTACT. They cut in once they are LINE_PASSED beyond the front line or within CUT_IN of their goal.
+## Raiders and flankers ride this far from the edge of the field, bend around fighters closer than SHY.
+## They cut in once they are LINE_PASSED beyond the front line or within CUT_IN of their goal.
 const WING := 45.0
 const SHY := 95.0
-const CONTACT := 24.0
 const LINE_PASSED := 50.0
 const CUT_IN := 150.0
 ## Raiders also hunt shooters this near who have no fighter within RAID_GUARD of them.
@@ -501,6 +500,7 @@ func _think(u: SimUnit) -> void:
 	_tick_spawner(u, tempo)
 	_tick_pulse(u)
 	_tick_energy(u)
+	u.slips = false
 	var speed: float = u.def["speed"] * pace
 	var temperament: String = u.def.get("temperament", "aggressive")
 
@@ -543,7 +543,9 @@ func _think(u: SimUnit) -> void:
 		if u.def.get("raider", false):
 			_raid(u, speed)
 			return
-		if u.def.get("flanker", false) and _flank(u, speed):
+		if u.def.has("flanker"):
+			if not _flank(u, speed):
+				_raid(u, speed)
 			return
 	if u.def.get("shadowstep", false) and _think_shadow(u, speed):
 		return
@@ -601,21 +603,16 @@ func _storm_camp(u: SimUnit, speed: float) -> void:
 		_hurt_camp(camp, _camp_damage(u) * rush, u.def_id)
 
 
-## Whom a raider or flanker stops for: a taunt, or whoever is in its face.
-func _in_the_way(u: SimUnit) -> SimUnit:
-	var bait := _taunter_near(u)
-	return bait if bait else _nearest_enemy_to(u.pos, u.side, u.radius + CONTACT)
-
-
-## Rides around the fight to the enemy's camp. On the way it only stops for shooters nobody protects.
+## Rides around the fight to the enemy's camp. On the way it only stops for a taunt and for shooters nobody protects.
 func _raid(u: SimUnit, speed: float) -> void:
-	var target := _in_the_way(u)
+	var target := _taunter_near(u)
 	if target == null:
 		target = _lone_shooter(u)
 	if target:
 		_engage(u, target, speed)
 		return
 	u.target = null
+	u.slips = true
 	var wall := camps[1 - u.side].pos.x
 	if absf(wall - u.pos.x) > CUT_IN:
 		_ride_wing(u, speed)
@@ -635,8 +632,8 @@ func _lone_shooter(u: SimUnit) -> SimUnit:
 	return best
 
 
-## Rides around the fight to a ranged unit and stays on it until it dies. Returns false when there is none,
-## so that it fights like any other unit.
+## Rides around the fight to a ranged unit and stays on it until it dies, and lets nobody but a taunt stop it.
+## Returns false when there is none.
 func _flank(u: SimUnit, speed: float) -> bool:
 	if u.quarry and not u.quarry.is_exposed():
 		u.quarry = null
@@ -651,10 +648,11 @@ func _flank(u: SimUnit, speed: float) -> bool:
 		return false
 	var prey := u.quarry
 	var close := u.pos.distance_to(prey.pos) <= CUT_IN
-	var blocker := _in_the_way(u)
-	if blocker and not (close and _is_ranged(blocker)):
-		_engage(u, blocker, speed)
+	var bait := _taunter_near(u)
+	if bait:
+		_engage(u, bait, speed)
 		return true
+	u.slips = true
 	# Past the line, or level with its prey, it cuts in.
 	var past := (u.pos.x - front_x) * _forward(u.side) > LINE_PASSED or (u.pos.x - prey.pos.x) * _forward(u.side) > -LINE_PASSED
 	if close or past:
@@ -1510,6 +1508,8 @@ func _attack(u: SimUnit, target: SimUnit) -> void:
 		_die(u)
 		return
 	var damage := attack_damage(u)
+	if _is_ranged(target):
+		damage *= float(u.def.get("flanker", 1.0))
 	var charge: Dictionary = u.def.get("charge", {})
 	if not charge.is_empty() and u.run_up >= float(charge["distance"]):
 		damage *= float(charge["multiplier"])
@@ -1857,6 +1857,8 @@ func _separate() -> void:
 				continue
 			var dist_sq := delta.length_squared()
 			if dist_sq >= min_dist * min_dist:
+				continue
+			if a.side != b.side and ((a.slips and a.target != b) or (b.slips and b.target != a)):
 				continue
 			var dist := sqrt(dist_sq)
 			var push := Vector2(0.0, min_dist * 0.5)
