@@ -29,6 +29,12 @@ const TOAD_DEF := {"icon": "toad"}
 ## How high a flying unit rises above its shadow.
 const FLIGHT_HEIGHT := 150.0
 const LEAP_HEIGHT := 44.0
+## A unit held by a hurler sits on top of it, and flies in a high arc from there.
+const HELD_GAP := 6.0
+const HURL_HEIGHT := 120.0
+const HURL_SPINS := 2.0
+const STAR := Color(1.0, 0.88, 0.4)
+const STOLEN := Color(0.75, 0.45, 1.0)
 const MIRROR_ALPHA := 0.72
 ## How thick the piece looks, as a share of its size.
 const THICKNESS := 0.13
@@ -72,6 +78,10 @@ var _accent := Color.WHITE
 var _ranged := false
 var _healer := false
 var _name_tag: NameTag
+## How many bodies the unit had worn when its look was last set.
+var _worn := 0
+## How high above the ground a carried unit is drawn, which outlasts the hold a little.
+var _lift := 0.0
 var _time := 0.0
 var _lunge := 0.0
 var _lunge_dir := Vector2.RIGHT
@@ -86,26 +96,38 @@ var _last_heal := 0
 
 func setup(u: SimUnit) -> void:
 	unit = u
-	_shape = u.def.get("shape", "circle")
-	var accent_code: String = u.def.get("accent", "#ffffff")
-	_accent = Color(accent_code)
-	_ranged = u.def.has("projectile")
-	_healer = u.def.has("heal")
 	_time = float(u.uid) * 0.37
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	position = u.pos
 	_paint.shader = PIECE
-	_paint.set_shader_parameter("radius", u.radius * DRAW_SCALE)
 	_paint.set_shader_parameter("seed", fmod(u.uid * 0.37, 10.0))
 	_body.material = _paint
 	_body.draw.connect(_draw_body)
 	add_child(_body)
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
-	if not u.def.get("token", false):
+	_take_look()
+
+
+## The looks that come from the unit's def, which changes when it steals a body.
+func _take_look() -> void:
+	_worn = unit.bodies
+	_shape = unit.def.get("shape", "circle")
+	var accent_code: String = unit.def.get("accent", "#ffffff")
+	_accent = Color(accent_code)
+	_ranged = unit.def.has("projectile")
+	_healer = unit.def.has("heal")
+	_paint.set_shader_parameter("radius", unit.radius * DRAW_SCALE)
+	if _ward:
+		_ward.queue_free()
+		_ward = null
+	if _name_tag:
+		_name_tag.queue_free()
+		_name_tag = null
+	if not unit.def.get("token", false):
 		_name_tag = NameTag.new()
-		_name_tag.setup(u.def)
-		_name_tag.position.y = u.radius * DRAW_SCALE + 3.0
+		_name_tag.setup(unit.def)
+		_name_tag.position.y = unit.radius * DRAW_SCALE + 3.0
 		add_child(_name_tag)
 
 
@@ -114,6 +136,10 @@ func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	position = unit.prev_pos.lerp(unit.pos, alpha)
 	z_index = int(position.y) + (1000 if unit.air_left > 0.0 else 0)
 	_time += delta
+	if _worn != unit.bodies:
+		_take_look()
+		_squash = SQUASH_TIME
+	_lift = _carried_height(alpha)
 	if _was_leaping and unit.air_left <= 0.0:
 		_squash = SQUASH_TIME
 	_was_leaping = unit.air_left > 0.0
@@ -186,6 +212,11 @@ func jolt(strength: float) -> void:
 func _wanted_tilt() -> float:
 	if not unit.is_alive() or unit.air_left > 0.0:
 		return 0.0
+	if unit.trick_windup > 0.0 and unit.cargo:
+		# Leans back before the throw.
+		return -unit.look_dir() * LEAN * (1.0 if unit.def.has("hurl") else 0.5)
+	if unit.stun_left > 0.0:
+		return sin(_time * 7.0) * ROCK * 1.4
 	if _lunge > 0.0 and not _healer:
 		return _lunge_dir.x * LEAN * sin(_lunge / LUNGE_TIME * PI) * (-0.6 if _ranged else 1.0)
 	if unit.state == SimUnit.State.MOVE or unit.state == SimUnit.State.FLEE:
@@ -200,6 +231,15 @@ func _pose_body() -> void:
 		var press := SQUASH * sin(PI * _squash / SQUASH_TIME)
 		stretch = Vector2(1.0 + press * 0.7, 1.0 - press)
 	var offset := _body_offset()
+	if unit.air_left > 0.0:
+		match unit.air_kind:
+			"held":
+				# Kicking and wriggling.
+				turn = sin(_time * 22.0) * 0.22
+			"hurled":
+				turn = (1.0 - unit.air_left / unit.air_time) * TAU * HURL_SPINS * unit.facing
+			"dragged":
+				turn = signf(unit.air_from.x - unit.air_to.x) * 0.45
 	if not unit.is_alive():
 		var fall := minf(1.0, _death / DEATH_TIME / TOPPLE_FADE)
 		turn = -unit.look_dir() * TOPPLE_ANGLE * ease(fall, 0.6)
@@ -281,6 +321,15 @@ func _draw_marks() -> void:
 		var done := 1.0 - unit.hatch_left / float(unit.def["hatch"]["time"])
 		_marks.draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(0, 0, 0, 0.35), 3.0, true)
 		_marks.draw_arc(center, r * 1.35, -PI / 2.0, -PI / 2.0 + TAU * done, 32, _accent, 3.0, true)
+	if unit.bodies > 0:
+		# Stitches around a body that isn't its own.
+		for i in 14:
+			var stitch := Vector2.from_angle(TAU * i / 14.0 + _time * 0.3)
+			_marks.draw_line(center + stitch * r * 1.12, center + stitch.rotated(0.12) * r * 1.34, Color(STOLEN, 0.9), 2.0, true)
+	if unit.stun_left > 0.0:
+		for i in 3:
+			var spin := _time * 6.0 + TAU * i / 3.0
+			_draw_star(center + Vector2(cos(spin) * r * 0.9, sin(spin) * r * 0.28 - r * 1.25), 5.0)
 	if unit.def.get("pulse", {}).has("fear") and unit.hex_left <= 0.0:
 		_draw_charge(center, r * 1.2)
 	if hovered:
@@ -302,6 +351,15 @@ func _draw_marks() -> void:
 		_marks.draw_string(font, Vector2(-10, top - 4.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.FLEE_MARK)
 	if _heal_flash > 0.0:
 		_marks.draw_string(font, Vector2(-10, top - 4.0 - (HEAL_FLASH_TIME - _heal_flash) * 30.0), "+", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.HEAL)
+
+
+func _draw_star(at: Vector2, reach: float) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.from_angle(TAU * i / 10.0 - PI * 0.5) * reach * (1.0 if i % 2 == 0 else 0.45))
+	_marks.draw_colored_polygon(points, STAR)
+	points.append(points[0])
+	_marks.draw_polyline(points, Color(0.25, 0.15, 0.05, 0.8), 1.0, true)
 
 
 ## Fills up until the unit's pulse goes off, then starts over.
@@ -326,6 +384,8 @@ func _arrive_scale() -> float:
 func _height() -> float:
 	if unit.air_left <= 0.0:
 		return 0.0
+	if not unit.air_kind.is_empty():
+		return minf(1.0, _lift / HURL_HEIGHT)
 	if unit.def.has("leap"):
 		return sin(PI * clampf(unit.air_left / float(unit.def["leap"]["time"]), 0.0, 1.0))
 	if unit.phase == 0:
@@ -333,8 +393,24 @@ func _height() -> float:
 	return sin(PI * clampf(unit.air_left / float(unit.def["phases"][unit.phase - 1]["fly"]["time"]), 0.0, 1.0))
 
 
+## Up onto the hurler's head, then along an arc from there to the ground.
+func _carried_height(alpha: float) -> float:
+	if unit.air_left <= 0.0 or unit.air_kind.is_empty() or unit.air_kind == "dragged":
+		return 0.0
+	# Smooth between two steps of the sim, like the position.
+	var done := clampf(1.0 - (unit.air_left - alpha * BattleSim.DT + BattleSim.DT) / unit.air_time, 0.0, 1.0)
+	var top := 0.0
+	if unit.carrier:
+		top = (unit.carrier.radius + unit.radius) * DRAW_SCALE + HELD_GAP
+	if unit.air_kind == "held":
+		return top * ease(minf(1.0, done * 3.0), 0.4)
+	return top * (1.0 - done) + HURL_HEIGHT * sin(PI * done)
+
+
 func _body_offset() -> Vector2:
 	var offset := Vector2.ZERO
+	if unit.air_left > 0.0 and not unit.air_kind.is_empty():
+		return Vector2(0, -_lift)
 	if unit.air_left > 0.0:
 		return Vector2(0, -(LEAP_HEIGHT if unit.def.has("leap") else FLIGHT_HEIGHT) * _height())
 	if unit.hatch_left > 0.0 and unit.hatch_left < 2.0:

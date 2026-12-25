@@ -1,5 +1,20 @@
 {
   "combos": {
+    "flying_zombies": {
+      "name": "Flying Zombies", "key": "ogre_hurler",
+      "about": "The Hurlers throw Plague Zombies over the front line, and they explode on the archers behind it.",
+      "cards": ["ogre_hurler", "plague_zombie", "plague_zombie", "plague_zombie", "plague_zombie", "grave_digger"], "relics": ["muster_drum"]
+    },
+    "hook_and_scythe": {
+      "name": "Hook and Scythe", "key": "hookman",
+      "about": "Hookmen drag archers and casters into the middle of your army, where the Reapers are waiting.",
+      "cards": ["hookman", "hookman", "reaper", "reaper", "shieldbearer", "frost_mage"], "relics": ["battle_hymn"]
+    },
+    "stolen_faces": {
+      "name": "Stolen Faces", "key": "body_snatcher",
+      "about": "Hookmen deliver the victims, and the Snatchers put them on. Every kill brings a new body.",
+      "cards": ["body_snatcher", "body_snatcher", "hookman", "hookman", "shieldbearer", "poisoner"], "relics": ["battle_hymn"]
+    },
     "two_for_one": {
       "name": "Two for One", "key": "ringleader",
       "about": "Cheap cards come twice and die twice. The Captains arrive last and grow for every loss.",
@@ -67,6 +82,8 @@
     }
   },
   "battles": {
+    "odd_company": {"name": "Odd Company", "hint": "Hurlers, Hookmen and Body Snatchers. Watch your archers: they fly, or something flies at them.", "might": 0.0,
+      "army": ["ogre_hurler", "ogre_hurler", "hookman", "hookman", "body_snatcher", "body_snatcher", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower"]},
     "harvest": {"name": "The Harvest", "hint": "Scythes, chains and fire cut through crowds. Shoot them, or send few and sturdy units.", "might": 0.2,
       "army": ["reaper", "reaper", "reaper", "chain_wrecker", "fire_breather", "fire_breather", "orc_grunt", "orc_grunt"]},
     "wolf_pack": {"name": "Wolf Pack", "hint": "Wolves leap over whoever stands in the way of the weakest. Guard your archers up close.", "might": 0.2,

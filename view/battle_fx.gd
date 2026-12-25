@@ -149,10 +149,10 @@ func _watch_attacks(hit_dirs: Dictionary) -> void:
 			_add_swing(u, hit_dirs)
 
 
-## Breathing fire and sweeping count as attacks, but have a look of their own.
+## Breathing fire, sweeping and throwing count as attacks, but have a look of their own.
 func _just_breathed(u: SimUnit) -> bool:
 	for effect in _sim.effects:
-		if effect["kind"] in ["breath", "sweep"] and int(effect["tick"]) > _last_tick and effect["pos"] == u.pos:
+		if effect["kind"] in ["breath", "sweep", "hurl"] and int(effect["tick"]) > _last_tick and effect["pos"] == u.pos:
 			return true
 	return false
 
@@ -385,6 +385,30 @@ func _watch_blasts() -> void:
 				_shots.append({"kind": "sweep", "pos": at, "dir": effect["dir"], "angle": effect["angle"], "size": radius + 14.0, "color": Palette.STEEL, "age": 0.0, "time": 0.4})
 				thumped.emit(at, 0.2, 140.0)
 				continue
+			"hurl":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.6, "color": DUST, "age": 0.0, "time": 0.3})
+				thumped.emit(at, 0.35, 160.0)
+				continue
+			"crash":
+				add_landing(at, radius)
+				thumped.emit(at, 0.7, 300.0)
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"hooked":
+				_shots.append({"kind": "flash", "pos": at, "size": 24.0, "color": Color.WHITE, "spin": randf() * PI, "age": 0.0, "time": 0.2})
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.4, "color": Palette.STEEL, "age": 0.0, "time": 0.3})
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"snatch":
+				_add_burst(Burst.Kind.WAVE, at, radius * 4.0, UnitView.STOLEN, 0.7)
+				lit.emit(at, 170.0, UnitView.STOLEN, 0.7)
+				for i in 7:
+					_shots.append({"kind": "mote", "pos": effect["from"] + Vector2(randf_range(-12, 12), randf_range(-12, 12)), "end": at, "size": 4.0, "color": UnitView.STOLEN, "age": -0.04 * i, "time": 0.4})
+				for i in 16:
+					var out := Vector2.from_angle(randf() * TAU)
+					_emit(at + out * radius, out * randf_range(20.0, 90.0) + Vector2(0, -45), randf_range(0.5, 0.9), randf_range(4.0, 9.0), SMOKE.lerp(UnitView.STOLEN, randf() * 0.5))
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
 			"smoke":
 				_add_burst(Burst.Kind.WAVE, at, 70.0, SMOKE, 0.6)
 				for i in 26:
@@ -504,6 +528,11 @@ func _draw() -> void:
 			_draw_breath_warning(u)
 		if u.is_alive() and u.warded:
 			_draw_tethers(u)
+		if u.is_alive() and u.cargo:
+			if u.def.has("hook"):
+				_draw_hook(u, u.cargo)
+			elif u.trick_windup > 0.0:
+				_draw_hurl_warning(u)
 	for shot in _shots:
 		_draw_shot(shot)
 	for p: BattleSim.Projectile in _tracked:
@@ -526,6 +555,51 @@ func _draw_breath_warning(u: SimUnit) -> void:
 	var filled := 1.0 - u.breath_windup / float(cfg["windup"])
 	draw_colored_polygon(_cone(u.pos, u.breath_dir, half, float(cfg["range"])), Color(FIRE, 0.16))
 	draw_colored_polygon(_cone(u.pos, u.breath_dir, half, float(cfg["range"]) * maxf(0.05, filled)), Color(FIRE, 0.22))
+
+
+## The chain runs out to its catch, bites, and then hauls it in.
+func _draw_hook(u: SimUnit, prey: SimUnit) -> void:
+	var from := u.prev_pos.lerp(u.pos, _alpha) + Vector2(u.facing * u.radius, -4.0)
+	var to := prey.prev_pos.lerp(prey.pos, _alpha)
+	var slack := 0.0
+	if u.trick_windup > 0.0:
+		var out := clampf(1.0 - (u.trick_windup - _alpha * BattleSim.DT) / float(u.def["hook"]["windup"]), 0.0, 1.0)
+		slack = 16.0 * (1.0 - out)
+		to = from.lerp(to, out)
+	var length := from.distance_to(to)
+	if length < 4.0:
+		return
+	var dir := (to - from) / length
+	var normal := dir.orthogonal()
+	var links := maxi(2, int(length / 9.0))
+	var before := from
+	for i in range(1, links + 1):
+		var s := float(i) / links
+		var at := from.lerp(to, s) + normal * sin(s * 11.0) * slack * sin(PI * s)
+		# Every other link is seen from its edge.
+		draw_line(before, at, Color(Palette.INK, 0.85), 7.0 if i % 2 == 0 else 4.5, true)
+		draw_line(before, at, Palette.STEEL, 4.0 if i % 2 == 0 else 2.0, true)
+		before = at
+	# The hook: a shank and a barb that curls back.
+	var barb := PackedVector2Array()
+	for i in 13:
+		barb.append(to + dir * 5.0 + dir.rotated(-1.3 + 4.0 * i / 12.0) * 11.0)
+	draw_polyline(barb, Palette.INK, 7.0, true)
+	draw_polyline(barb, Palette.STEEL.lightened(0.25), 4.0, true)
+
+
+## A dashed arc to where the unit held overhead is about to land.
+func _draw_hurl_warning(u: SimUnit) -> void:
+	var mark := _sim._hurl_mark(u, float(u.def["hurl"]["distance"]))
+	if mark == null:
+		return
+	var from := u.pos - Vector2(0, u.radius * UnitView.DRAW_SCALE * 1.6)
+	var color: Color = Palette.SIDE[u.side].lightened(0.35)
+	for i in 16:
+		var a := (i + 0.15) / 16.0
+		var b := (i + 0.65) / 16.0
+		draw_line(from.lerp(mark.pos, a) - Vector2(0, UnitView.HURL_HEIGHT * sin(PI * a)), from.lerp(mark.pos, b) - Vector2(0, UnitView.HURL_HEIGHT * sin(PI * b)), Color(color, 0.55), 2.5, true)
+	_draw_ground_ring(mark.pos + Vector2(0, mark.radius), float(u.def["hurl"]["radius"]), Color(color, 0.8), 2.5)
 
 
 func _cone(at: Vector2, dir: Vector2, half: float, reach: float) -> PackedVector2Array:

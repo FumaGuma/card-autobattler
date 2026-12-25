@@ -54,6 +54,13 @@ const RAID_GUARD := 110.0
 const LEAP_CONTACT := 16.0
 ## Gap to an enemy fighter at which a shadowstep goes off.
 const STEP_CONTACT := 14.0
+## A hurler throws at enemies at least this far away, and a hook is for those out of reach of a sword.
+const HURL_MIN := 140.0
+const HOOK_MIN := 50.0
+## Allies this near mark the middle of the army that a hook drags its catch into, at most HOOK_PULL past the hookman.
+const HOOK_CROWD := 130.0
+const HOOK_PULL := 55.0
+const HURL_SPEED := 480.0
 ## How close to a turret or the tower a unit starts to walk around it, and for how many ticks it remembers which way.
 const WALL_GAP := 3.0
 const DETOUR_MEMORY := 20
@@ -88,7 +95,8 @@ var _aura_bearers: Array = [[], []]
 var projectiles: Array[Projectile] = []
 ## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
 ## shield, fear, plague, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
-## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side").
+## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side"), hurl, crash, hooked and
+## snatch (with "from").
 var effects: Array[Dictionary] = []
 ## Null in battles without one.
 var tower: EnergyTower
@@ -278,6 +286,8 @@ func dispose() -> void:
 	for u in units:
 		u.target = null
 		u.quarry = null
+		u.carrier = null
+		u.cargo = null
 	for p in projectiles:
 		p.target = null
 		p.source = null
@@ -436,17 +446,7 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 	u.prev_pos = u.pos
 	u.facing = 1 if side == 0 else -1
 	u.cooldown = 0.3
-	var spawner: Dictionary = u.def.get("spawner", {})
-	if not spawner.is_empty():
-		u.spawn_timer = float(spawner["interval"])
-	if u.def.has("energy"):
-		u.energy_timer = float(u.def["energy"]["interval"])
-	if u.def.has("hatch"):
-		u.hatch_left = float(u.def["hatch"]["time"])
-	if u.def.has("breath"):
-		u.breath_timer = float(u.def["breath"]["first"])
-	var pulse: Dictionary = u.def.get("pulse", {})
-	u.pulse_timer = float(pulse.get("first", 0.0))
+	_start_timers(u)
 	units.append(u)
 	_stat(id, "deployed", 1.0)
 	var on_deploy: Dictionary = u.def.get("on_deploy", {})
@@ -459,6 +459,24 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 		if fallen > 0:
 			_grow(u, on_deploy["avenge"], fallen)
 	return u
+
+
+## Sets the clocks of everything the unit does now and then.
+func _start_timers(u: SimUnit) -> void:
+	var spawner: Dictionary = u.def.get("spawner", {})
+	if not spawner.is_empty():
+		u.spawn_timer = float(spawner["interval"])
+	if u.def.has("energy"):
+		u.energy_timer = float(u.def["energy"]["interval"])
+	if u.def.has("hatch"):
+		u.hatch_left = float(u.def["hatch"]["time"])
+	if u.def.has("breath"):
+		u.breath_timer = float(u.def["breath"]["first"])
+	for trick: String in ["hurl", "hook"]:
+		if u.def.has(trick):
+			u.trick_timer = float(u.def[trick]["first"])
+	var pulse: Dictionary = u.def.get("pulse", {})
+	u.pulse_timer = float(pulse.get("first", 0.0))
 
 
 func _summon(source: SimUnit, cfg: Dictionary, at := Vector2.INF) -> void:
@@ -493,11 +511,20 @@ func _think(u: SimUnit) -> void:
 	_tick_poison(u)
 	if not u.is_alive() or _tick_hatch(u):
 		return
+	if not u.next_body.is_empty():
+		_wear_body(u)
 	if u.warded and tick > u.warded_at and _count_summons(u, _ward_unit(u)) == 0:
 		u.warded = false
 	var pace := _tick_slow(u)
 	if u.hex_left > 0.0:
+		_let_go(u)
 		_hop_about(u, pace)
+		return
+	if u.stun_left > 0.0:
+		u.stun_left -= DT
+		u.state = SimUnit.State.IDLE
+		u.target = null
+		_let_go(u)
 		return
 	var tempo := _tempo(u)
 	u.cooldown = maxf(0.0, u.cooldown - DT * pace * tempo)
@@ -509,6 +536,10 @@ func _think(u: SimUnit) -> void:
 	var speed: float = u.def["speed"] * pace
 	var temperament: String = u.def.get("temperament", "aggressive")
 
+	if u.def.has("hurl") and _think_hurl(u, u.def["hurl"]):
+		return
+	if u.def.has("hook") and _think_hook(u, u.def["hook"]):
+		return
 	if u.fear_left > 0.0:
 		u.fear_left -= DT
 		if _panic(u, speed):
@@ -563,6 +594,256 @@ func _think(u: SimUnit) -> void:
 			_hold_front_line(u, speed)
 		return
 	_engage(u, target, speed)
+
+
+## Picks up a small ally, holds it overhead for a moment and throws it at the enemy's back row.
+## Returns true while it is busy with that.
+func _think_hurl(u: SimUnit, cfg: Dictionary) -> bool:
+	if u.cargo:
+		if u.cargo.carrier != u or not u.cargo.is_alive():
+			u.cargo = null
+			return false
+		u.state = SimUnit.State.IDLE
+		u.target = null
+		u.trick_windup -= DT
+		if u.trick_windup <= 0.0:
+			_hurl(u, cfg)
+		return true
+	u.trick_timer -= DT
+	if u.trick_timer > 0.0 or u.fear_left > 0.0:
+		return false
+	var mark := _hurl_mark(u, float(cfg["distance"]))
+	if mark == null:
+		return false
+	var ally := _hurl_cargo(u, float(cfg["reach"]))
+	if ally == null:
+		return false
+	u.trick_timer = float(cfg["interval"])
+	u.trick_windup = float(cfg["windup"])
+	u.cargo = ally
+	u.facing = 1 if mark.pos.x >= u.pos.x else -1
+	ally.carrier = u
+	ally.air_kind = "held"
+	ally.air_time = float(cfg["windup"])
+	ally.air_left = ally.air_time
+	ally.air_from = ally.pos
+	ally.target = null
+	return true
+
+
+## The best body to throw: one that blows up, then the cheapest. Fighters of cost 2 or less that stand near.
+func _hurl_cargo(u: SimUnit, reach: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_score := INF
+	for a: SimUnit in _armies[u.side]:
+		if a == u or not a.is_exposed() or not _is_fighter(a) or a.def.has("boss") or a.def.get("temperament", "") == "turret":
+			continue
+		var dist := a.pos.distance_to(u.pos)
+		if float(a.def.get("cost", 0)) > 2.0 or dist > reach:
+			continue
+		var score := float(a.def.get("cost", 0)) * 1000.0 + dist
+		if a.def.get("on_death", {}).has("explode"):
+			score -= 10000.0
+		if score < best_score:
+			best_score = score
+			best = a
+	return best
+
+
+## Shooters first, then whoever stands deepest and in the thickest crowd.
+func _hurl_mark(u: SimUnit, distance: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_score := -INF
+	for e: SimUnit in _armies[1 - u.side]:
+		if not e.is_exposed():
+			continue
+		var dist := e.pos.distance_to(u.pos)
+		if dist < HURL_MIN or dist > distance:
+			continue
+		var score := (e.pos.x - u.pos.x) * _forward(u.side) + _crowd_around(e, 60.0) * 50.0
+		if _is_ranged(e):
+			score += 1000.0
+		if score > best_score:
+			best_score = score
+			best = e
+	return best
+
+
+func _hurl(u: SimUnit, cfg: Dictionary) -> void:
+	var ally := u.cargo
+	u.cargo = null
+	var mark := _hurl_mark(u, float(cfg["distance"]))
+	# Everyone it could have hit is gone, so it just throws ahead.
+	var goal := mark.pos if mark else u.pos + Vector2(_forward(u.side) * float(cfg["distance"]) * 0.6, 0.0)
+	u.attack_count += 1
+	u.facing = 1 if goal.x >= u.pos.x else -1
+	effects.append({"kind": "hurl", "pos": u.pos, "radius": u.radius, "tick": tick})
+	ally.air_kind = "hurled"
+	ally.air_from = u.pos
+	ally.air_to = _clamp_to_field(goal, ally.radius)
+	ally.air_time = 0.35 + u.pos.distance_to(ally.air_to) / HURL_SPEED
+	ally.air_left = ally.air_time
+	ally.landing = {"damage": float(cfg["damage"]) * u.power * (1.0 + u.bless), "radius": float(cfg["radius"]), "knockback": float(cfg["knockback"]), "source": u.def_id}
+
+
+## Throws a hook at the nearest shooter and drags it into the middle of its own army.
+## Returns true while the chain is out.
+func _think_hook(u: SimUnit, cfg: Dictionary) -> bool:
+	if u.cargo:
+		var prey := u.cargo
+		u.state = SimUnit.State.IDLE
+		u.target = null
+		if u.trick_windup <= 0.0:
+			if prey.carrier == u and prey.air_left > 0.0:
+				return true
+			u.cargo = null
+			return false
+		if not prey.is_exposed():
+			# Somebody else got it first. The next throw comes sooner.
+			_let_go(u)
+			u.trick_timer = minf(u.trick_timer, 1.0)
+			return false
+		u.facing = 1 if prey.pos.x >= u.pos.x else -1
+		u.trick_windup -= DT
+		if u.trick_windup <= 0.0:
+			_catch(u, prey, cfg)
+		return true
+	u.trick_timer -= DT
+	if u.trick_timer > 0.0 or u.fear_left > 0.0:
+		return false
+	var best: SimUnit = null
+	var best_dist := float(cfg["range"])
+	for e: SimUnit in _armies[1 - u.side]:
+		var dist := e.pos.distance_to(u.pos)
+		if dist < HOOK_MIN or dist >= best_dist or not e.is_exposed() or not _is_ranged(e) or not _can_be_moved(e):
+			continue
+		if _armies[u.side].any(func(a: SimUnit) -> bool: return a.cargo == e):
+			continue
+		best_dist = dist
+		best = e
+	if best == null:
+		return false
+	u.trick_timer = float(cfg["interval"])
+	u.trick_windup = float(cfg["windup"])
+	u.cargo = best
+	return true
+
+
+func _catch(u: SimUnit, prey: SimUnit, cfg: Dictionary) -> void:
+	_add_effect("hooked", prey.pos, prey.radius)
+	_hit(u, prey, float(cfg["damage"]) * u.power)
+	if not prey.is_alive():
+		u.cargo = null
+		return
+	prey.carrier = u
+	prey.air_kind = "dragged"
+	prey.air_from = prey.pos
+	prey.air_to = _hook_spot(u, prey)
+	prey.air_time = float(cfg["drag"])
+	prey.air_left = prey.air_time
+	prey.landing = {"stun": float(cfg["stun"])}
+	prey.target = null
+	_let_go(prey)
+
+
+## The middle of the hookman's friends nearby, but never far from the hookman.
+func _hook_spot(u: SimUnit, prey: SimUnit) -> Vector2:
+	var middle := Vector2.ZERO
+	var count := 0
+	for a: SimUnit in _armies[u.side]:
+		if a.is_alive() and a.pos.distance_to(u.pos) <= HOOK_CROWD:
+			middle += a.pos
+			count += 1
+	var pull := (middle / maxi(1, count) - u.pos).limit_length(HOOK_PULL)
+	if pull.length() < 1.0:
+		pull = (prey.pos - u.pos).normalized() * (u.radius + prey.radius)
+	return _clamp_to_field(u.pos + pull, prey.radius)
+
+
+## Drops whoever the unit holds overhead, or lets the chain fall if nothing is on it yet.
+func _let_go(u: SimUnit) -> void:
+	if u.cargo == null:
+		return
+	if u.cargo.carrier == u and u.cargo.air_kind == "held":
+		_come_down(u.cargo)
+	u.cargo = null
+	u.trick_windup = 0.0
+
+
+func _come_down(u: SimUnit) -> void:
+	u.air_left = 0.0
+	u.air_kind = ""
+	u.carrier = null
+	u.landing = {}
+	u.cooldown = 0.0
+	u.run_up = 0.0
+
+
+## Another unit has this one in the air: overhead, in flight or on a hook.
+func _be_carried(u: SimUnit) -> void:
+	if u.air_kind == "held":
+		var holder := u.carrier
+		if holder == null or not holder.is_alive() or holder.cargo != u:
+			_come_down(u)
+			return
+		# Its holder decides when it goes, so this never runs out by itself.
+		u.air_left = maxf(DT, u.air_left - DT)
+		u.pos = u.air_from.lerp(holder.pos, clampf((1.0 - u.air_left / u.air_time) * 3.0, 0.0, 1.0))
+		u.facing = holder.facing
+		return
+	u.air_left = maxf(0.0, u.air_left - DT)
+	var done := 1.0 - u.air_left / u.air_time
+	u.pos = u.air_from.lerp(u.air_to, ease(done, 1.6) if u.air_kind == "dragged" else done)
+	if u.air_left > 0.0:
+		return
+	var landing_cfg := u.landing
+	_come_down(u)
+	u.stun_left = float(landing_cfg.get("stun", 0.0))
+	if not landing_cfg.has("radius"):
+		return
+	_add_effect("crash", u.pos, float(landing_cfg["radius"]))
+	for e in units:
+		if e.side == u.side or not e.is_exposed() or e.pos.distance_to(u.pos) > float(landing_cfg["radius"]):
+			continue
+		_damage(e, float(landing_cfg["damage"]), landing_cfg["source"])
+		e.pos = _shove(e, (e.pos - u.pos).normalized() * float(landing_cfg["knockback"]))
+	# Whatever blows up when it dies doesn't survive the landing.
+	if u.def.get("on_death", {}).has("explode"):
+		_die(u)
+
+
+## Bosses and turrets can't be pushed, hooked or thrown.
+func _can_be_moved(u: SimUnit) -> bool:
+	return u.def.get("temperament", "") != "turret" and not u.def.has("boss")
+
+
+## A snatcher slips into the body of whoever it has just killed and is that unit from now on, until its next kill.
+## Its card is still its own, so that is what comes back with the next shuffle.
+func _wear_body(u: SimUnit) -> void:
+	_let_go(u)
+	u.def = u.next_body
+	u.next_body = {}
+	u.bodies += 1
+	u.bonus_damage = 0.0
+	u.radius = 12.0 * float(u.def.get("scale", 1.0))
+	u.max_hp = u.def["hp"]
+	_apply_relic_stats(u)
+	u.hp = u.max_hp * float(defs[u.def_id]["snatch"]["health"])
+	u.poisons.clear()
+	u.quarry = null
+	u.wing = 0
+	u.stepped = false
+	u.target = null
+	u.run_up = 0.0
+	u.cooldown = 0.3
+	u.spawn_timer = 0.0
+	_start_timers(u)
+	effects.append({"kind": "snatch", "pos": u.pos, "radius": u.radius, "tick": tick, "from": u.body_from})
+
+
+## Tokens, bosses and decoys are no bodies to wear.
+func _is_body(victim: SimUnit) -> bool:
+	return not victim.def.get("token", false) and not victim.def.has("boss") and _can_fight(victim)
 
 
 ## The camp stands behind the whole edge of the field, in place of a unit so that shots can fly at it.
@@ -1266,7 +1547,7 @@ func _nearest_of(u: SimUnit, id: String, radius: float) -> SimUnit:
 	var best: SimUnit = null
 	var best_dist := radius
 	for a in units:
-		if a.side == u.side and a != u and a.def_id == id and a.is_alive() and a.pos.distance_to(u.pos) <= best_dist:
+		if a.side == u.side and a != u and a.def_id == id and a.is_alive() and a.air_left <= 0.0 and a.pos.distance_to(u.pos) <= best_dist:
 			best_dist = a.pos.distance_to(u.pos)
 			best = a
 	return best
@@ -1278,7 +1559,7 @@ func _least_ally(u: SimUnit, radius: float) -> SimUnit:
 	var best_score := INF
 	for a in units:
 		var cost := float(a.def.get("cost", 0))
-		if a == u or a.side != u.side or not a.is_alive() or cost > 2.0 or a.pos.distance_to(u.pos) > radius:
+		if a == u or a.side != u.side or not a.is_alive() or a.air_left > 0.0 or cost > 2.0 or a.pos.distance_to(u.pos) > radius:
 			continue
 		var score := cost * 10000.0 + a.hp
 		if score < best_score:
@@ -1418,6 +1699,9 @@ func _landing_spot(u: SimUnit) -> Vector2:
 
 
 func _fly(u: SimUnit) -> void:
+	if not u.air_kind.is_empty():
+		_be_carried(u)
+		return
 	if u.def.has("leap"):
 		u.air_left = maxf(0.0, u.air_left - DT)
 		u.pos = u.air_from.lerp(u.air_to, 1.0 - u.air_left / float(u.def["leap"]["time"]))
@@ -1641,6 +1925,11 @@ func _on_kill(source: SimUnit, victim: SimUnit) -> void:
 		_grow(source, cfg["grow"])
 	if cfg.has("raise"):
 		_summon(source, cfg["raise"], victim.pos)
+	if defs[source.def_id].has("snatch") and source.is_alive() and _is_body(victim):
+		# With several kills at once it takes the most expensive one.
+		if source.next_body.is_empty() or float(victim.def.get("cost", 0)) > float(source.next_body.get("cost", 0)):
+			source.next_body = victim.def
+			source.body_from = victim.pos
 
 
 ## Share of incoming damage blocked by standing beside allies.
@@ -1699,6 +1988,7 @@ func _die(u: SimUnit) -> void:
 	u.state = SimUnit.State.DEAD
 	u.death_tick = tick
 	u.target = null
+	_let_go(u)
 	_stat(u.def_id, "deaths", 1.0)
 	sides[u.side].fallen += 1
 	_add_frenzy(1 - u.side)
@@ -1811,7 +2101,7 @@ func _bless_around(u: SimUnit, cfg: Dictionary) -> void:
 
 ## Where a unit ends up when pushed. Turrets are bolted down and bosses stand firm.
 func _shove(u: SimUnit, push: Vector2) -> Vector2:
-	if u.def.get("temperament", "") == "turret" or u.def.has("boss"):
+	if not _can_be_moved(u):
 		return u.pos
 	return _clamp_to_field(u.pos + push, u.radius)
 

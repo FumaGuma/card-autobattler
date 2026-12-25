@@ -74,6 +74,25 @@ var breath_dir := Vector2.LEFT
 var air_left := 0.0
 var air_from := Vector2.ZERO
 var air_to := Vector2.ZERO
+## Why the unit is off the ground: "" for a leap or flight of its own, or what another unit does to it: "held" over
+## a hurler's head, "hurled" or "dragged" on a hook. `air_time` is how long such a flight takes in all.
+var air_kind := ""
+var air_time := 0.0
+## Who holds, threw or drags the unit, and what it does where it lands: {"damage", "radius", "knockback", "source"}.
+var carrier: SimUnit
+var landing: Dictionary = {}
+## Seconds until the unit's hurl or hook is ready again, and seconds left of getting it off.
+var trick_timer := 0.0
+var trick_windup := 0.0
+## Who the unit is about to hurl, or has on its hook.
+var cargo: SimUnit
+## Seconds left of standing dazed: no moves, no attacks.
+var stun_left := 0.0
+## The body a snatcher is about to slip into, where that fell, and how many it has worn. Its `def` is the body's from
+## then on, while `def_id` stays its own card.
+var next_body: Dictionary = {}
+var body_from := Vector2.ZERO
+var bodies := 0
 ## Seconds until the unit can leap again.
 var leap_wait := 0.0
 

@@ -100,6 +100,10 @@ static func status_line(unit: SimUnit, sim: BattleSim) -> String:
 		parts.append("Shield %d" % ceili(unit.shield))
 	if unit.hex_left > 0.0:
 		parts.append("Turned into a toad")
+	if unit.bodies > 0:
+		parts.append("%s in a stolen body" % sim.defs[unit.def_id]["name"])
+	if unit.stun_left > 0.0:
+		parts.append("Dazed")
 	if unit.warded:
 		parts.append("Can't be hurt")
 	if unit.mirrored:

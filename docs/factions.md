@@ -25,9 +25,9 @@ Rules for new cards:
 |---|---|---|---|
 | Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord |
 | Kingdom | Militia Band, Phalanx | Shieldbearer, Shield Priest, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
-| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter | Warchief |
+| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter | Warchief, Ogre Hurler |
 | Workshop | | Bombardier, Engineer | Ballista, Demolitionist, Overseer |
-| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother |
+| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher |
 | Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | Ringleader |
 
 | Bridge | Factions | Why |
@@ -39,9 +39,10 @@ Rules for new cards:
 | Dread Knight | Undead, Coven | Fear |
 | Reaper | Undead, Warband | Cuts through crowds. Orc armies field it too |
 | Scarecrow | Workshop, Coven | Buys time for turrets and casters |
+| Hookman | Kingdom, Workshop | Drags archers into the line, or in front of the turrets |
 | Shadow Blade | Coven, Warband | Teleports past the front line to hunt archers |
 
-Pairs still without a bridge: Kingdom and Workshop, Kingdom and Coven, Warband and Workshop.
+Pairs still without a bridge: Kingdom and Coven, Warband and Workshop.
 
 The Archer is neutral because the starter deck has two of them. It still serves as Kingdom's plain archer.
 

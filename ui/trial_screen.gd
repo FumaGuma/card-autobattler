@@ -11,6 +11,8 @@ const Trial := preload("res://sim/trial.gd")
 const SHEET := Rect2(48, 62, 1184, 634)
 const RIVAL_ABOUT := "As many cards, as much energy and as many relics as the combo, but nothing works together. Every fight brings another one."
 const LIST_WIDTH := 190.0
+## For the scroll bar beside the combos.
+const SCROLL_ROOM := 8.0
 ## Room for the cards, and what one of them takes up at full size.
 const PAGE_WIDTH := 910.0
 const CARD_STEP := 190.0
@@ -53,9 +55,13 @@ func _ready() -> void:
 	inside.add_child(row)
 
 	var list := VBoxContainer.new()
-	list.custom_minimum_size.x = LIST_WIDTH
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 6)
-	row.add_child(list)
+	var roll := ScrollContainer.new()
+	roll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	roll.custom_minimum_size.x = LIST_WIDTH + SCROLL_ROOM
+	roll.add_child(list)
+	row.add_child(roll)
 	var combos: Dictionary = _data["combos"]["combos"]
 	for id: String in combos:
 		list.add_child(_choice(combos[id]["name"], "combo", id))

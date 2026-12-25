@@ -17,8 +17,8 @@
     "undead": {"name": "Undead", "factions": ["undead"]},
     "workshop": {"name": "Workshop", "factions": ["workshop"]},
     "coven": {"name": "Coven", "factions": ["coven"]},
-    "hunter": {"name": "Hunter", "cards": ["hunter", "archer", "packmaster", "cavalry", "outrider", "shadow_blade"]},
-    "swarm": {"name": "Swarm", "cards": ["militia", "grave_digger", "packmaster", "engineer", "bone_rattler", "necromancer", "gravelord", "demolitionist"]},
+    "hunter": {"name": "Hunter", "cards": ["hunter", "archer", "packmaster", "cavalry", "outrider", "shadow_blade", "hookman"]},
+    "swarm": {"name": "Swarm", "cards": ["militia", "grave_digger", "packmaster", "engineer", "bone_rattler", "necromancer", "gravelord", "demolitionist", "ogre_hurler"]},
     "cheap": {"name": "Cheap", "cards": ["swordsman", "pikeman", "squire", "martyr", "phalanx", "plague_zombie", "scarecrow", "plunderer", "ringleader"]},
     "ranged": {"name": "Ranged", "cards": ["archer", "poisoner", "hunter", "bombardier", "frost_mage", "necromancer", "ballista", "lich", "coven_mother", "spotter"]},
     "support": {"name": "Support", "cards": ["martyr", "cleric", "shield_priest", "bone_rattler", "rearguard_captain", "banner_bearer", "herald", "ringleader", "spotter", "overseer", "blood_priest", "oathkeeper"]}
@@ -38,13 +38,13 @@
       {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "loot": "cheap", "leader": "cutpurse", "hint": "Quick thieves that each steal a bit of energy with their first hit. Kill them early, and they never get to."}
     ]},
     {"kind": "elite", "card_chance": 1.0, "relic_chance": 1.0, "encounters": [
-      {"name": "Troll Hunters", "deck": "troll_hunters", "loot": "ranged", "hint": "The Troll heals as it hits and speeds up when hurt. Bring it down in one go."},
+      {"name": "Troll Hunters", "deck": "troll_hunters", "loot": "ranged", "hint": "The Troll heals as it hits and speeds up when hurt. A Hookman drags your archers to it."},
       {"name": "The Siege Line", "deck": "siege_line", "loot": "workshop", "leader": "mortar", "hint": "Mortars behind a palisade shell your biggest crowd. Reach the back, or spread out."},
       {"name": "Hex Coven", "deck": "hex_coven", "loot": "coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
     ]},
     {"kind": "normal", "might": 0.1, "card_chance": 0.3, "encounters": [
-      {"name": "War Camp", "deck": "war_camp", "loot": "warband", "hint": "A Chain Wrecker and a Reaper mow down whoever stands close together. Bring bows or a few sturdy units."},
-      {"name": "The Restless Barrow", "deck": "restless_barrow", "loot": "undead", "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time."},
+      {"name": "War Camp", "deck": "war_camp", "loot": "warband", "hint": "A Chain Wrecker and a Reaper mow down crowds, and an Ogre throws grunts at your archers. Bring a few sturdy units."},
+      {"name": "The Restless Barrow", "deck": "restless_barrow", "loot": "undead", "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time. A Body Snatcher wears whoever it kills."},
       {"name": "War Drums", "deck": "war_drums", "loot": "support", "leader": "war_drummer", "hint": "Every drumbeat makes the whole horde hit harder. Win quickly or not at all."}
     ]},
     {"kind": "boss", "might": 0.15, "encounters": [
@@ -356,6 +356,28 @@
       "aura": {"radius": 190, "reflect": 1.0},
       "shape": "square", "glyph": "K", "accent": "#a8d8ff", "scale": 1.1
     },
+    "ogre_hurler": {
+      "name": "Ogre Hurler", "icon": "ogre-hurl", "factions": ["warband"], "rarity": "rare", "cost": 5,
+      "hp": 300, "damage": 16, "attack_cooldown": 1.4, "range": 12, "speed": 46, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "on_deploy": {"summon": {"unit": "goblin", "count": 2}},
+      "hurl": {"interval": 4.5, "first": 1.5, "windup": 0.8, "reach": 130, "distance": 560, "damage": 24, "radius": 55, "knockback": 28},
+      "shape": "hexagon", "glyph": "O", "accent": "#ffe27a", "scale": 1.45
+    },
+    "hookman": {
+      "name": "Hookman", "icon": "grapple", "plural": "Hookmen", "factions": ["kingdom", "workshop"], "rarity": "uncommon", "cost": 3,
+      "hp": 190, "damage": 12, "attack_cooldown": 1.0, "range": 10, "speed": 56, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "hook": {"interval": 6, "first": 1, "windup": 0.4, "range": 330, "drag": 0.45, "damage": 12, "stun": 1.4},
+      "shape": "circle", "glyph": "J", "accent": "#d5dbe8", "scale": 1.1
+    },
+    "body_snatcher": {
+      "name": "Body Snatcher", "icon": "two-faced-mask", "factions": ["coven"], "rarity": "rare", "cost": 4,
+      "hp": 150, "damage": 18, "attack_cooldown": 0.8, "range": 8, "speed": 78, "aggro": 300,
+      "targeting": "weakest", "temperament": "aggressive",
+      "snatch": {"health": 0.75},
+      "shape": "diamond", "glyph": "B", "accent": "#e2b6ff", "scale": 1.0
+    },
     "bolt_thrower": {
       "name": "Bolt Thrower", "icon": "crossbow", "factions": ["workshop"], "token": true, "cost": 0,
       "hp": 80, "damage": 6, "attack_cooldown": 1.3, "range": 230, "speed": 0, "aggro": 300,
@@ -621,8 +643,8 @@
     "orc_scouts": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
     "goblin_raid": ["goblin_pack", "goblin_pack", "orc_grunt", "orc_thrower"],
     "orc_warband": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider", "reaper"],
-    "troll_hunters": ["troll", "orc_shaman", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider"],
-    "war_camp": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "goblin_pack", "chain_wrecker", "reaper"],
+    "troll_hunters": ["troll", "orc_shaman", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "hookman"],
+    "war_camp": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "ogre_hurler", "chain_wrecker", "reaper"],
     "warlord": ["orc_warlord", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman", "goblin_pack"],
 
     "wolf_hunt": ["dire_wolf", "dire_wolf", "dire_wolf", "dire_wolf", "alpha_wolf"],
@@ -631,7 +653,7 @@
     "cutpurse_gang": ["cutpurse", "cutpurse", "cutpurse", "cutpurse", "orc_thrower", "orc_raider", "orc_brute"],
     "siege_line": ["palisade", "palisade", "mortar", "mortar", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
     "hex_coven": ["hex_witch", "hex_witch", "orc_brute", "orc_grunt", "orc_grunt", "orc_raider", "orc_shaman"],
-    "restless_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
+    "restless_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "body_snatcher", "orc_shaman"],
     "war_drums": ["war_drummer", "orc_brute", "reaper", "fire_breather", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman"],
     "barrow_king": ["barrow_king", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
     "ashwing": ["ashwing", "dragon_egg", "dragon_egg", "dragon_egg", "dragon_egg"],
@@ -639,7 +661,7 @@
     "toll_takers": ["cutpurse", "cutpurse", "orc_grunt", "orc_grunt", "orc_thrower"],
     "toll_takers_late": ["troll", "cutpurse", "cutpurse", "cutpurse", "orc_grunt", "orc_thrower", "orc_shaman"],
     "wagon_ambush": ["powder_rat", "powder_rat", "powder_rat", "orc_grunt", "orc_grunt", "orc_thrower"],
-    "wagon_ambush_late": ["powder_rat", "powder_rat", "powder_rat", "powder_rat", "orc_brute", "orc_grunt", "orc_grunt", "mortar", "orc_thrower"],
+    "wagon_ambush_late": ["powder_rat", "powder_rat", "powder_rat", "powder_rat", "ogre_hurler", "orc_grunt", "orc_grunt", "mortar", "orc_thrower"],
     "opened_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight"],
     "opened_barrow_late": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "hex_witch", "orc_shaman"]
   }

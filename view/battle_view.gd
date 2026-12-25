@@ -66,6 +66,8 @@ var _fx: BattleFx
 var _hud: BattleHud
 var _screenshot_path := ""
 var _screenshot_at := -1.0
+## Waits for a unit in this kind of flight (see SimUnit.air_kind), or for this kind of effect, before the screenshot.
+var _screenshot_on := ""
 
 
 func setup(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int, enemy_regen: float, enemy_name: String, relics: Array = [], enemy_effects := {}, tower_config := {}) -> BattleView:
@@ -86,6 +88,7 @@ func _ready() -> void:
 	if args.get("screen", "") == "battle" and args.has("screenshot"):
 		_screenshot_path = args["screenshot"]
 		_screenshot_at = float(args.get("screenshot-at", "20"))
+		_screenshot_on = args.get("screenshot-on", "")
 		_speed = 4.0
 	var field := Battlefield.new()
 	field.setup(_seed)
@@ -163,7 +166,7 @@ func _process(delta: float) -> void:
 			_ripples.erase(ripple)
 			ripple.queue_free()
 	_hud.refresh(_sim)
-	if _screenshot_at >= 0.0 and (_sim.elapsed() >= _screenshot_at or _sim.is_finished()):
+	if _screenshot_at >= 0.0 and ((_sim.elapsed() >= _screenshot_at and _is_moment()) or _sim.is_finished()):
 		_screenshot_at = -1.0
 		_save_screenshot.call_deferred()
 
@@ -211,6 +214,14 @@ func _take_hit_stop(delta: float) -> float:
 	var held := minf(_stop_left, delta - before)
 	_stop_left -= held
 	return delta - held
+
+
+## Whether what the screenshot waits for is on screen right now, about halfway through.
+func _is_moment() -> bool:
+	if _screenshot_on.is_empty():
+		return true
+	return _sim.units.any(func(u: SimUnit) -> bool: return u.air_kind == _screenshot_on and u.air_left < u.air_time * 0.55) \
+		or _sim.effects.any(func(e: Dictionary) -> bool: return e["kind"] == _screenshot_on and _sim.tick - int(e["tick"]) >= 3)
 
 
 func _save_screenshot() -> void:

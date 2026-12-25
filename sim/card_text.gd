@@ -141,6 +141,12 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_trigger(out, "deploy", "your next card deploys twice")
 	if on_deploy.has("avenge"):
 		_trigger(out, "deploy", "gains %s per unit you lost since your last shuffle" % _growth_text(on_deploy["avenge"]))
+	if def.has("snatch"):
+		_trigger(out, "kill", "turns into its victim at %d%% health, again and again" % _percent(def["snatch"]["health"]))
+	if def.has("hurl"):
+		_plain(out, "Throws nearby allies that cost 2 or less at the enemy back line, for %d damage where they land" % int(def["hurl"]["damage"]))
+	if def.has("hook"):
+		_plain(out, "Hooks a ranged enemy every %ss and drags it into your army, dazed" % _number(def["hook"]["interval"]))
 	var on_death: Dictionary = def.get("on_death", {})
 	if on_death.has("explode"):
 		_trigger(out, "death", "explodes for %d" % int(on_death["explode"]["damage"]))
