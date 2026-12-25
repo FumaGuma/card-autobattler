@@ -69,3 +69,11 @@ func is_exposed() -> bool:
 
 func is_alive() -> bool:
 	return state != State.DEAD
+
+
+## Which way the unit is drawn. Scared units step back and forth all the time, so they always look at the
+## enemy's side instead of flipping. Only for looks: the battle itself uses `facing`.
+func look_dir() -> int:
+	if def.get("temperament", "") == "scared":
+		return 1 if side == 0 else -1
+	return facing

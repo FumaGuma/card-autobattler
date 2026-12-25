@@ -83,7 +83,7 @@ func _add_cross(u: SimUnit) -> void:
 		var spot := Vector2.from_angle(randf() * TAU) * reach * randf_range(0.9, 1.5)
 		drops.append(Vector3(spot.x, spot.y, randf_range(0.7, 1.7)))
 	var ink: Color = Palette.INK.lerp(Palette.SIDE[u.side].darkened(0.4), 0.6)
-	_add({"kind": "cross", "pos": u.pos + Vector2(-u.facing * UnitView.TOPPLE_DIST, u.radius), "strokes": strokes, "drops": drops, "color": ink})
+	_add({"kind": "cross", "pos": u.pos + Vector2(-u.look_dir() * UnitView.TOPPLE_DIST, u.radius), "strokes": strokes, "drops": drops, "color": ink})
 
 
 func _add_burn(at: Vector2, reach: float) -> void:
