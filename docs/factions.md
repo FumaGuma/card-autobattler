@@ -17,7 +17,7 @@ Rules for new cards:
 - No faction gets both the best version of a strategy and the best answer to that strategy's weakness. This is why the premium archers live in Warband and the shield walls in Kingdom.
 - **Neutral** cards are simple and fit any deck.
 - **Bridge** cards belong to two factions and count for both. They are the doors for changing course, so keep them few and good in either deck.
-- Strong payoffs should ask for about 4 cards of a faction. A focused deck has 5 or 6 by the boss.
+- Strong payoffs should ask for about 4 cards of a faction. A focused deck has about 6 by the boss.
 
 ## Where the current cards belong
 
@@ -56,7 +56,7 @@ The Archer is neutral because the starter deck has two of them. It still serves 
 - **After an elite:** dismiss one card from the deck, or keep them all.
 - Rarity is rolled first, as before. If a faction has no card left of that rarity, another rarity that fits takes its place. Recruiter's Ledger still guarantees a rare and adds a second wild card.
 
-The rules are in `sim/run_state.gd`. In a check of 3000 runs, a player who sticks with the faction of their first card saw it in 97% of later picks, against 57% with fully random offers.
+The rules are in `sim/run_state.gd`. In a check of 3000 runs, a player who sticks with the faction of their first card was offered it in 97% of later picks, against 57% when all three offers are random.
 
 ## Ideas for new cards (not built)
 
