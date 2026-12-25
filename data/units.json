@@ -241,7 +241,7 @@
       "name": "Rearguard Captain", "icon": "centurion-helmet", "factions": ["kingdom"], "rarity": "uncommon", "cost": 5, "keywords": ["reserve"],
       "hp": 110, "damage": 12, "attack_cooldown": 0.9, "range": 10, "speed": 62, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
-      "on_deploy": {"avenge": {"hp": 12, "damage": 2}},
+      "on_deploy": {"avenge": {"hp": 8, "damage": 1}},
       "shape": "square", "glyph": "R", "accent": "#ffe27a", "scale": 1.15
     },
     "herald": {
@@ -313,7 +313,8 @@
       "name": "Overseer", "icon": "stopwatch", "factions": ["workshop"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
       "hp": 80, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "escort",
-      "aura": {"radius": 260, "haste": 1.0, "crew": 2, "faction": "workshop"},
+      "on_deploy": {"summon": {"unit": "bolt_thrower", "count": 2}},
+      "aura": {"radius": 260, "haste": 0.5, "crew": 1, "faction": "workshop"},
       "shape": "pentagon", "glyph": "O", "accent": "#ffe27a", "scale": 1.0
     },
     "warchief": {

@@ -32,7 +32,7 @@
     },
     "war_factory": {
       "name": "War Factory", "key": "overseer",
-      "about": "The Overseer makes engineers build faster and their turrets shoot faster.",
+      "about": "The Overseer sets up two turrets at once, then engineers build more and all of them shoot faster.",
       "cards": ["engineer", "engineer", "engineer", "bombardier", "scarecrow", "scarecrow"], "relics": ["muster_drum"]
     },
     "rampage": {
