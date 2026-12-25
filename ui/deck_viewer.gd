@@ -40,7 +40,8 @@ func _ready() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var inset := UiKit.margins(18, 0, 10, 0)
+	UiKit.style_scroll(scroll)
+	var inset := UiKit.margins(14, 0, 10, 0)
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(inset)
 	inset.add_child(scroll)

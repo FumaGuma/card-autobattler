@@ -100,6 +100,29 @@ static func style_button(b: Button, color := Palette.LEATHER, side_margin := 10.
 		b.add_theme_color_override(state, Palette.CREAM)
 
 
+## A leather handle with a brass edge on a thin ink line, in place of Godot's gray scrollbar.
+static func style_scroll(scroll: ScrollContainer) -> void:
+	var bar := scroll.get_v_scroll_bar()
+	bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var track := StyleBoxLine.new()
+	track.vertical = true
+	track.color = Color(Palette.INK, 0.45)
+	track.thickness = 2
+	track.content_margin_left = 5
+	track.content_margin_right = 5
+	bar.add_theme_stylebox_override("scroll", track)
+	bar.add_theme_stylebox_override("scroll_focus", track)
+	var looks := {
+		"grabber": [Palette.LEATHER, Palette.BRASS.darkened(0.2)],
+		"grabber_highlight": [Palette.LEATHER.lightened(0.12), Palette.BRASS.lightened(0.25)],
+		"grabber_pressed": [Palette.LEATHER.darkened(0.3), Palette.BRASS],
+	}
+	for state: String in looks:
+		var style := panel_style(looks[state][0], looks[state][1], 2, 5)
+		style.set_content_margin_all(5)
+		bar.add_theme_stylebox_override(state, style)
+
+
 static func panel_style(bg: Color, border := Color.TRANSPARENT, border_width := 0, radius := 8) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
