@@ -10,6 +10,7 @@ const VictoryPopup := preload("res://ui/victory_popup.gd")
 const ArmyPlate := preload("res://ui/army_plate.gd")
 const BattleClock := preload("res://ui/battle_clock.gd")
 const EnergyBar := preload("res://ui/energy_bar.gd")
+const EnergyCount := preload("res://ui/energy_count.gd")
 const QueueCard := preload("res://ui/queue_card.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
@@ -26,7 +27,7 @@ var titles: Array = ["Your army", "Enemy"]
 
 var _plates: Array[ArmyPlate] = []
 var _energy_bars: Array[EnergyBar] = []
-var _energy_labels: Array[Label] = []
+var _energy_counts: Array[EnergyCount] = []
 var _cards: Array = []
 ## Cards each side has played so far, to notice new ones.
 var _played := [0, 0]
@@ -79,13 +80,17 @@ func refresh(sim: BattleSim) -> void:
 		var state := sim.sides[side]
 		_plates[side].show_counts(titles[side], state.draw_pile.size(), sim.alive_count(side))
 		_energy_bars[side].set_energy(state.energy, state.max_energy)
-		_energy_labels[side].text = "%4.1f / %d" % [state.energy, int(state.max_energy)]
 		if _waiting[side] == 0 and _departed[side] < _played[side]:
 			_advance_row(side)
+		var paid := 0.0
 		while _played[side] < state.discard.size():
 			var id := state.discard[_played[side]]
-			_show_played(side, sim.defs[id], sim.card_cost(side, id))
+			var cost := sim.card_cost(side, id)
+			_show_played(side, sim.defs[id], cost)
+			paid += cost
 			_played[side] += 1
+		_energy_counts[side].speed = _anim_speed
+		_energy_counts[side].set_energy(state.energy, paid, state.max_energy)
 		var gone: int = _played[side] - _departed[side]
 		var upcoming: Array[String] = state.discard.slice(_departed[side])
 		upcoming.append_array(state.peek(PREVIEW_SIZE))
@@ -178,11 +183,11 @@ func _build_side_panel(side: int) -> Control:
 	bar.custom_minimum_size = Vector2(PANEL_WIDTH - 90, 18)
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	energy_row.add_child(bar)
-	var energy_label := UiKit.heading("", 17)
-	energy_row.add_child(energy_label)
+	var energy_count := EnergyCount.new()
+	energy_row.add_child(energy_count)
 	box.add_child(energy_row)
 	_energy_bars.append(bar)
-	_energy_labels.append(energy_label)
+	_energy_counts.append(energy_count)
 
 	var cards_row := Control.new()
 	cards_row.custom_minimum_size = Vector2(PANEL_WIDTH, CARD_SIZE.y)

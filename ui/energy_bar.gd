@@ -1,10 +1,11 @@
 extends Control
 ## Energy meter drawn as one rounded pip per point; the pip being charged fills left to right.
-## Spending flashes the used pips and sends their energy flying to the card it paid for.
+## A pip lights up as it fills. Spending flashes the used pips and sends their energy flying to the card it paid for.
 
 const GAP := 3.0
 const RADIUS := 4
 const SPEND_TIME := 0.5
+const FILL_TIME := 0.35
 const MOTE_TIME := 0.35
 const MOTES_PER_PIP := 4
 
@@ -14,6 +15,9 @@ var _max_value := 10.0
 var _spent_from := 0.0
 var _spent_to := 0.0
 var _spend_age := SPEND_TIME
+## The pip that filled last, and how long ago.
+var _filled := 0
+var _fill_age := FILL_TIME
 ## {"from": Vector2, "to": Vector2, "bend": Vector2, "age": float}. Age starts below zero as a delay.
 var _motes: Array[Dictionary] = []
 var _frame := UiKit.panel_style(Palette.LEATHER.darkened(0.35), Palette.BRASS.darkened(0.2), 1, 6)
@@ -32,6 +36,9 @@ func _init() -> void:
 func set_energy(value: float, max_value: float) -> void:
 	if value == _value and max_value == _max_value:
 		return
+	if floori(value) > floori(_value):
+		_filled = floori(value) - 1
+		_fill_age = 0.0
 	_value = value
 	_max_value = max_value
 	queue_redraw()
@@ -63,10 +70,11 @@ func _spent_pips() -> Array:
 
 
 func _process(delta: float) -> void:
-	if _spend_age >= SPEND_TIME and _motes.is_empty():
+	if _spend_age >= SPEND_TIME and _fill_age >= FILL_TIME and _motes.is_empty():
 		return
 	delta *= speed
 	_spend_age += delta
+	_fill_age += delta
 	for mote in _motes:
 		mote["age"] += delta
 	_motes = _motes.filter(func(m: Dictionary) -> bool: return m["age"] < MOTE_TIME)
@@ -93,6 +101,9 @@ func _draw() -> void:
 		inner.size.x *= fill
 		if inner.size.x >= 1.0:
 			draw_style_box(_charging, inner)
+	if _fill_age < FILL_TIME and _filled < floori(_value):
+		var left := 1.0 - _fill_age / FILL_TIME
+		draw_style_box(_pip_style(Color(1, 1, 1, 0.85 * left)), _pip_rect(_filled).grow(2.5 * left))
 	_draw_spend()
 
 

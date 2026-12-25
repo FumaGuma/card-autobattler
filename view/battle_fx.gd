@@ -40,7 +40,7 @@ const SHOUT_TIME := 2.0
 ## Projectiles that fly as a glowing orb, and its color.
 const ORBS := {"bolt": BOLT, "frost": FROST, "poison": POISON, "fire": FIRE}
 ## Where each side's energy bar is, for the energy a tower sends there.
-const ENERGY_BARS := [Vector2(166, 48), Vector2(1024, 48)]
+const ENERGY_BARS := [Vector2(166, 52), Vector2(1024, 52)]
 const TowerView := preload("res://view/tower_view.gd")
 const NUMBER_TIME := 0.75
 const NUMBER_POP_TIME := 0.12
