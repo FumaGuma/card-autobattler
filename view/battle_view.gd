@@ -220,7 +220,7 @@ func _sync_views(delta: float) -> void:
 			view.setup(u)
 			_views[u.uid] = view
 		view.hovered = u.uid == _hovered
-		view.sync(alpha, delta)
+		view.sync(alpha, delta, delta * sqrt(_speed))
 	for uid: int in _views.keys():
 		if not present.has(uid):
 			_views[uid].queue_free()
