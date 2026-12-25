@@ -1,5 +1,5 @@
 extends Node
-## Run flow: starting card pick -> relic pick -> map -> a stop on it -> map ... -> end screen. A stop is a battle
+## Run flow: starting card pick -> map -> a stop on it -> map ... -> end screen. A stop is a battle
 ## (-> card draft) (-> relic pick) (-> card dismissal), a shop, or an event with whatever picks it brings.
 ## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --shop=kind --event=id --steps=N --screen=start|relic|run|battle|draft|dismiss|shop|event|deck|end --screenshot=path.png --hover=x,y --touch=1
 
@@ -73,7 +73,6 @@ func _start_run() -> void:
 		_run.take_card(id)
 	for id in String(_args.get("debug-relics", "")).split(",", false):
 		_run.take_relic(id)
-	_run.relic_due = true
 	if _args.has("gold"):
 		_run.gold = int(_args["gold"])
 	for i in int(_args.get("steps", "0")):

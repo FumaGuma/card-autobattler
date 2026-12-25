@@ -33,6 +33,8 @@ func _run() -> void:
 	await _drag(_center(card), _center(card) + Vector2(0, 60))
 	await _lift(_center(card) + Vector2(0, 60))
 	_check("swiping over a card picks nothing", _game._screen is DraftScreen)
+	# As if an event had brought a relic, to get to that screen next.
+	_game._run.relic_due = true
 	await _tap(_center(card))
 	await _wait(DEAL_TIME)
 	_check("tapping a card picks it", not _game._screen is DraftScreen)

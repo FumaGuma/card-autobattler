@@ -46,7 +46,7 @@ func _init() -> void:
 
 	run = RunState.new()
 	run.start(data, 2)
-	_check("the first relic is a choice of three", run.make_relic_offers().size() == 3)
+	_check("a run starts without a relic", not run.relic_due and run.relics.is_empty())
 	run.enter(0)
 	run.current_encounter()["card"] = true
 	_check("a win pays and earns a card", run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.gold == 60)

@@ -486,7 +486,7 @@
     }
   },
   "decks": {
-    "player_starter": ["swordsman", "swordsman", "swordsman", "archer", "archer", "militia"],
+    "player_starter": ["swordsman", "swordsman", "swordsman", "archer", "archer", "pikeman"],
     "orc_scouts": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
     "goblin_raid": ["goblin_pack", "goblin_pack", "orc_grunt", "orc_thrower"],
     "orc_warband": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider", "orc_brute"],
