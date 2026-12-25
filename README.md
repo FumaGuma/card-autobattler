@@ -66,7 +66,20 @@ Current targets:
 - When building UI in code, use `set_anchors_and_offsets_preset`. Plain `set_anchors_preset` on a node already in the tree keeps its size at zero.
 - GDScript: `var x := dict["k"]` fails to infer a type, so write `var x: T = ...`. Assigning an untyped `Array` to an `Array[T]` variable errors at runtime.
 - The deck viewer pauses the tree; its CanvasLayer uses `PROCESS_MODE_ALWAYS`.
-- The project is not a git repo yet.
+
+## Git workflow
+
+`main` is the version that works. Every change gets its own branch and lands through a pull request.
+
+```powershell
+git switch main; git pull               # start from the latest version
+git switch -c feature/damage-numbers    # one branch per change
+git add -A; git commit -m "Add floating damage numbers"
+git push -u origin HEAD                 # then open the pull request on GitHub
+```
+
+- Branch names: `feature/` for new things, `fix/` for bugs, `balance/` for changes to card numbers, `docs/` for text.
+- Commit the `.uid` and `.import` files that Godot makes. `.godot/` is a local cache and is ignored.
 
 ## Status and next ideas
 
