@@ -110,8 +110,8 @@
     },
     "ballista": {
       "name": "Ballista", "icon": "ballista", "rarity": "rare", "cost": 5,
-      "hp": 90, "damage": 30, "attack_cooldown": 2.4, "range": 520, "speed": 0, "aggro": 700,
-      "targeting": "strongest", "temperament": "turret", "projectile": "bolt",
+      "hp": 90, "damage": 30, "attack_cooldown": 2.4, "range": 520, "speed": 20, "aggro": 700,
+      "targeting": "strongest", "temperament": "aggressive", "projectile": "bolt",
       "shape": "hexagon", "glyph": "Y", "accent": "#ffe27a", "scale": 1.2
     },
 

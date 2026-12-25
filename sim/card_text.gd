@@ -2,6 +2,8 @@ class_name CardText
 extends RefCounted
 ## Card rules text generated from unit data, so the roster always matches what the sim does.
 
+## Units at or below this speed are called out as slow on their card.
+const SLOW_SPEED := 30.0
 const TARGETING := {
 	"nearest": "Attacks the nearest enemy",
 	"weakest": "Hunts the lowest-HP enemy",
@@ -53,6 +55,8 @@ static func ability_lines(def: Dictionary, defs: Dictionary) -> PackedStringArra
 			lines.append("Berserker: attacks faster as HP drops")
 		"turret":
 			lines.append("Turret: never moves")
+	if float(def["speed"]) > 0.0 and float(def["speed"]) <= SLOW_SPEED:
+		lines.append("Slow: moves at a crawl")
 	if def.has("splash"):
 		lines.append("Splash: also hits enemies near the target")
 	if def.has("lifesteal"):
