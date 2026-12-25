@@ -126,15 +126,13 @@ Current targets, from before relics were added (check them with `--relics=none`)
 
 ## Git workflow
 
-`main` is the version that works. Simple changes go straight into `main` and get pushed. Bigger ones get their own branch and a pull request, so they can be tried before they land.
-
-For a bigger change:
+`main` is the version that works. Simple changes go straight into it. Bigger ones get their own branch, so they can be tried first, and are then merged into `main` locally. There are no pull requests for now.
 
 ```powershell
-git switch main; git pull               # start from the latest version
-git switch -c feature/damage-numbers    # one branch per bigger change
+git switch -c feature/damage-numbers main   # a branch for a bigger change
 git add -A; git commit -m "Add floating damage numbers"
-git push -u origin HEAD                 # then open the pull request on GitHub
+git switch main; git merge feature/damage-numbers
+git push                                    # back up main to GitHub
 ```
 
 - Branch names: `feature/` for new things, `fix/` for bugs, `balance/` for changes to card numbers, `docs/` for text.
