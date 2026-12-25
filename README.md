@@ -65,6 +65,12 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 | `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
 | `assets/fonts/` | Alegreya SC (headings) and Alegreya Sans (text), both under the SIL Open Font License |
 
+## Art rules
+
+- **No AI-generated art.** Nothing in the game may come from an image generator: no generated pictures, icons, textures or backgrounds.
+- **Allowed:** art drawn by code, such as shaders, `_draw()` shapes and particles, also when an AI assistant writes that code. This is how the cards, banners, map and battle effects are made.
+- **Allowed:** art made by people, with a license that lets us use it. List it with its author, as in `assets/icons/CREDITS.md`.
+
 ## Core rules
 
 - **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
