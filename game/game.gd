@@ -10,6 +10,7 @@ var _args: Dictionary
 
 
 func _ready() -> void:
+	UiKit.use_default_font()
 	_args = Args.parse()
 	_data = GameData.load_data()
 	_deck_viewer = DeckViewer.new().setup(_data["units"])

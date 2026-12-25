@@ -13,7 +13,7 @@ func setup(text: String, font_size := 40, color := Palette.WAX) -> Control:
 	_text = text
 	_font_size = font_size
 	_color = color
-	var width := UiKit.HEADING_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var width := UiKit.heading_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	custom_minimum_size = Vector2(width + font_size * 2.0 + TAIL * 2.0, font_size * 1.5 + 10.0)
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -35,7 +35,7 @@ func _draw() -> void:
 	draw_rect(band, _color)
 	for y: float in [5.0, h - 6.5]:
 		draw_rect(Rect2(band.position.x, y, band.size.x, 1.5), Color(Palette.BRASS, 0.8))
-	var font := UiKit.HEADING_FONT
+	var font := UiKit.heading_font
 	var baseline := (h + font.get_ascent(_font_size) - font.get_descent(_font_size)) * 0.5
 	draw_string(font, Vector2(band.position.x + 1, baseline + 2), _text, HORIZONTAL_ALIGNMENT_CENTER, band.size.x, _font_size, Color(0, 0, 0, 0.45))
 	draw_string(font, Vector2(band.position.x, baseline), _text, HORIZONTAL_ALIGNMENT_CENTER, band.size.x, _font_size, Palette.CREAM)

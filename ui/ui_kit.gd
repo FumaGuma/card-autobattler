@@ -4,8 +4,25 @@ extends RefCounted
 ## light text on wood, leather buttons with brass edges.
 
 const Battlefield := preload("res://view/battlefield.gd")
-const HEADING_FONT := preload("res://assets/fonts/AlegreyaSC-Bold.ttf")
-const TEXT_FONT := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
+
+static var heading_font := _load_font("AlegreyaSC-Bold")
+static var text_font := _load_font("AlegreyaSans-Medium")
+
+
+## Text without a font of its own, on screens and on the battlefield, gets this one. Call once at startup.
+static func use_default_font() -> void:
+	var font := _load_font("AlegreyaSans-Bold")
+	ThemeDB.get_default_theme().default_font = font
+	ThemeDB.fallback_font = font
+
+
+## Reads the .ttf itself, so the game starts even when Godot has not imported the fonts yet.
+## Their .import files say "keep", which also puts the .ttf files into exported builds.
+static func _load_font(font_name: String) -> Font:
+	var font := FontFile.new()
+	if font.load_dynamic_font("res://assets/fonts/%s.ttf" % font_name) != OK:
+		push_error("Missing font: %s" % font_name)
+	return font
 
 
 static func label(text: String, font_size := 16, color := Palette.CREAM) -> Label:
@@ -18,13 +35,13 @@ static func label(text: String, font_size := 16, color := Palette.CREAM) -> Labe
 
 static func heading(text: String, font_size := 28, color := Palette.CREAM) -> Label:
 	var l := label(text, font_size, color)
-	l.add_theme_font_override("font", HEADING_FONT)
+	l.add_theme_font_override("font", heading_font)
 	return l
 
 
 ## Largest heading size up to `font_size` at which `text` fits in `width`.
 static func fit_font_size(text: String, font_size: int, width: float) -> int:
-	while font_size > 8 and HEADING_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+	while font_size > 8 and heading_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
 		font_size -= 1
 	return font_size
 
@@ -42,7 +59,7 @@ static func button(text: String, on_press: Callable, font_size := 18, primary :=
 
 
 static func style_button(b: Button, color := Palette.LEATHER, side_margin := 10.0) -> void:
-	b.add_theme_font_override("font", HEADING_FONT)
+	b.add_theme_font_override("font", heading_font)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var looks := {
 		"normal": [color, Palette.BRASS.darkened(0.2)],

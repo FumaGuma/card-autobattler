@@ -129,7 +129,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _wrapped(text: String, font_size: int) -> Label:
 	var l := UiKit.label(text, font_size, Palette.INK_SOFT)
-	l.add_theme_font_override("font", UiKit.TEXT_FONT)
+	l.add_theme_font_override("font", UiKit.text_font)
 	l.add_theme_constant_override("line_spacing", -2)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

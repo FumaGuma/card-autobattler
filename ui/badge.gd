@@ -39,7 +39,7 @@ func _draw() -> void:
 			draw_circle(c + Vector2(-0.48, -0.38) * r, r * 0.15, Color(1, 1, 1, 0.5), true, -1.0, true)
 	if _text.is_empty():
 		return
-	var font := UiKit.HEADING_FONT
+	var font := UiKit.heading_font
 	var font_size := int(r * (1.35 if _text.length() < 2 else 1.1))
 	var baseline := c.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
 	draw_string(font, Vector2(0, baseline), _text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, Palette.CREAM)

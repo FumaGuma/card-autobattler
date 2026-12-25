@@ -69,7 +69,7 @@ func _draw() -> void:
 	if _def.is_empty():
 		draw_style_box(_hollow, rect)
 		if not _note.is_empty():
-			draw_string(UiKit.HEADING_FONT, Vector2(0, size.y * 0.5 + 5.0), _note, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Palette.MUTED)
+			draw_string(UiKit.heading_font, Vector2(0, size.y * 0.5 + 5.0), _note, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Palette.MUTED)
 		return
 	draw_style_box(_paper, rect)
 	var r := size.y * 0.32
@@ -82,7 +82,7 @@ func _draw() -> void:
 	var width := size.x - left - 5.0
 	# Two-word names take two lines.
 	var lines := String(_def["name"]).split(" ", true, 1)
-	var font := UiKit.HEADING_FONT
+	var font := UiKit.heading_font
 	var font_size := 16
 	for line in lines:
 		font_size = mini(font_size, UiKit.fit_font_size(line, 16, width))

@@ -77,7 +77,7 @@ func _draw_floor(i: int, encounter: Dictionary) -> void:
 		var d := r * 0.75
 		draw_line(at + Vector2(-d, -d), at + Vector2(d, d * 0.9), RED_INK, 4.0, true)
 		draw_line(at + Vector2(d * 0.9, -d), at + Vector2(-d, d), RED_INK, 4.0, true)
-	var font := UiKit.HEADING_FONT
+	var font := UiKit.heading_font
 	var width := size.x / _run.floor_count()
 	var name_color := Palette.INK if next else Palette.INK_SOFT
 	var y := 46.0 + BOSS_RADIUS + 31.0
