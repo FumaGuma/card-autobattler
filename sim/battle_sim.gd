@@ -1584,7 +1584,8 @@ func _apply_on_hit(source: SimUnit, target: SimUnit) -> void:
 		target.slow_left = float(cfg["slow"]["duration"])
 	if cfg.has("poison"):
 		_poison(source, target, cfg["poison"])
-	if cfg.has("steal"):
+	if cfg.has("steal") and not source.has_stolen:
+		source.has_stolen = true
 		var victim := sides[target.side]
 		var thief := sides[source.side]
 		var loot := minf(victim.energy, float(cfg["steal"]))

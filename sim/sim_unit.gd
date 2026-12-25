@@ -41,6 +41,8 @@ var quarry: SimUnit
 var stepped := false
 ## The edge a raider or flanker rides along: -1 for the upper one, 1 for the lower one, 0 before it has chosen.
 var wing := 0
+## A thief only steals with its first hit, or a few of them would take all the energy a side makes.
+var has_stolen := false
 var state: State = State.IDLE
 var target: SimUnit
 var facing := 1

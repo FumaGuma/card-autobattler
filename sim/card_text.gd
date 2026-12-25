@@ -124,7 +124,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		var total := int(float(poison["dps"]) * float(poison["duration"]))
 		_keyword(out, "Poison", "hits deal %d more over %ds, and stack" % [total, int(poison["duration"])], str(total))
 	if on_hit.has("steal"):
-		_keyword(out, "Thief", "hits steal %d energy" % int(on_hit["steal"]))
+		_keyword(out, "Thief", "its first hit steals %d energy" % int(on_hit["steal"]))
 	var on_kill: Dictionary = def.get("on_kill", {})
 	if on_kill.has("grow"):
 		_trigger(out, "kill", "gains %s for the battle" % _growth_text(on_kill["grow"]))
