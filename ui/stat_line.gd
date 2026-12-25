@@ -3,9 +3,9 @@ extends HBoxContainer
 
 ## Symbol and its color on parchment.
 const LOOKS := {
-	"hp": ["hearts", Color(0.66, 0.13, 0.11)],
+	"hp": ["hearts", Palette.INK],
 	"damage": ["broadsword", Palette.INK],
-	"heal": ["heart-plus", Color(0.16, 0.42, 0.16)],
+	"heal": ["heart-plus", Palette.INK],
 	"range": ["high-shot", Palette.INK_SOFT],
 	"pace": ["stopwatch", Palette.INK_SOFT],
 	"speed": ["run", Palette.INK_SOFT],
