@@ -151,6 +151,8 @@ func _draw() -> void:
 		var done := 1.0 - unit.hatch_left / float(unit.def["hatch"]["time"])
 		draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(0, 0, 0, 0.35), 3.0, true)
 		draw_arc(center, r * 1.35, -PI / 2.0, -PI / 2.0 + TAU * done, 32, _accent, 3.0, true)
+	if unit.def.get("pulse", {}).has("fear") and unit.hex_left <= 0.0:
+		_draw_charge(center, r * 1.2)
 	if hovered:
 		draw_arc(center, r * 1.3, 0.0, TAU, 32, Palette.CREAM, 2.0, true)
 	if unit.shield > 0.0:
@@ -171,6 +173,17 @@ func _draw() -> void:
 		draw_string(font, Vector2(-10, top - 4.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.FLEE_MARK)
 	if _heal_flash > 0.0:
 		draw_string(font, Vector2(-10, top - 4.0 - (HEAL_FLASH_TIME - _heal_flash) * 30.0), "+", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.HEAL)
+
+
+## Fills up until the unit's pulse is ready, then glows softly until someone comes close enough to set it off.
+func _draw_charge(center: Vector2, radius: float) -> void:
+	var done := 1.0 - clampf(unit.pulse_timer / float(unit.def["pulse"]["interval"]), 0.0, 1.0)
+	draw_arc(center, radius, 0.0, TAU, 40, Color(0, 0, 0, 0.35), 3.0, true)
+	if done >= 1.0:
+		draw_arc(center, radius, 0.0, TAU, 40, Color(_accent, 0.2 + 0.12 * sin(_time * 4.0)), 7.0, true)
+		draw_arc(center, radius, 0.0, TAU, 40, _accent, 3.0, true)
+	elif done > 0.0:
+		draw_arc(center, radius, -PI / 2.0, -PI / 2.0 + TAU * done, 40, _accent, 3.0, true)
 
 
 ## Summoned units grow out of the ground with a slight overshoot; played ones drop in from above.
