@@ -33,7 +33,7 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 
 ## Core rules
 
-- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive. Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
+- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
 - **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
@@ -43,7 +43,12 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 
 - **Stats:** `cost`, `hp`, `damage` or `heal`, `attack_cooldown`, `range` (gap between edges; under 40 counts as melee), `speed`, `aggro`.
 - **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `guardian` (with `guard_radius`), `berserker`, `turret`.
-- **Abilities:** `projectile`, `splash`, `lifesteal`, `on_deploy.summon`, `on_death.explode` / `on_death.summon`, `spawner`, `aura` (`damage_bonus`, `fearless`), `keywords` (`opener` / `reserve`).
+- **Abilities:**
+  - Attacks: `projectile` (`arrow`, `spear`, `bomb`, `bolt`, `frost`, `poison`), `splash`, `lifesteal`, `charge` (bonus damage after a run-up), `on_hit.slow` / `on_hit.poison`, `on_kill.grow` / `on_kill.raise`.
+  - Defense: `shield_wall` (less damage per nearby ally), `taunt` (radius in which enemies must attack it).
+  - Deploy and death: `deploy_at: front`, `on_deploy.summon` / `.double_next` (next card deploys twice) / `.avenge` (grows per unit lost), `on_death.explode` / `.summon` / `.bless`, `raise_fallen` (summons when one of your cards dies; summoned units don't count).
+  - Over time: `spawner`, `energy` (extra energy while alive), `pulse` with `fear` or `shield`.
+  - Support: `aura` (`damage_bonus`, `fearless`, and `tag` to cover only units with that tag), `keywords` (`opener` / `reserve`), `tags` (only `undead` so far).
 - **Meta:** `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
 - **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
 
@@ -73,16 +78,13 @@ Current targets:
 
 ## Status and next ideas
 
-Working: the battle sim, 16 draftable cards, 4 tokens, 8 enemy units, the run loop, drafting, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
+Working: the battle sim, 33 draftable cards, 5 tokens, 8 enemy units, the run loop, drafting, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 
 - Battle effects: deploy slide-in.
 - New card themes:
-  - Deploy order and energy: Quartermaster, Herald, Scout, Trumpeter, Rearguard Captain.
-  - Undead: Bone Rattler, Grave Digger, Martyr, Lich.
-  - Fear: Dread Knight, Drummer, Skirmisher, Scarecrow.
-  - Positioning: Engineer, Cavalry, Phalanx.
-  - Snowballing: Squire, Vampire Lord, Mercenary.
-  - Status effects: Frost Mage, Poisoner, Shield Priest.
-- Run features: unit tags and draft bias, a pre-battle peek at the first cards, a branching map, relics, upgrades and card removal, and an in-game credits screen.
+  - Deploy order and energy: Quartermaster, Scout, Trumpeter.
+  - Fear: Drummer, Skirmisher.
+  - Snowballing: Mercenary.
+- Run features: draft bias by unit tag, a pre-battle peek at the first cards, a branching map, relics, upgrades and card removal, and an in-game credits screen.

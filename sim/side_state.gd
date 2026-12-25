@@ -7,6 +7,10 @@ var discard: Array[String] = []
 var energy := 0.0
 var max_energy := 10.0
 var regen := 1.0
+## How many upcoming cards deploy twice.
+var double_next := 0
+## Units this side has lost in the battle, summons included.
+var fallen := 0
 
 
 func setup(p_side: int, deck: Array, rng: RandomNumberGenerator, start_energy: float, p_regen: float) -> void:

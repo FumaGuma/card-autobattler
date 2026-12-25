@@ -16,6 +16,22 @@ var max_hp := 1.0
 var radius := 12.0
 var cooldown := 0.0
 var spawn_timer := 0.0
+var pulse_timer := 0.0
+var energy_timer := 0.0
+## Damage gained during the battle: flat from growing, and a share from blessings.
+var bonus_damage := 0.0
+var bless := 0.0
+## Absorbs damage before HP does.
+var shield := 0.0
+## Seconds left of being chilled or panicked.
+var slow_left := 0.0
+var fear_left := 0.0
+var slow_factor := 1.0
+## Active doses: {"dps": float, "left": float, "source": String}. Doses stack.
+var poisons: Array[Dictionary] = []
+var poison_timer := 0.0
+## Distance walked since the last attack, for charges.
+var run_up := 0.0
 var state: State = State.IDLE
 var target: SimUnit
 var facing := 1
