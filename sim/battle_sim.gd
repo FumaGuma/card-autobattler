@@ -727,7 +727,8 @@ func _tick_spawner(u: SimUnit) -> void:
 		})
 
 
-## Every few seconds, scares nearby enemies or shields nearby allies. Waits until that would do something.
+## Every few seconds, scares nearby enemies or shields nearby allies. Fear goes off on time even with nobody near;
+## the others wait until they would do something.
 func _tick_pulse(u: SimUnit) -> void:
 	var cfg: Dictionary = u.def.get("pulse", {})
 	if cfg.is_empty():
@@ -744,9 +745,8 @@ func _tick_pulse(u: SimUnit) -> void:
 			if e.def.get("temperament", "") == "turret" or e.def.has("boss") or aura_at(e)["fearless"]:
 				continue
 			e.fear_left = float(cfg["fear"])
-			reached = true
-		if reached:
-			_add_effect("fear", u.pos, radius)
+		_add_effect("fear", u.pos, radius)
+		reached = true
 	if cfg.has("shield") and alive_count(1 - u.side) > 0:
 		var amount := float(cfg["shield"])
 		for a in units:

@@ -288,7 +288,9 @@ func _watch_blasts() -> void:
 				continue
 			"fear":
 				_add_wave(at, radius, TERROR, 0.0)
-				_hold = maxf(_hold, HOLD_HIT)
+				# It also goes off with nobody near, and then nothing should freeze.
+				if _sim.units.any(func(u: SimUnit) -> bool: return u.fear_left > 0.0):
+					_hold = maxf(_hold, HOLD_HIT)
 				continue
 			"charge":
 				_shots.append({"kind": "ring", "pos": at, "size": radius * 1.6, "color": Color.WHITE, "age": 0.0, "time": 0.35})
