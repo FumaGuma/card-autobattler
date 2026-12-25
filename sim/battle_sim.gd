@@ -78,8 +78,6 @@ func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_
 		state.relics = relics[side]
 		state.energy = maxf(state.energy, state.relic("start_energy"))
 		state.storm_timer = state.relic("storm_interval")
-		for id in state.draw_pile:
-			state.top_cost = maxf(state.top_cost, float(defs[id].get("cost", 0)))
 		_order_by_keywords(state)
 		sides.append(state)
 
@@ -1135,10 +1133,10 @@ func _die(u: SimUnit) -> void:
 	_on_death(u)
 
 
-## The Phoenix Feather saves the side's most expensive unit from death.
+## The Phoenix Feather saves the side's first dying card unit. Summons don't count.
 func _try_revive(u: SimUnit) -> bool:
 	var state := sides[u.side]
-	if state.revived >= int(state.relic("revives")) or u.owner_uid != 0 or float(u.def.get("cost", 0)) < state.top_cost:
+	if state.revived >= int(state.relic("revives")) or u.owner_uid != 0:
 		return false
 	state.revived += 1
 	state.note_relic("revives")

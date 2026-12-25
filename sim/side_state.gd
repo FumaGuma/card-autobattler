@@ -20,8 +20,6 @@ var storm_timer := 0.0
 var risen := 0
 var revived := 0
 var deck_size := 0
-## Cost of the most expensive card this side brought.
-var top_cost := 0.0
 
 
 func setup(p_side: int, deck: Array, rng: RandomNumberGenerator, start_energy: float, p_regen: float) -> void:
