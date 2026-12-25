@@ -60,8 +60,8 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 
 	if clickable:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		mouse_entered.connect(_lift.bind(true))
-		mouse_exited.connect(_lift.bind(false))
+		mouse_entered.connect(func() -> void: UiKit.lift(self, _style, true))
+		mouse_exited.connect(func() -> void: UiKit.lift(self, _style, false))
 	return self
 
 
@@ -107,17 +107,6 @@ func _header(def: Dictionary, side: int, color: Color, count: int, size_name: St
 	if not note.is_empty():
 		names.add_child(UiKit.label("  ".join(note), 16 if large else 14, color.darkened(0.15)))
 	return strip
-
-
-## A card under the mouse rises off the table.
-func _lift(up: bool) -> void:
-	pivot_offset = size * 0.5
-	z_index = 1 if up else 0
-	_style.bg_color = Palette.PAPER_LIGHT if up else Palette.PAPER
-	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "scale", Vector2.ONE * (1.05 if up else 1.0), 0.14)
-	tween.tween_property(_style, "shadow_size", 14 if up else 5, 0.14)
-	tween.tween_property(_style, "shadow_offset", Vector2(5, 12) if up else Vector2(2, 4), 0.14)
 
 
 func _gui_input(event: InputEvent) -> void:

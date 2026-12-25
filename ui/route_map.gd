@@ -69,6 +69,8 @@ func _draw_floor(i: int, encounter: Dictionary) -> void:
 	draw_arc(at, r, 0, TAU, 40, rim, 3.0, true)
 	if kind != "normal":
 		draw_arc(at, r - 4.5, 0, TAU, 40, Color(rim, 0.7), 1.3, true)
+	if encounter.get("relic", false) and not done:
+		_draw_relic_mark(at + Vector2(r, -r) * 0.85)
 	var icon := IconLibrary.get_icon(_leader(encounter).get("icon", ""))
 	if icon:
 		var half := r * 0.66
@@ -91,7 +93,17 @@ func _draw_floor(i: int, encounter: Dictionary) -> void:
 		note = "You are here"
 	elif kind != "normal":
 		note = kind.capitalize()
+	if encounter.get("relic", false) and i >= _current and i != _lost_at:
+		note = "Relic" if note.is_empty() else note + ", relic"
 	draw_string(ThemeDB.fallback_font, Vector2(at.x - width * 0.5, y + 16.0), note, HORIZONTAL_ALIGNMENT_CENTER, width, 13, RED_INK if kind == "boss" or i == _lost_at else Palette.INK_SOFT)
+
+
+## A small jewel beside battles that award a relic.
+func _draw_relic_mark(at: Vector2) -> void:
+	draw_circle(at + Vector2(1, 2), 10.0, Color(0, 0, 0, 0.3), true, -1.0, true)
+	draw_circle(at, 10.0, Palette.BRASS, true, -1.0, true)
+	draw_arc(at, 10.0, 0, TAU, 24, Palette.BRASS.darkened(0.5), 1.5, true)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)]), Palette.WAX)
 
 
 ## The costliest unit in the army stands for it on the map.

@@ -13,6 +13,8 @@ var pos := Vector2.ZERO
 var prev_pos := Vector2.ZERO
 var hp := 1.0
 var max_hp := 1.0
+## Multiplies damage and healing. Relics raise it.
+var power := 1.0
 var radius := 12.0
 var cooldown := 0.0
 var spawn_timer := 0.0

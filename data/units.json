@@ -5,9 +5,9 @@
   },
   "encounters": [
     {"name": "Orc Scouts", "deck": "orc_scouts", "kind": "normal"},
-    {"name": "Goblin Raid", "deck": "goblin_raid", "kind": "normal"},
+    {"name": "Goblin Raid", "deck": "goblin_raid", "kind": "normal", "relic": true},
     {"name": "Orc Warband", "deck": "orc_warband", "kind": "normal"},
-    {"name": "Troll Hunters", "deck": "troll_hunters", "kind": "elite"},
+    {"name": "Troll Hunters", "deck": "troll_hunters", "kind": "elite", "relic": true},
     {"name": "War Camp", "deck": "war_camp", "kind": "normal"},
     {"name": "The Warlord", "deck": "warlord", "kind": "boss"}
   ],

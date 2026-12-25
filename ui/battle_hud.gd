@@ -7,6 +7,7 @@ signal speed_changed(value: float)
 
 const EnergyBar := preload("res://ui/energy_bar.gd")
 const QueueCard := preload("res://ui/queue_card.gd")
+const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
 const PREVIEW_SIZE := 3
 const PANEL_WIDTH := 390.0
@@ -34,6 +35,7 @@ var _card_rows: Array[Control] = []
 var _slides: Array[Tween] = [null, null]
 var _anim_speed := 1.0
 var _root: Control
+var _relic_row: RelicRow
 var _timer_label: Label
 var _seed_label: Label
 var _result_box: ColorRect
@@ -55,6 +57,14 @@ func _ready() -> void:
 	root.add_child(_build_result())
 
 
+## Your relics sit under your card queue and flash when they go off.
+func show_relics(relic_defs: Dictionary, ids: Array) -> void:
+	_relic_row = RelicRow.new().setup(relic_defs, ids, 38.0)
+	_relic_row.position = Vector2(16, 126)
+	_root.add_child(_relic_row)
+	_root.move_child(_relic_row, 0)
+
+
 func refresh(sim: BattleSim) -> void:
 	for side in 2:
 		var state := sim.sides[side]
@@ -64,7 +74,8 @@ func refresh(sim: BattleSim) -> void:
 		if _waiting[side] == 0 and _departed[side] < _played[side]:
 			_advance_row(side)
 		while _played[side] < state.discard.size():
-			_show_played(side, sim.defs[state.discard[_played[side]]])
+			var id := state.discard[_played[side]]
+			_show_played(side, sim.defs[id], sim.card_cost(side, id))
 			_played[side] += 1
 		var gone: int = _played[side] - _departed[side]
 		var upcoming: Array[String] = state.discard.slice(_departed[side])
@@ -76,7 +87,8 @@ func refresh(sim: BattleSim) -> void:
 			elif i >= upcoming.size():
 				card.show_note("Deck empty" if i == 0 else "")
 			else:
-				card.show_card(sim.defs[upcoming[i]])
+				card.show_card(sim.defs[upcoming[i]], sim.card_cost(side, upcoming[i]))
+	_relic_row.show_triggers(sim.sides[0].relic_triggers)
 	var remaining := maxf(0.0, BattleSim.TIME_LIMIT - sim.elapsed())
 	_timer_label.text = "%d:%02d" % [floori(remaining / 60.0), int(remaining) % 60]
 	_seed_label.text = "seed %d" % sim.seed_value
@@ -105,18 +117,18 @@ func _pop_victory() -> void:
 
 
 ## The played card pops out of its preview slot, absorbs the energy it cost and drops toward the field.
-func _show_played(side: int, def: Dictionary) -> void:
+func _show_played(side: int, def: Dictionary, cost: float) -> void:
 	var slot := mini(_played[side] - _departed[side], PREVIEW_SIZE - 1)
 	var at := _card_rows[side].global_position + Vector2(slot * CARD_STEP, 0)
 	_waiting[side] += 1
 	var card := QueueCard.new().setup(side, true, CARD_SIZE)
-	card.show_card(def)
+	card.show_card(def, cost)
 	card.mark_played()
 	_root.add_child(card)
 	card.global_position = at
 	card.pivot_offset = CARD_SIZE * 0.5
 	_energy_bars[side].speed = _anim_speed
-	_energy_bars[side].spend(float(def["cost"]), at + CARD_SIZE * 0.5)
+	_energy_bars[side].spend(cost, at + CARD_SIZE * 0.5)
 
 	var tween := card.create_tween().set_speed_scale(_anim_speed)
 	tween.tween_interval(0.25)

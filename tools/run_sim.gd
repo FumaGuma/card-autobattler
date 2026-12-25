@@ -2,6 +2,7 @@ extends SceneTree
 ## Plays whole runs headless with a drafting bot, to check that drafting decisions matter.
 ## Usage: godot --headless --path . --script res://tools/run_sim.gd -- --runs=100 --policy=random
 ## Every run opens with the starting card pick, which cannot be skipped: the skip bot takes the first offer.
+## Relics are picked at random. --relics=none plays without them; --relics=id,id starts with those and picks no others.
 ## Policies: skip (takes no rewards), random, rarity (highest rarity offered), favorite (always takes --card=id if offered, else rarity).
 
 const POLICIES := ["skip", "random", "rarity"]
@@ -14,11 +15,11 @@ func _init() -> void:
 	var data := GameData.load_data()
 	var policies: Array = [args["policy"]] if args.has("policy") else POLICIES
 	for policy: String in policies:
-		_simulate(data, policy, runs, args.get("card", ""))
+		_simulate(data, policy, runs, args.get("card", ""), args.get("relics", ""))
 	quit()
 
 
-func _simulate(data: Dictionary, policy: String, runs: int, favorite: String) -> void:
+func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, relics: String) -> void:
 	var floors: Array = data["encounters"]
 	var fought: Array[int] = []
 	var won: Array[int] = []
@@ -28,6 +29,8 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String) ->
 	var floors_cleared := 0
 	var hp_left := 0
 	var picks := {}
+	## Relic id -> [runs that held it, how many of those were won].
+	var relic_runs := {}
 	for r in runs:
 		var run := RunState.new()
 		run.start(data, r + 1)
@@ -35,11 +38,16 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String) ->
 		picker.seed = r + 1000
 		var first_card := _choose(run, policy, picker, data["units"], favorite, true)
 		run.take_card(first_card)
+		if relics.is_empty():
+			_pick_relic(run, picker)
+		elif relics != "none":
+			for id in relics.split(","):
+				run.take_relic(id)
 		picks[first_card] = int(picks.get(first_card, 0)) + 1
 		while not run.is_finished():
 			var index := run.floor_index
 			var sim := BattleSim.new()
-			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen())
+			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen(), run.relic_effects())
 			while not sim.is_finished():
 				sim.step()
 			fought[index] += 1
@@ -55,6 +63,12 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String) ->
 				else:
 					run.take_card(choice)
 					picks[choice] = int(picks.get(choice, 0)) + 1
+				if run.relic_due and relics.is_empty():
+					_pick_relic(run, picker)
+		for id in run.relics:
+			var record: Array = relic_runs.get_or_add(id, [0, 0])
+			record[0] += 1
+			record[1] += int(run.is_victory())
 		if run.is_victory():
 			victories += 1
 			hp_left += run.hp
@@ -70,6 +84,16 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String) ->
 		for id: String in ids:
 			parts.append("%s:%d" % [id, picks[id]])
 		print("   picks: " + "  ".join(parts))
+	for id: String in relic_runs:
+		print("   relic %-18s held=%4d  victory=%5.1f%%" % [id, relic_runs[id][0], 100.0 * relic_runs[id][1] / relic_runs[id][0]])
+
+
+func _pick_relic(run: RunState, picker: RandomNumberGenerator) -> void:
+	var offers := run.make_relic_offers()
+	if offers.is_empty():
+		run.relic_due = false
+		return
+	run.take_relic(offers[picker.randi_range(0, offers.size() - 1)])
 
 
 func _choose(run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String, must_take := false) -> String:

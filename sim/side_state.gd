@@ -11,12 +11,24 @@ var regen := 1.0
 var double_next := 0
 ## Units this side has lost in the battle, summons included.
 var fallen := 0
+## Relic effects active for this side, see data/relics.json. Empty for sides without relics.
+var relics: Dictionary = {}
+## Effect key -> how often it went off this battle, so the HUD can flash the relic.
+var relic_triggers: Dictionary = {}
+var haste_left := 0.0
+var storm_timer := 0.0
+var risen := 0
+var revived := 0
+var deck_size := 0
+## Cost of the most expensive card this side brought.
+var top_cost := 0.0
 
 
 func setup(p_side: int, deck: Array, rng: RandomNumberGenerator, start_energy: float, p_regen: float) -> void:
 	side = p_side
 	energy = start_energy
 	regen = p_regen
+	deck_size = deck.size()
 	for id in deck:
 		discard.append(String(id))
 	reshuffle(rng)
@@ -30,6 +42,15 @@ func reshuffle(rng: RandomNumberGenerator) -> void:
 		var tmp := draw_pile[i]
 		draw_pile[i] = draw_pile[j]
 		draw_pile[j] = tmp
+
+
+## Strength of a relic effect, 0 without the relic.
+func relic(key: String) -> float:
+	return float(relics.get(key, 0.0))
+
+
+func note_relic(key: String) -> void:
+	relic_triggers[key] = int(relic_triggers.get(key, 0)) + 1
 
 
 func top() -> String:

@@ -100,6 +100,17 @@ static func background(sheet: Rect2) -> Control:
 	return table
 
 
+## A card under the mouse rises off the table. `style` is the card's own panel style.
+static func lift(card: Control, style: StyleBoxFlat, up: bool) -> void:
+	card.pivot_offset = card.size * 0.5
+	card.z_index = 1 if up else 0
+	style.bg_color = Palette.PAPER_LIGHT if up else Palette.PAPER
+	var tween := card.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(card, "scale", Vector2.ONE * (1.05 if up else 1.0), 0.14)
+	tween.tween_property(style, "shadow_size", 14 if up else 5, 0.14)
+	tween.tween_property(style, "shadow_offset", Vector2(5, 12) if up else Vector2(2, 4), 0.14)
+
+
 static func margin(amount: int) -> MarginContainer:
 	return margins(amount, amount, amount, amount)
 

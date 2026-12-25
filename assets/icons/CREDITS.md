@@ -1,6 +1,6 @@
 # Icon credits
 
-Unit icons are from [game-icons.net](https://game-icons.net), licensed under
+Unit and relic icons are from [game-icons.net](https://game-icons.net), licensed under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The black background was removed;
 icons are tinted in-game.
 
@@ -52,3 +52,19 @@ icons are tinted in-game.
 | vampire-dracula.svg | Delapouite |
 | crowned-skull.svg | Lorc |
 | crossbow.svg | Carl Olsen |
+| hunting-horn.svg | Lorc |
+| drum.svg | Delapouite |
+| candle-skull.svg | Lorc |
+| barrel.svg | Delapouite |
+| quiver.svg | Delapouite |
+| belt-buckles.svg | Lorc |
+| shiny-purse.svg | Lorc |
+| spiked-armor.svg | Lorc |
+| pretty-fangs.svg | Lorc |
+| bottled-bolt.svg | Lorc |
+| lightning-shout.svg | Lorc |
+| feather.svg | Lorc |
+| mailed-fist.svg | Lorc |
+| open-book.svg | Lorc |
+| mirror-mirror.svg | Lorc |
+| hourglass.svg | Lorc |
