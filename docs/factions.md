@@ -37,10 +37,11 @@ Rules for new cards:
 | Squire | Kingdom, Warband | Grows with every kill |
 | Plague Zombie | Undead, Workshop | A walking bomb |
 | Dread Knight | Undead, Coven | Fear |
+| Reaper | Undead, Warband | Cuts through crowds. Orc armies field it too |
 | Scarecrow | Workshop, Coven | Buys time for turrets and casters |
 | Shadow Blade | Coven, Warband | Teleports past the front line to hunt archers |
 
-Pairs still without a bridge: Undead and Warband, Kingdom and Workshop, Kingdom and Coven, Warband and Workshop.
+Pairs still without a bridge: Kingdom and Workshop, Kingdom and Coven, Warband and Workshop.
 
 The Archer is neutral because the starter deck has two of them. It still serves as Kingdom's plain archer.
 

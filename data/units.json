@@ -504,9 +504,9 @@
       "shape": "hexagon", "glyph": "M", "accent": "#ffe27a", "scale": 1.2
     },
     "reaper": {
-      "name": "Reaper", "icon": "scythe", "cost": 4,
+      "name": "Reaper", "icon": "scythe", "factions": ["undead", "warband"], "rarity": "uncommon", "cost": 4,
       "hp": 200, "damage": 17, "attack_cooldown": 1.8, "range": 30, "speed": 52, "aggro": 260,
-      "targeting": "crowd", "temperament": "aggressive", "sweep": {"angle": 170},
+      "targeting": "nearest", "temperament": "aggressive", "sweep": {"angle": 170},
       "shape": "diamond", "glyph": "S", "accent": "#d9f0b0", "scale": 1.2
     },
     "chain_wrecker": {
