@@ -14,7 +14,7 @@ signal boss_arrived(u: SimUnit)
 const Burst := preload("res://view/burst.gd")
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const SWING_TIME := 0.24
-const BLAST_TIME := 0.55
+const BLAST_TIME := 0.45
 const HEAL_TIME := 0.4
 const DEPLOY_TIME := 0.55
 const SUMMON_TIME := 0.5
@@ -392,7 +392,7 @@ func _watch_blasts() -> void:
 			"splash":
 				thumped.emit(at, 0.25, radius * 2.0)
 		lit.emit(at, maxf(110.0, radius * 2.6), Palette.EXPLOSION, 0.55)
-		_add_burst(Burst.Kind.FIRE, at, radius, Palette.EXPLOSION, BLAST_TIME)
+		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
 		for i in 8:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
 		for i in 16:
@@ -587,6 +587,11 @@ func _draw_shot(shot: Dictionary) -> void:
 			var solid := minf(1.0, fade * 4.0)
 			draw_string_outline(font, from, line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), 7, Color(0, 0, 0, 0.8 * solid))
 			draw_string(font, from, line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), Color(color, solid))
+		"blast":
+			var spread := ease(t, 0.3)
+			draw_circle(pos, size * spread, Color(color, 0.35 * fade), true, -1.0, true)
+			draw_circle(pos, size * 0.6 * spread, Color(1.0, 0.9, 0.6, 0.8 * fade * fade), true, -1.0, true)
+			draw_arc(pos, size * spread, 0.0, TAU, 40, Color(color.lightened(0.3), fade), 1.0 + 4.0 * fade, true)
 		"lightning":
 			draw_polyline(shot["points"], Color(color, 0.35 * fade), 12.0, true)
 			draw_polyline(shot["points"], Color(1, 1, 1, fade), 1.0 + 3.0 * fade, true)

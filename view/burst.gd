@@ -1,8 +1,8 @@
 extends ColorRect
-## One painted effect: fire, a magic wave, a ward around a unit, or a ripple through the paper.
+## One painted effect: a magic wave, a ward around a unit, or a ripple through the paper.
 ## Its owner moves `age` along, or leaves it for a ward, which stays for as long as it is needed.
 
-enum Kind { FIRE, WAVE, WARD }
+enum Kind { WAVE, WARD }
 
 const SHADER := preload("res://view/burst.gdshader")
 const RIPPLE := preload("res://view/ripple.gdshader")
