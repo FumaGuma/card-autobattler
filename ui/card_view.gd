@@ -1,6 +1,6 @@
 class_name CardView
 extends PanelContainer
-## A unit card: token beside the name on a scrap of map, energy gem on the corner, then stats and generated rules text.
+## A unit card: token beside the name on a darker strip, energy gem on the corner, then stats and generated rules text.
 
 signal pressed(id: String)
 
@@ -68,15 +68,15 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 func _header(def: Dictionary, side: int, color: Color, count: int, size_name: String) -> Control:
 	var large := size_name == "large"
 	var height: float = HEADER_HEIGHT[size_name]
-	var scrap := MapScrap.new()
-	scrap.edge_color = color
-	scrap.custom_minimum_size = Vector2(0, height)
-	scrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var strip := HeaderStrip.new()
+	strip.edge_color = color
+	strip.custom_minimum_size = Vector2(0, height)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 0)
-	scrap.add_child(row)
+	strip.add_child(row)
 	var icon := UnitIcon.new().setup(def, side)
 	icon.custom_minimum_size = Vector2(height, 0)
 	row.add_child(icon)
@@ -106,7 +106,7 @@ func _header(def: Dictionary, side: int, color: Color, count: int, size_name: St
 		note.append("x%d" % count)
 	if not note.is_empty():
 		names.add_child(UiKit.label("  ".join(note), 16 if large else 14, color.darkened(0.15)))
-	return scrap
+	return strip
 
 
 ## A card under the mouse rises off the table.
@@ -136,15 +136,12 @@ func _wrapped(text: String, font_size: int) -> Label:
 	return l
 
 
-## The strip of map behind the token and name.
-class MapScrap:
+## The darker strip behind the token and name.
+class HeaderStrip:
 	extends Control
 
 	var edge_color := Palette.INK
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Palette.PAPER_DARK)
-		var ink := Color(Palette.INK, 0.2)
-		for i in 3:
-			draw_arc(Vector2(size.y * 0.47, size.y * 0.5), size.y * (0.52 + i * 0.2), -0.9 + i * 0.1, 1.1 - i * 0.1, 24, ink, 1.2, true)
 		draw_line(Vector2(0, size.y), size, edge_color, 3.0)
