@@ -4,7 +4,7 @@ extends Control
 signal done
 
 const SHADER := preload("res://ui/burn.gdshader")
-const TIME := 0.85
+const TIME := 1.0
 const ROOM := 24.0
 
 var _picture: Texture2D
@@ -46,8 +46,7 @@ func _process(delta: float) -> void:
 	var burnt := _age / TIME
 	_paint.set_shader_parameter("burnt", clampf(burnt, 0.0, 1.0))
 	if burnt < 0.9 and randf() < delta * 70.0:
-		var at := _rect.position + Vector2(randf_range(0.15, 0.85) * _rect.size.x, _rect.size.y * (1.0 - clampf(burnt * 1.05, 0.05, 0.95)))
-		_embers.append({"pos": at, "velocity": Vector2(randf_range(-25, 25), randf_range(-130, -50)), "age": 0.0, "life": randf_range(0.4, 0.8)})
+		_add_ember(burnt)
 	for ember in _embers:
 		ember["age"] += delta
 		ember["pos"] += ember["velocity"] * delta
@@ -57,6 +56,16 @@ func _process(delta: float) -> void:
 		set_process(false)
 		done.emit()
 		queue_free()
+
+
+func _add_ember(burnt: float) -> void:
+	# Along the shader's burning edge.
+	var x := randf_range(ROOM, _rect.size.x - ROOM)
+	var climb := lerpf(-10.0, _rect.size.y + _rect.size.x * 0.3 + 10.0, burnt) - x * 0.3
+	var at := _rect.position + Vector2(x, _rect.size.y - climb)
+	if not _rect.grow(-ROOM).has_point(at):
+		return
+	_embers.append({"pos": at, "velocity": Vector2(randf_range(-25, 25), randf_range(-130, -50)), "age": 0.0, "life": randf_range(0.4, 0.8)})
 
 
 func _draw() -> void:

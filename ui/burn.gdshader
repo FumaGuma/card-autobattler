@@ -13,11 +13,17 @@ void fragment() {
 	vec2 p = UV * size;
 	vec4 c = texture(TEXTURE, UV);
 	float edge = min(box(p - size * 0.5, card * 0.5, radius), distance(p, gem.xy) - gem.z);
-	float ragged = noise(p * 0.035) * 0.65 + noise(p * 0.11) * 0.35;
-	float height = 1.0 - p.y / size.y;
-	float front = (height * 0.75 + ragged * 0.55) * 100.0 - mix(-14.0, 142.0, burnt);
-	c.rgb = mix(vec3(0.06, 0.035, 0.025), c.rgb, smoothstep(2.0, 15.0, front));
-	c.rgb = mix(c.rgb, vec3(1.0, 0.5, 0.12), 1.0 - smoothstep(0.5, 3.4, abs(front - 1.0)));
+	// How far this spot is above the fire, in pixels. One edge climbs from the lower left corner, and the noise
+	// only makes it wavy: it is too weak to open holes ahead of the fire.
+	float climb = (size.y - p.y) + p.x * 0.3;
+	float wave = (noise(p * 0.022) - 0.5) * 44.0 + (noise(p * 0.09) - 0.5) * 11.0;
+	float front = climb + wave - mix(-10.0, size.y + size.x * 0.3 + 10.0, burnt);
+	// From the fire up: a glowing rim, black char, then scorched brown paper.
+	c.rgb *= mix(vec3(0.42, 0.27, 0.16), vec3(1.0), smoothstep(10.0, 46.0, front));
+	c.rgb = mix(vec3(0.05, 0.03, 0.02), c.rgb, smoothstep(5.0, 17.0, front));
+	float flicker = 0.75 + 0.25 * noise(p * 0.12 + vec2(0.0, TIME * 9.0));
+	c.rgb = mix(c.rgb, vec3(1.0, 0.46, 0.1) * flicker, 1.0 - smoothstep(2.0, 6.5, front));
+	c.rgb = mix(c.rgb, vec3(1.0, 0.86, 0.5), 1.0 - smoothstep(0.5, 2.6, front));
 	c.a = smoothstep(-0.6, 0.6, front) * (1.0 - smoothstep(-0.6, 0.6, edge));
 	COLOR = c;
 }

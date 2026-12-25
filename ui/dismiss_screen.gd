@@ -53,6 +53,5 @@ func _burn(card: CardView, id: String) -> void:
 	add_child(fire)
 	fire.done.connect(func() -> void: picked.emit(id))
 	fire.start(card, CardView.GEM_SIZE["small"])
-	# With more copies in the deck, the next one is seen underneath.
-	if _run.deck.count(id) == 1:
-		card.modulate.a = 0.0
+	# Hidden even with more copies in the deck: the same card underneath would make the fire hard to see.
+	card.modulate.a = 0.0
