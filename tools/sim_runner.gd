@@ -25,7 +25,7 @@ func _init() -> void:
 		for encounter: Dictionary in stage["encounters"]:
 			if encounter["deck"] == args.get("enemy", ""):
 				enemy_deck = RunState.army_for(data, encounter, player_deck)
-				_enemy_effects = encounter.get("effects", {})
+				_enemy_effects = RunState.encounter_effects(encounter.merged({"might": stage.get("might", 0.0)}))
 	_enemy_regen = float(args.get("enemy-regen", "1.0"))
 
 	_relics = RunState.merge_effects(data["relics"], String(args.get("relics", "")).split(",", false))

@@ -46,6 +46,7 @@ static func battle_stop(encounter: Dictionary, stage: Dictionary) -> Dictionary:
 	out["stop"] = "battle"
 	out["kind"] = stage.get("kind", "normal")
 	out["about"] = encounter["hint"]
+	out["might"] = stage.get("might", 0.0)
 	return out
 
 

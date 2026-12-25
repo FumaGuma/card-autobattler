@@ -73,7 +73,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 
 ## Core rules
 
-- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
+- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 180 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
 - **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped), then leads over a map to the boss. Some wins also bring a card, a pick of 3 by rarity weight with rare pity, all from the fight's theme (`loot`). A floor's `card_chance` sets how often, rolled from the run's seed, and the map shows it beforehand. An elite's cards are uncommon or better, as far as the theme has them. The card can be skipped. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
 - **Map:** ten columns of up to three stops, drawn from the run's seed, with roads that never cross. Each step goes to a stop in the next column that a road leads to. A stop is a battle, an elite, a shop, an event or the boss, and all of them are visible from the start. `floors` in the JSON holds the pools of encounters, from easy to hard, that the battles are drawn from.
 - **Events:** a short text and a choice, such as resting or dismissing a unit. They are a first test.
@@ -104,11 +104,13 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 
 ## Run data fields
 
-`units.json` → `run` has `start_hp`, `start_deck`, `tower_chance` and optionally `field_cards`: how many random cards of the deck are drawn for each battle. Without it, or at 0, the whole deck fights.
+`units.json` → `run` has `start_hp`, `start_deck`, `tower_chance`, `health` (a factor on the HP of every unit but bosses, applied on loading, so cards show the result) and optionally `field_cards`: how many random cards of the deck are drawn for each battle. Without it, or at 0, the whole deck fights.
+
+Energy comes in at `ENERGY_RATE` in `sim/battle_sim.gd`, half a point per second. It is slow on purpose: what a deck plays first matters, and a pile of weak cards takes too long to deploy.
 
 ## Encounter data fields
 
-`units.json` → `floors[]` has `kind` (`normal`, `elite`, `boss`), `relic_chance` and `card_chance` (optional) and `encounters`. Each encounter has a `name`, a `deck`, a `hint` for the player, a `loot` theme (not for bosses), and optionally `leader` (the unit shown on the map, by default the priciest), `regen`, `effects` (the same keys as relic effects, for the enemy side) and `copies` (also fields that many of the player's most expensive cards).
+`units.json` → `floors[]` has `kind` (`normal`, `elite`, `boss`), `might` (optional, extra HP and damage for its enemies as a share: 0.1 is 10% more), `relic_chance` and `card_chance` (optional) and `encounters`. Each encounter has a `name`, a `deck`, a `hint` for the player, a `loot` theme (not for bosses), and optionally `leader` (the unit shown on the map, by default the priciest), `regen`, `effects` (the same keys as relic effects, for the enemy side) and `copies` (also fields that many of the player's most expensive cards).
 
 `units.json` → `loot.<theme>` has the `name` shown to the player and lists its cards by `factions`, by `cards`, or both. Give a theme at least four cards, since the Recruiter's Ledger shows that many.
 

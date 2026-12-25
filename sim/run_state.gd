@@ -163,7 +163,14 @@ static func army_for(p_data: Dictionary, encounter: Dictionary, player_deck: Arr
 
 ## Effects the enemy side fights with, under the same keys as relic effects.
 func enemy_effects() -> Dictionary:
-	return current_encounter().get("effects", {})
+	return encounter_effects(current_encounter())
+
+
+## A stage's "might" is a share of extra HP and damage for its enemies.
+static func encounter_effects(encounter: Dictionary) -> Dictionary:
+	var effects: Dictionary = encounter.get("effects", {}).duplicate()
+	effects["might"] = float(encounter.get("might", 0.0))
+	return effects
 
 
 ## The numbers of the energy tower in the current battle, or empty when it has none.

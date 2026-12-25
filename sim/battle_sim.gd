@@ -8,8 +8,10 @@ const EnergyTower := preload("res://sim/energy_tower.gd")
 const TICK_RATE := 20
 const DT := 1.0 / TICK_RATE
 const FIELD := Rect2(70, 160, 1140, 440)
-const TIME_LIMIT := 120.0
+const TIME_LIMIT := 180.0
 const START_ENERGY := 4.0
+## Energy per second before an encounter's "regen". Slow on purpose: a deck full of weak cards takes too long to deploy.
+const ENERGY_RATE := 0.5
 const DEATH_LINGER_TICKS := 40
 const EFFECT_TICKS := 10
 const SPAWN_SPREAD := 150.0
@@ -77,7 +79,7 @@ func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_
 	var relics := [relics_a, relics_b]
 	for side in 2:
 		var state := SideState.new()
-		state.setup(side, decks[side], rng, START_ENERGY, regens[side])
+		state.setup(side, decks[side], rng, START_ENERGY, ENERGY_RATE * regens[side])
 		state.relics = relics[side]
 		state.energy = maxf(state.energy, state.relic("start_energy"))
 		state.storm_timer = state.relic("storm_interval")
@@ -264,7 +266,7 @@ func _rally(state: SideState) -> void:
 ## HP, damage and size bonuses a unit gets from its side's relics when it arrives.
 func _apply_relic_stats(u: SimUnit) -> void:
 	var state := sides[u.side]
-	var bonus := 0.0
+	var bonus := state.relic("might")
 	var big_cost := state.relic("big_cost")
 	if big_cost > 0.0 and float(u.def.get("cost", 0)) >= big_cost:
 		bonus += state.relic("big_bonus")

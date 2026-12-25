@@ -1,10 +1,11 @@
 {
   "run": {
     "start_hp": 30,
+    "health": 1.25,
     "start_deck": "player_starter",
     "tower_chance": 0.4
   },
-  "energy_tower": {"radius": 110, "capture_time": 1.5, "interval": 1.5, "amount": 1},
+  "energy_tower": {"radius": 110, "capture_time": 1.5, "interval": 3, "amount": 1},
   "loot": {
     "warband": {"name": "Warband", "factions": ["warband"]},
     "kingdom": {"name": "Kingdom", "factions": ["kingdom"]},
@@ -18,7 +19,7 @@
     "support": {"name": "Support", "cards": ["martyr", "cleric", "shield_priest", "bone_rattler", "rearguard_captain", "banner_bearer", "herald"]}
   },
   "floors": [
-    {"kind": "normal", "card_chance": 0.3, "encounters": [
+    {"kind": "normal", "might": -0.1, "card_chance": 0.3, "encounters": [
       {"name": "Orc Scouts", "deck": "orc_scouts", "loot": "warband", "hint": "A plain fight, evenly matched."},
       {"name": "Wolf Hunt", "deck": "wolf_hunt", "loot": "hunter", "hint": "Fast wolves run down whoever is weakest. Get bodies on the field early."}
     ]},
@@ -36,16 +37,16 @@
       {"name": "The Siege Line", "deck": "siege_line", "loot": "workshop", "leader": "mortar", "hint": "Mortars behind a palisade shell your biggest crowd. Reach the back, or spread out."},
       {"name": "Hex Coven", "deck": "hex_coven", "loot": "coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
     ]},
-    {"kind": "normal", "card_chance": 0.3, "encounters": [
+    {"kind": "normal", "might": 0.1, "card_chance": 0.3, "encounters": [
       {"name": "War Camp", "deck": "war_camp", "loot": "warband", "hint": "A bit of everything, and a lot of it."},
       {"name": "The Restless Barrow", "deck": "restless_barrow", "loot": "undead", "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time."},
       {"name": "War Drums", "deck": "war_drums", "loot": "support", "leader": "war_drummer", "hint": "Every drumbeat makes the whole horde hit harder. Win quickly or not at all."}
     ]},
-    {"kind": "boss", "encounters": [
+    {"kind": "boss", "might": 0.15, "encounters": [
       {"name": "The Warlord", "deck": "warlord", "hint": "He arrives last and calls new grunts for as long as he stands."},
       {"name": "The Barrow King", "deck": "barrow_king", "hint": "Your dead rise to serve him, and soul candles make him untouchable until they are snuffed out."},
       {"name": "Ashwing", "deck": "ashwing", "effects": {"start_energy": 10}, "hint": "A dragon and its eggs. It burns crowds, then flies over your front line to land on your back row."},
-      {"name": "The Mirror Queen", "deck": "mirror_queen", "copies": 1, "effects": {"start_energy": 6}, "hint": "She fields a copy of your best card and keeps mirroring your strongest unit in battle."}
+      {"name": "The Mirror Queen", "deck": "mirror_queen", "copies": 1, "effects": {"start_energy": 4}, "hint": "She fields a copy of your best card and keeps mirroring your strongest unit in battle."}
     ]}
   ],
   "units": {
@@ -65,7 +66,7 @@
       "name": "Militia Band", "icon": "pitchfork", "factions": ["kingdom"], "rarity": "common", "cost": 3, "keywords": ["opener"],
       "hp": 50, "damage": 7, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
-      "on_deploy": {"summon": {"unit": "militiaman", "count": 3}},
+      "on_deploy": {"summon": {"unit": "militiaman", "count": 2}},
       "shape": "circle", "glyph": "M", "accent": "#ffffff", "scale": 1.0
     },
     "pikeman": {
@@ -195,9 +196,9 @@
     },
     "plunderer": {
       "name": "Plunderer", "icon": "swap-bag", "factions": ["warband"], "rarity": "uncommon", "cost": 2, "keywords": ["opener"],
-      "hp": 110, "damage": 7, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 300,
+      "hp": 100, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 300,
       "targeting": "nearest", "temperament": "aggressive",
-      "energy": {"amount": 1, "interval": 2.5},
+      "energy": {"amount": 1, "interval": 5},
       "shape": "circle", "glyph": "$", "accent": "#ffe27a", "scale": 0.95
     },
     "bone_rattler": {
@@ -212,7 +213,7 @@
       "name": "Cavalry", "icon": "mounted-knight", "factions": ["warband"], "rarity": "uncommon", "cost": 4,
       "hp": 100, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 125, "aggro": 320,
       "targeting": "nearest", "temperament": "aggressive",
-      "charge": {"distance": 120, "multiplier": 4, "knockback": 45},
+      "charge": {"distance": 120, "multiplier": 3, "knockback": 45},
       "shape": "diamond", "glyph": "C", "accent": "#ffe27a", "scale": 1.2
     },
     "engineer": {
@@ -472,7 +473,7 @@
       "name": "The Mirror Queen", "icon": "mirror-mirror", "boss": true, "cost": 8, "keywords": ["opener"],
       "hp": 280, "damage": 12, "attack_cooldown": 1.2, "range": 170, "speed": 38, "aggro": 300,
       "targeting": "strongest", "temperament": "aggressive", "projectile": "frost",
-      "pulse": {"interval": 9, "first": 5, "radius": 2000, "mirror": 0.5, "max": 2},
+      "pulse": {"interval": 16, "first": 8, "radius": 2000, "mirror": 0.4, "max": 1},
       "phases": [
         {"below": 0.5, "shout": "Which one is real?", "summon": {"unit": "mirror_image", "count": 2}}
       ],
@@ -500,7 +501,7 @@
     "cutpurse_gang": ["cutpurse", "cutpurse", "cutpurse", "cutpurse", "orc_thrower", "orc_raider", "orc_brute"],
     "siege_line": ["palisade", "palisade", "mortar", "mortar", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
     "hex_coven": ["hex_witch", "hex_witch", "orc_brute", "orc_grunt", "orc_grunt", "orc_raider", "orc_shaman"],
-    "restless_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
+    "restless_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
     "war_drums": ["war_drummer", "orc_brute", "orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman"],
     "barrow_king": ["barrow_king", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
     "ashwing": ["ashwing", "dragon_egg", "dragon_egg", "dragon_egg", "dragon_egg"],
