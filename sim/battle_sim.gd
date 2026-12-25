@@ -17,6 +17,8 @@ const EFFECT_TICKS := 10
 const SPAWN_SPREAD := 150.0
 const PROJECTILE_SPEED := 420.0
 const FLEE_SPEED_FACTOR := 0.85
+## Scared units stop running this far in from their own edge, as a share of the field.
+const RETREAT_LIMIT := 0.25
 const FRONT_LINE_OFFSET := 80.0
 const SPLASH_FACTOR := 0.6
 const SUMMON_RING := 26.0
@@ -410,7 +412,13 @@ func _think(u: SimUnit) -> void:
 
 	if temperament == "scared" and not aura_at(u)["fearless"]:
 		var threat := _nearest_enemy_to(u.pos, u.side, float(u.def.get("flee_radius", 0.0)))
-		if threat:
+		if threat == null:
+			u.cornered = false
+		elif u.cornered or _at_retreat_limit(u):
+			u.cornered = true
+			_stand_ground(u, threat, speed)
+			return
+		else:
 			var away := (u.pos - threat.pos).normalized() + Vector2(-_forward(u.side) * 0.5, 0.0)
 			u.state = SimUnit.State.FLEE
 			u.target = null
@@ -441,6 +449,29 @@ func _think(u: SimUnit) -> void:
 			_hold_front_line(u, speed)
 		return
 	_engage(u, target, speed)
+
+
+func _at_retreat_limit(u: SimUnit) -> bool:
+	var from_own_edge := u.pos.x - FIELD.position.x if u.side == 0 else FIELD.end.x - u.pos.x
+	return from_own_edge <= FIELD.size.x * RETREAT_LIMIT
+
+
+## A cornered unit uses its usual target if that is in range, and otherwise turns on whatever is closing in.
+func _stand_ground(u: SimUnit, threat: SimUnit, speed: float) -> void:
+	if u.def.has("heal"):
+		var patient := _most_injured_ally(u, float(u.def["aggro"]))
+		if patient and _in_range(u, patient):
+			_think_healer(u, speed)
+		else:
+			u.target = null
+			u.state = SimUnit.State.IDLE
+		return
+	var target := _pick_target(u)
+	_engage(u, target if target and _in_range(u, target) else threat, speed)
+
+
+func _in_range(u: SimUnit, other: SimUnit) -> bool:
+	return u.pos.distance_to(other.pos) - other.radius - u.radius <= float(u.def["range"])
 
 
 func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:

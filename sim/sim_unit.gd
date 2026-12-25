@@ -28,6 +28,8 @@ var shield := 0.0
 ## Seconds left of being chilled or panicked.
 var slow_left := 0.0
 var fear_left := 0.0
+## A scared unit that has nowhere left to run: it fights until no enemy is near.
+var cornered := false
 var slow_factor := 1.0
 ## Active doses: {"dps": float, "left": float, "source": String}. Doses stack.
 var poisons: Array[Dictionary] = []
