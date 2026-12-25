@@ -18,6 +18,17 @@ The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc clos
 
 Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--gold=N`, `--screen=start|relic|run|battle|draft|dismiss|shop|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
+### Branch Player
+
+`tools/branch_player` is a small app of its own that lists `main` and the unmerged branches and plays any of them with one click. It looks for new branches and commits every few seconds and stays in the tray when its window is closed. It plays the latest commit of a branch from a copy in `build/branches`, so it never changes what is checked out here.
+
+It runs from a copy in `build`, which stays put when branches are switched. Install or update that copy with the commands below, then double-click `build/branch_player/Branch Player.cmd`. Quit it from the tray before updating.
+
+```powershell
+git archive -o build/player.zip main tools/branch_player
+tar -xf build/player.zip --strip-components=1 -C build
+```
+
 ### On an Android phone
 
 ```powershell
@@ -45,7 +56,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 | `data/relics.json` | Relics: name, icon, text and effect numbers |
 | `data/shops.json` | Gold from battles, prices, and what each kind of shop stocks |
 | `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `energy_tower.gd` (who holds the tower), `run_state.gd` (HP, floors, deck, relics, offers), `shop.gd` (one shop visit: stock, prices, buying), `card_text.gd` (rules text generated from data) |
-| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `tower_view.gd` (the energy tower), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `name_tag.gd` (a name as its unit arrives; bosses keep theirs), `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
+| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `table_life.gd` (candles, and coins and dice that jump), `map_marks.gd` (crosses, burns and cracks that stay on the map), `table_layer.gd` (paints those into a texture only when they change), `boss_entrance.gd`, `tower_view.gd` (the energy tower), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `name_tag.gd` (a name as its unit arrives; bosses keep theirs), `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
 | `ui/` | Screens and widgets built in code: run screen, draft, relic pick, shop, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
 | `game/game.gd` | Screen flow: starting card pick → relic pick → run screen → battle → draft (→ relic pick) (→ shop) → … → end |
 | `tools/` | Headless balance tools (see below) |
@@ -128,7 +139,20 @@ Current targets, from before relics were added (check them with `--relics=none`)
 - When building UI in code, use `set_anchors_and_offsets_preset`. Plain `set_anchors_preset` on a node already in the tree keeps its size at zero.
 - GDScript: `var x := dict["k"]` fails to infer a type, so write `var x: T = ...`. Assigning an untyped `Array` to an `Array[T]` variable errors at runtime.
 - The deck viewer pauses the tree; its CanvasLayer uses `PROCESS_MODE_ALWAYS`.
-- The project is not a git repo yet.
+
+## Git workflow
+
+`main` is the version that works. Simple changes go straight into it. Bigger ones get their own branch, so they can be tried first, and are then merged into `main` locally. There are no pull requests for now.
+
+```powershell
+git switch -c feature/damage-numbers main   # a branch for a bigger change
+git add -A; git commit -m "Add floating damage numbers"
+git switch main; git merge feature/damage-numbers
+git push                                    # back up main to GitHub
+```
+
+- Branch names: `feature/` for new things, `fix/` for bugs, `balance/` for changes to card numbers, `docs/` for text.
+- Commit the `.uid` and `.import` files that Godot makes. `.godot/` is a local cache and is ignored.
 
 ## Status and next ideas
 

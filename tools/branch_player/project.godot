@@ -1,0 +1,24 @@
+; A separate small app, not part of the game. See main.gd.
+config_version=5
+
+[application]
+
+config/name="Branch Player"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+run/low_processor_mode=true
+boot_splash/show_image=false
+
+[display]
+
+; The main window can't be hidden, so it is a speck without a taskbar button that main.gd moves off the screen.
+; The window you see is a second one, which can be closed to the tray.
+window/size/viewport_width=2
+window/size/viewport_height=2
+window/size/borderless=true
+window/size/no_focus=true
+window/subwindows/embed_subwindows=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

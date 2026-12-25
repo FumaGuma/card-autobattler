@@ -7,9 +7,13 @@ signal deck_pressed
 
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const BattleFx := preload("res://view/battle_fx.gd")
+const BossEntrance := preload("res://view/boss_entrance.gd")
 const Battlefield := preload("res://view/battlefield.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
+const MapMarks := preload("res://view/map_marks.gd")
+const TableLayer := preload("res://view/table_layer.gd")
+const TableLife := preload("res://view/table_life.gd")
 const TowerView := preload("res://view/tower_view.gd")
 const UnitRadii := preload("res://view/unit_radii.gd")
 ## Hit-stop waits this long after a blow, so it freezes on a visible swing or blast instead of the frame before it.
@@ -43,6 +47,9 @@ var _hovered := 0
 var _hover_asked := false
 var _tower_hover_asked := false
 var _radii: UnitRadii
+var _table: TableLife
+var _marks: MapMarks
+var _entrance: BossEntrance
 var _unit_layer: Node2D
 var _fx: BattleFx
 var _hud: BattleHud
@@ -72,6 +79,18 @@ func _ready() -> void:
 	var field := Battlefield.new()
 	field.setup(_seed)
 	add_child(field)
+	var layer := TableLayer.new()
+	add_child(layer)
+	_table = TableLife.new()
+	_table.changed.connect(layer.refresh)
+	add_child(_table)
+	_marks = MapMarks.new()
+	_marks.changed.connect(layer.refresh)
+	layer.add_item(_marks)
+	layer.add_item(_table.pieces)
+	_entrance = BossEntrance.new()
+	_entrance.landed.connect(_on_boss_landed)
+	add_child(_entrance)
 	_sim = BattleSim.new()
 	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.merge_effects(_data["relics"], _relics), _enemy_effects, _tower_config)
 	if _sim.tower:
@@ -84,6 +103,8 @@ func _ready() -> void:
 	_fx = BattleFx.new()
 	_fx.z_index = 2000
 	_fx.impact.connect(_on_impact)
+	_fx.thumped.connect(_on_thump)
+	_fx.boss_arrived.connect(_on_boss_arrived)
 	add_child(_fx)
 	_hud = BattleHud.new()
 	_hud.titles = ["Your army", _enemy_name]
@@ -111,10 +132,31 @@ func _process(delta: float) -> void:
 	_sync_views(delta)
 	# Effects speed up less than the battle does, so they stay visible at 4x.
 	_fx.sync(_sim, _alpha(), delta * sqrt(_speed))
+	_marks.sync(_sim, delta * sqrt(_speed))
+	_entrance.sync(delta * sqrt(_speed))
 	_hud.refresh(_sim)
 	if _screenshot_at >= 0.0 and (_sim.elapsed() >= _screenshot_at or _sim.is_finished()):
 		_screenshot_at = -1.0
 		_save_screenshot.call_deferred()
+
+
+## Pieces near the blow hop, and so do the things around the map.
+func _on_thump(at: Vector2, strength: float, reach: float) -> void:
+	_table.thump(strength)
+	for uid: int in _views:
+		var view: UnitView = _views[uid]
+		view.jolt(strength * (1.0 - view.position.distance_to(at) / reach))
+
+
+func _on_boss_arrived(u: SimUnit) -> void:
+	_entrance.start(u)
+	_table.gutter(1.0)
+
+
+func _on_boss_landed(at: Vector2) -> void:
+	_fx.add_landing(at, 130.0)
+	_marks.add_cracks(at, 68.0, 9)
+	_on_thump(at, 1.0, 900.0)
 
 
 ## Holds are in effect seconds, so like the other effects they shorten less than the battle does at 4x.
@@ -220,6 +262,7 @@ func _sync_views(delta: float) -> void:
 			view.setup(u)
 			_views[u.uid] = view
 		view.hovered = u.uid == _hovered
+		view.cheering = _sim.is_finished() and u.side == _sim.winner
 		view.sync(alpha, delta, delta * sqrt(_speed))
 	for uid: int in _views.keys():
 		if not present.has(uid):

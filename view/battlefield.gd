@@ -3,6 +3,7 @@ extends TextureRect
 ## Painted once into a texture when the screen opens, then only shown.
 ## Objects lie outside BattleSim.FIELD, so nothing looks like an obstacle units ignore.
 
+const TableLife := preload("res://view/table_life.gd")
 const SHADER := preload("res://view/battlefield.gdshader")
 const SCREEN := Vector2i(1280, 720)
 ## Painted larger than the window so it stays sharp when the game is scaled up.
@@ -99,11 +100,11 @@ class Props:
 		_candle(Vector2(1250, 684))
 		if sheet.position.x > 200.0:
 			for i in 5:
-				_coin(Vector2(110 + (i % 3) * 21 + _r(-4, 4), 560 + (i / 2) * 19 + _r(-3, 3)))
+				TableLife.draw_coin(self, Vector2(110 + (i % 3) * 21 + _r(-4, 4), 560 + (i / 2) * 19 + _r(-3, 3)))
 			_scroll(Vector2(140, 190))
 			_dagger(Vector2(1130, 215), 1.2)
-			_die(Vector2(1120, 545), 0.3, 5)
-			_die(Vector2(1160, 566), -0.5, 3)
+			TableLife.draw_die(self, Vector2(1120, 545), 0.3, 5)
+			TableLife.draw_die(self, Vector2(1160, 566), -0.5, 3)
 
 	func _draw_battle() -> void:
 		var mid := F.get_center().x
@@ -118,14 +119,10 @@ class Props:
 		for side in 2:
 			var x := F.position.x + 30.0 if side == 0 else F.end.x - 30.0
 			draw_line(Vector2(x, F.position.y + 26), Vector2(x, F.end.y - 26), Color(Palette.SIDE[side].darkened(0.35), 0.55), 3.0, true)
-		# Things left on the table
-		_candle(Vector2(38, 672))
-		_candle(Vector2(1238, 668))
-		for i in 5:
-			_coin(Vector2(150 + i * 19 + _r(-4, 4), 672 + _r(-12, 14)))
+		# Things left on the table. The flames, coins and dice move, so `table_life.gd` draws them.
+		for at: Vector2 in TableLife.CANDLES:
+			_candle(at, false)
 		_dagger(Vector2(560, 668), -0.12)
-		_die(Vector2(985, 662), 0.3, 5)
-		_die(Vector2(1022, 681), -0.5, 3)
 		_scroll(Vector2(330, 676))
 
 	func _map_hill(at: Vector2) -> void:
@@ -143,7 +140,7 @@ class Props:
 			var l := 34.0 if i % 2 == 0 else 18.0
 			draw_colored_polygon(PackedVector2Array([at + d * l, at + d.rotated(0.7) * 6.0, at, at + d.rotated(-0.7) * 6.0]), c)
 
-	func _candle(at: Vector2) -> void:
+	func _candle(at: Vector2, lit := true) -> void:
 		for i in 12:
 			draw_circle(at + Vector2(0, -30), 150.0 - i * 11.0, Color(1.0, 0.62, 0.22, 0.014))
 		_shadow(at + Vector2(2, 3), 20.0)
@@ -151,19 +148,8 @@ class Props:
 		draw_circle(at, 13.0, Color(0.30, 0.23, 0.11))
 		draw_rect(Rect2(at + Vector2(-7, -27), Vector2(14, 29)), Color(0.80, 0.74, 0.60))
 		draw_rect(Rect2(at + Vector2(2, -27), Vector2(5, 29)), Color(0.64, 0.56, 0.42))
-		_flame(at + Vector2(0, -30), 0.8)
-
-	func _flame(at: Vector2, s: float) -> void:
-		for layer: Array in [[9.0, Color(1.0, 0.45, 0.12)], [6.0, Color(1.0, 0.75, 0.25)], [3.0, Color(1.0, 0.96, 0.75)]]:
-			var w: float = layer[0] * s
-			var color: Color = layer[1]
-			draw_circle(at, w * 0.8, color)
-			draw_colored_polygon(PackedVector2Array([at + Vector2(-w * 0.76, -w * 0.2), at + Vector2(w * 0.76, -w * 0.2), at + Vector2(0, -w * 2.3)]), color)
-
-	func _coin(at: Vector2) -> void:
-		draw_circle(at + Vector2(1.5, 3), 9.0, Color(0, 0, 0, 0.4))
-		draw_circle(at, 9.0, Color(0.55, 0.42, 0.16))
-		draw_circle(at, 6.8, Color(0.72, 0.57, 0.24))
+		if lit:
+			TableLife.draw_flame(self, at + TableLife.WICK, 0.8)
 
 	func _dagger(at: Vector2, angle: float) -> void:
 		for pass_index in 2:
@@ -176,16 +162,6 @@ class Props:
 			draw_rect(Rect2(-15, -14, 6, 28), shade if dark else Color(0.55, 0.42, 0.18))
 			draw_rect(Rect2(-46, -4, 32, 8), shade if dark else Color(0.24, 0.12, 0.09))
 			draw_circle(Vector2(-49, 0), 6.0, shade if dark else Color(0.55, 0.42, 0.18))
-		draw_set_transform(Vector2.ZERO)
-
-	func _die(at: Vector2, angle: float, pips: int) -> void:
-		draw_set_transform(at + Vector2(2, 5), angle)
-		draw_rect(Rect2(-11, -11, 22, 22), Color(0, 0, 0, 0.4))
-		draw_set_transform(at, angle)
-		draw_rect(Rect2(-11, -11, 22, 22), Color(0.74, 0.69, 0.58))
-		var spots := [Vector2(-5.5, -5.5), Vector2(5.5, 5.5), Vector2(0, 0), Vector2(5.5, -5.5), Vector2(-5.5, 5.5)]
-		for i in pips:
-			draw_circle(spots[i], 2.2, INK)
 		draw_set_transform(Vector2.ZERO)
 
 	func _scroll(at: Vector2) -> void:
