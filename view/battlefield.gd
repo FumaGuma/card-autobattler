@@ -4,7 +4,6 @@ extends TextureRect
 ## Objects lie outside BattleSim.FIELD, so nothing looks like an obstacle units ignore.
 
 const TableLife := preload("res://view/table_life.gd")
-const Terrain := preload("res://view/terrain.gd")
 const SHADER := preload("res://view/battlefield.gdshader")
 const SCREEN := Vector2i(1280, 720)
 ## Painted larger than the window so it stays sharp when the game is scaled up.
@@ -40,19 +39,6 @@ func _paint(sheet: Rect2, seed_value: int, menu: bool) -> void:
 	paint.set_shader_parameter("field_half", sheet.size * 0.5)
 	paint.set_shader_parameter("side_a", Palette.SIDE[0])
 	paint.set_shader_parameter("side_b", Palette.SIDE[1])
-	var land := Terrain.new().setup(sheet, seed_value)
-	var labels: Array[Dictionary] = []
-	if not menu:
-		labels = land.labels(sheet.grow(-30.0))
-	paint.set_shader_parameter("hills", land.hills)
-	paint.set_shader_parameter("ridges", land.ridges)
-	paint.set_shader_parameter("phase", land.phase)
-	paint.set_shader_parameter("height_step", Terrain.STEP)
-	paint.set_shader_parameter("index_every", float(Terrain.INDEX_EVERY))
-	var gaps := PackedVector3Array()
-	for i in 4:
-		gaps.append(Vector3(labels[i]["pos"].x, labels[i]["pos"].y, 13.0) if i < labels.size() else Vector3.ZERO)
-	paint.set_shader_parameter("labels", gaps)
 	if menu:
 		paint.set_shader_parameter("side_tint", 0.0)
 		paint.set_shader_parameter("ink_lines", 0.55)
@@ -63,8 +49,6 @@ func _paint(sheet: Rect2, seed_value: int, menu: bool) -> void:
 	props.rng.seed = seed_value
 	props.menu = menu
 	props.sheet = sheet
-	props.land = land
-	props.labels = labels
 	port.add_child(props)
 	if not menu:
 		port.add_child(_top_shade())
@@ -92,12 +76,9 @@ class Props:
 
 	const INK := Color(0.2, 0.13, 0.08)
 	const F := BattleSim.FIELD
-	const COMPASS := Vector2(1135, 540)
 	var rng := RandomNumberGenerator.new()
 	var menu := false
 	var sheet := F
-	var land: Terrain
-	var labels: Array[Dictionary] = []
 
 	func _r(a: float, b: float) -> float:
 		return rng.randf_range(a, b)
@@ -131,16 +112,10 @@ class Props:
 		while y < F.end.y - 12.0:
 			draw_line(Vector2(mid, y), Vector2(mid, minf(y + 11.0, F.end.y - 8.0)), Color(INK, 0.5), 2.0)
 			y += 20.0
-		for at in land.peaks(F.grow(-22.0)):
-			if at.distance_to(COMPASS) > 60.0:
-				_map_hill(at + Vector2(0, 5))
-		for label in labels:
-			var text: String = label["text"]
-			var width := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			draw_set_transform(label["pos"], label["angle"])
-			draw_string(ThemeDB.fallback_font, Vector2(-width * 0.5, 3.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.5))
-			draw_set_transform(Vector2.ZERO)
-		_compass(COMPASS)
+		for i in 9:
+			for side in 2:
+				_map_hill(Vector2(_r(120, 1160), F.position.y + _r(24, 40) if side == 0 else F.end.y - _r(12, 24)))
+		_compass(Vector2(1135, 540))
 		for side in 2:
 			var x := F.position.x + 30.0 if side == 0 else F.end.x - 30.0
 			draw_line(Vector2(x, F.position.y + 26), Vector2(x, F.end.y - 26), Color(Palette.SIDE[side].darkened(0.35), 0.55), 3.0, true)

@@ -7,12 +7,15 @@ signal speed_changed(value: float)
 signal deck_pressed
 
 const VictoryPopup := preload("res://ui/victory_popup.gd")
+const ArmyPlate := preload("res://ui/army_plate.gd")
+const BattleClock := preload("res://ui/battle_clock.gd")
 const EnergyBar := preload("res://ui/energy_bar.gd")
 const QueueCard := preload("res://ui/queue_card.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
 const PREVIEW_SIZE := 3
 const PANEL_WIDTH := 390.0
+const PLATE_HEIGHT := 32.0
 const PLAYED_SLIDE := 58.0
 const CARD_SIZE := Vector2((PANEL_WIDTH - 16) / PREVIEW_SIZE, 46)
 const CARD_STEP := CARD_SIZE.x + 4.0
@@ -21,7 +24,7 @@ const RESULT_TEXT := {1: "Defeat", 2: "Draw"}
 
 var titles: Array = ["Your army", "Enemy"]
 
-var _titles: Array[Label] = []
+var _plates: Array[ArmyPlate] = []
 var _energy_bars: Array[EnergyBar] = []
 var _energy_labels: Array[Label] = []
 var _cards: Array = []
@@ -36,7 +39,7 @@ var _slides: Array[Tween] = [null, null]
 var _anim_speed := 1.0
 var _root: Control
 var _relic_row: RelicRow
-var _timer_label: Label
+var _clock: BattleClock
 var _seed_label: Label
 var _result_shown := false
 var _result_box: ColorRect
@@ -74,7 +77,7 @@ func set_defs(defs: Dictionary) -> void:
 func refresh(sim: BattleSim) -> void:
 	for side in 2:
 		var state := sim.sides[side]
-		_titles[side].text = "%s   %d cards left · %d on field" % [titles[side], state.draw_pile.size(), sim.alive_count(side)]
+		_plates[side].show_counts(titles[side], state.draw_pile.size(), sim.alive_count(side))
 		_energy_bars[side].set_energy(state.energy, state.max_energy)
 		_energy_labels[side].text = "%4.1f / %d" % [state.energy, int(state.max_energy)]
 		if _waiting[side] == 0 and _departed[side] < _played[side]:
@@ -95,8 +98,7 @@ func refresh(sim: BattleSim) -> void:
 			else:
 				card.show_card(sim.defs[upcoming[i]], sim.card_cost(side, upcoming[i]))
 	_relic_row.show_triggers(sim.sides[0].relic_triggers)
-	var remaining := maxf(0.0, BattleSim.TIME_LIMIT - sim.elapsed())
-	_timer_label.text = "%d:%02d" % [floori(remaining / 60.0), int(remaining) % 60]
+	_clock.show_time(maxf(0.0, BattleSim.TIME_LIMIT - sim.elapsed()), BattleSim.TIME_LIMIT)
 	_seed_label.text = "seed %d" % sim.seed_value
 	if sim.is_finished() and not _result_shown:
 		_result_shown = true
@@ -162,13 +164,13 @@ func _result_line(sim: BattleSim) -> String:
 
 func _build_side_panel(side: int) -> Control:
 	var box := VBoxContainer.new()
-	box.position = Vector2(16, 10) if side == 0 else Vector2(1280 - 16 - PANEL_WIDTH, 10)
+	box.position = Vector2(16, 4) if side == 0 else Vector2(1280 - 16 - PANEL_WIDTH, 4)
 	box.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	box.add_theme_constant_override("separation", 4)
 
-	var title := UiKit.heading(titles[side], 18, Palette.SIDE[side].lightened(0.15))
-	box.add_child(title)
-	_titles.append(title)
+	var plate: ArmyPlate = ArmyPlate.new().setup(side, titles[side], Vector2(PANEL_WIDTH, PLATE_HEIGHT))
+	box.add_child(plate)
+	_plates.append(plate)
 
 	var energy_row := HBoxContainer.new()
 	energy_row.add_theme_constant_override("separation", 12)
@@ -204,9 +206,8 @@ func _build_center_panel() -> Control:
 	box.custom_minimum_size = Vector2(width, 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	_timer_label = UiKit.heading("", 28)
-	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_timer_label)
+	_clock = BattleClock.new()
+	box.add_child(_clock)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
