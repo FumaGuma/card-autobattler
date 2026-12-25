@@ -14,6 +14,8 @@ godot --path . --editor             # open editor
 godot --headless --path . --import  # rebuild class cache after adding a class_name script or an asset
 ```
 
+The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
+
 Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen=start|run|battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
 ## Layout

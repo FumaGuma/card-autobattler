@@ -12,6 +12,10 @@ var _args: Dictionary
 func _ready() -> void:
 	UiKit.use_default_font()
 	_args = Args.parse()
+	if _args.has("screenshot"):
+		# Keeps screenshots at the base size instead of the monitor's.
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(1280, 720)
 	_data = GameData.load_data()
 	_deck_viewer = DeckViewer.new().setup(_data["units"])
 	add_child(_deck_viewer)
@@ -21,9 +25,13 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.keycode == KEY_D and not _deck_viewer.is_open():
+	if key == null or not key.pressed or key.echo or _deck_viewer.is_open():
+		return
+	if key.keycode == KEY_D:
 		_open_deck()
 		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_ESCAPE:
+		get_tree().quit()
 
 
 func _start_run() -> void:
