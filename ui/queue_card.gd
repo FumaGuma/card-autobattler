@@ -44,13 +44,14 @@ func mark_played() -> void:
 	queue_redraw()
 
 
-func show_card(def: Dictionary) -> void:
+## `cost` is what the card costs right now, which relics can change.
+func show_card(def: Dictionary, cost: float) -> void:
 	if _def == def and _note.is_empty():
 		return
 	_def = def
 	_note = ""
 	_gem.visible = true
-	_gem.setup("gem", str(int(def["cost"])), 25.0)
+	_gem.setup("gem", str(int(cost)), 25.0)
 	_gem.queue_redraw()
 	queue_redraw()
 

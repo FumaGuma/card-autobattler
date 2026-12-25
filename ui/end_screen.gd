@@ -4,6 +4,7 @@ extends Control
 signal new_run_pressed
 signal deck_pressed
 
+const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
 const RouteMap := preload("res://ui/route_map.gd")
 
@@ -38,6 +39,11 @@ func _ready() -> void:
 	route.custom_minimum_size.x = 760
 	route.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(route)
+
+	if not _run.relics.is_empty():
+		var relics := RelicRow.new().setup(_run.data["relics"], _run.relics, 46.0)
+		relics.alignment = BoxContainer.ALIGNMENT_CENTER
+		column.add_child(relics)
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER

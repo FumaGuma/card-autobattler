@@ -2,7 +2,7 @@
 
 A roguelike deck-building autobattler prototype in Godot 4.4 (GDScript, Compatibility renderer).
 
-The player drafts unit cards Slay the Spire–style (pick 1 of 3 at the start of a run and after each win). In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
+The player drafts unit cards Slay the Spire–style (pick 1 of 3 at the start of a run and after each win) and collects relics, bonuses that last the whole run. In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
 
 ## Running
 
@@ -16,17 +16,18 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen=start|run|battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--screen=start|relic|run|battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `data/units.json` | All content: units, decks, encounters, run settings |
-| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, draft offers), `card_text.gd` (rules text generated from data) |
+| `data/relics.json` | Relics: name, icon, text and effect numbers |
+| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, relics, offers), `card_text.gd` (rules text generated from data) |
 | `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
-| `ui/` | Screens and widgets built in code: run screen, draft, deck viewer (D key), end screen, battle HUD, card widget. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
-| `game/game.gd` | Screen flow: starting card pick → run screen → battle → draft → … → end |
+| `ui/` | Screens and widgets built in code: run screen, draft, relic pick, deck viewer (D key), end screen, battle HUD, card widget. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
+| `game/game.gd` | Screen flow: starting card pick → relic pick → run screen → battle → draft (→ relic pick) → … → end |
 | `tools/` | Headless balance tools (see below) |
 | `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
 | `assets/fonts/` | Alegreya SC (headings) and Alegreya Sans (text), both under the SIL Open Font License |
@@ -35,6 +36,7 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 
 - **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive. Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
 - **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
+- **Relics:** pick 1 of 3 at the start of a run, after the first card, and after winning an encounter marked `"relic": true` (floors 2 and 4). Relics can't be skipped and never repeat within a run.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
 ## Unit data fields
@@ -49,15 +51,24 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 
 Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`.
 
+## Relic data fields
+
+`relics.json` → `relics.<id>`: `name`, `icon`, `accent` (icon color), `text` and `effect`.
+
+- `effect` holds numbers under keys that no other relic uses. A run merges them into one dictionary (`RunState.relic_effects`). Battle effects are read in `battle_sim.gd` through `SideState.relic("key")`, which is 0 without the relic; card reward effects are read in `run_state.gd`.
+- `text` fills in effect numbers from `{key}`, or `{key_pct}` for a share shown as a percentage.
+- Call `state.note_relic("key")` when an effect goes off, and its icon flashes in battle.
+- The sim takes effects for either side, so enemies could carry relics too.
+
 ## Balance tools
 
 ```powershell
 godot --headless --path . --script res://tools/sim_runner.gd -- --games=200 --enemy=orc_warband --player-cards=ballista --set="archer.range=150"
-godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity drafting bots
+godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity drafting bots, random relics; --relics=none or --relics=id,id
 godot --headless --path . --script res://tools/trace.gd -- --seed=7 --enemy=orc_scouts   # one battle timeline
 ```
 
-Current targets:
+Current targets, from before relics were added (check them with `--relics=none`):
 
 - The starter deck beats floor 1 about 70% of the time.
 - Drafting must matter: the skip bot should clearly lose to the random bot, which should lose to the rarity bot.
@@ -73,7 +84,7 @@ Current targets:
 
 ## Status and next ideas
 
-Working: the battle sim, 16 draftable cards, 4 tokens, 8 enemy units, the run loop, drafting, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
+Working: the battle sim, 16 draftable cards, 4 tokens, 8 enemy units, the run loop, drafting, 16 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 
@@ -85,4 +96,4 @@ Next candidates:
   - Positioning: Engineer, Cavalry, Phalanx.
   - Snowballing: Squire, Vampire Lord, Mercenary.
   - Status effects: Frost Mage, Poisoner, Shield Priest.
-- Run features: unit tags and draft bias, a pre-battle peek at the first cards, a branching map, relics, upgrades and card removal, and an in-game credits screen.
+- Run features: unit tags and draft bias, a pre-battle peek at the first cards, a branching map, upgrades and card removal, and an in-game credits screen.

@@ -6,6 +6,7 @@ signal fight_pressed
 signal deck_pressed
 
 const Badge := preload("res://ui/badge.gd")
+const RelicRow := preload("res://ui/relic_row.gd")
 const RouteMap := preload("res://ui/route_map.gd")
 
 var _run: RunState
@@ -78,6 +79,8 @@ func _header() -> Control:
 	row.add_child(UiKit.gap(14))
 	row.add_child(Badge.new().setup("heart", "", 24))
 	row.add_child(UiKit.heading("%d / %d" % [_run.hp, _run.max_hp], 24))
+	row.add_child(UiKit.gap(14))
+	row.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	row.add_child(UiKit.spacer(false))
 	row.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
 	return row

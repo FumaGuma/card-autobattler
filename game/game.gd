@@ -1,6 +1,8 @@
 extends Node
-## Run flow: starting card pick -> run screen -> battle -> card draft -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --screen=start|run|battle|draft|deck|end --screenshot=path.png
+## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) -> run screen ... -> end screen.
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --screen=start|relic|run|battle|draft|deck|end --screenshot=path.png
+
+const RelicScreen := preload("res://ui/relic_screen.gd")
 
 var _data: Dictionary
 var _run: RunState
@@ -40,6 +42,9 @@ func _start_run() -> void:
 	_run.start(_data, seed_value)
 	for id in String(_args.get("debug-deck", "")).split(",", false):
 		_run.take_card(id)
+	for id in String(_args.get("debug-relics", "")).split(",", false):
+		_run.take_relic(id)
+	_run.relic_due = true
 	_show_start_pick()
 
 
@@ -54,6 +59,23 @@ func _show_start_pick() -> void:
 	var screen := DraftScreen.new().setup(_run, _run.make_offers(), true)
 	screen.picked.connect(func(id: String) -> void:
 		_run.take_card(id)
+		_continue_run())
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+## After a card pick: the relic pick if one is due, otherwise on to the map.
+func _continue_run() -> void:
+	if _run.relic_due:
+		_show_relic_pick()
+	else:
+		_show_run_screen()
+
+
+func _show_relic_pick() -> void:
+	var screen := RelicScreen.new().setup(_run, _run.make_relic_offers())
+	screen.picked.connect(func(id: String) -> void:
+		_run.take_relic(id)
 		_show_run_screen())
 	screen.deck_pressed.connect(_open_deck)
 	_set_screen(screen)
@@ -68,7 +90,7 @@ func _show_run_screen() -> void:
 
 func _start_battle() -> void:
 	var encounter := _run.current_encounter()
-	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"])
+	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics)
 	battle.finished.connect(_on_battle_finished)
 	_set_screen(battle)
 
@@ -87,10 +109,10 @@ func _show_draft() -> void:
 	var screen := DraftScreen.new().setup(_run, _run.make_offers())
 	screen.picked.connect(func(id: String) -> void:
 		_run.take_card(id)
-		_show_run_screen())
+		_continue_run())
 	screen.skipped.connect(func() -> void:
 		_run.skip_reward()
-		_show_run_screen())
+		_continue_run())
 	screen.deck_pressed.connect(_open_deck)
 	_set_screen(screen)
 
@@ -109,6 +131,8 @@ func _open_deck() -> void:
 func _apply_debug_args() -> void:
 	var screen: String = _args.get("screen", "")
 	match screen:
+		"relic":
+			_show_relic_pick()
 		"run":
 			_show_run_screen()
 		"battle":

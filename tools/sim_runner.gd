@@ -2,8 +2,10 @@ extends SceneTree
 ## Headless balance runner for one matchup.
 ## Usage: godot --headless --path . --script res://tools/sim_runner.gd -- --games=500 --player=player_starter --enemy=orc_scouts --enemy-regen=1.2 --set="archer.range=150;orc_grunt.hp=90"
 ## --player-cards=id,id adds cards to the player deck for "what if I drafted X" checks.
+## --relics=id,id gives the player relics.
 
 var _enemy_regen := 1.0
+var _relics := {}
 
 
 func _init() -> void:
@@ -16,6 +18,8 @@ func _init() -> void:
 		player_deck.append(id)
 	var enemy_deck: Array = data["decks"][args.get("enemy", "orc_scouts")]
 	_enemy_regen = float(args.get("enemy-regen", "1.0"))
+
+	_relics = RunState.merge_effects(data["relics"], String(args.get("relics", "")).split(",", false))
 
 	var wins := [0, 0, 0]
 	var leftover := [0.0, 0.0]
@@ -55,7 +59,7 @@ func _init() -> void:
 
 func _run(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int) -> BattleSim:
 	var sim := BattleSim.new()
-	sim.setup(data["units"], player_deck, enemy_deck, seed_value, 1.0, _enemy_regen)
+	sim.setup(data["units"], player_deck, enemy_deck, seed_value, 1.0, _enemy_regen, _relics)
 	while not sim.is_finished():
 		sim.step()
 	return sim
@@ -86,7 +90,8 @@ func _accumulate(totals: Dictionary, stats: Dictionary) -> void:
 
 func _print_unit_table(totals: Dictionary, defs: Dictionary) -> void:
 	print("%-14s %5s %9s %9s %9s %8s %8s" % ["unit", "cost", "deployed", "dmg/unit", "heal/unit", "per cost", "survive"])
-	var ids := totals.keys()
+	# Relic damage has no unit or cost of its own, so it stays out of this table.
+	var ids := totals.keys().filter(func(id: String) -> bool: return defs.has(id))
 	ids.sort()
 	for id: String in ids:
 		var t: Dictionary = totals[id]

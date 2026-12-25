@@ -17,6 +17,7 @@ var _enemy_deck: Array = []
 var _seed := 0
 var _enemy_regen := 1.0
 var _enemy_name := "Enemy"
+var _relics: Array = []
 var _sim: BattleSim
 var _views: Dictionary = {}
 var _accumulator := 0.0
@@ -32,13 +33,14 @@ var _screenshot_path := ""
 var _screenshot_at := -1.0
 
 
-func setup(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int, enemy_regen: float, enemy_name: String) -> BattleView:
+func setup(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int, enemy_regen: float, enemy_name: String, relics: Array = []) -> BattleView:
 	_data = data
 	_player_deck = player_deck
 	_enemy_deck = enemy_deck
 	_seed = seed_value
 	_enemy_regen = enemy_regen
 	_enemy_name = enemy_name
+	_relics = relics
 	return self
 
 
@@ -60,10 +62,11 @@ func _ready() -> void:
 	_hud = BattleHud.new()
 	_hud.titles = ["Your army", _enemy_name]
 	add_child(_hud)
+	_hud.show_relics(_data["relics"], _relics)
 	_hud.speed_changed.connect(func(value: float) -> void: _speed = value)
 	_hud.result_closed.connect(func() -> void: finished.emit(_sim.winner, _sim.army_value(1)))
 	_sim = BattleSim.new()
-	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen)
+	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.merge_effects(_data["relics"], _relics))
 
 
 func _exit_tree() -> void:

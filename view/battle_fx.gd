@@ -18,6 +18,7 @@ const THRUST_RANGE := 20.0
 const HEAVY_SCALE := 1.3
 const BOMB_LOB := 0.22
 const DUST := Color(0.75, 0.68, 0.5, 0.7)
+const LIGHTNING := Color(0.62, 0.86, 1.0)
 const BOLT := Color(0.72, 0.45, 1.0)
 const SMOKE := Color(0.25, 0.22, 0.2, 0.6)
 const NUMBER_TIME := 0.75
@@ -255,13 +256,43 @@ func _watch_blasts() -> void:
 			continue
 		var at: Vector2 = effect["pos"]
 		var radius := float(effect["radius"])
-		if effect["kind"] == "explosion":
-			_hold = maxf(_hold, HOLD_BIG)
+		match effect["kind"]:
+			"lightning":
+				_add_lightning(at, radius)
+				continue
+			"rally":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.8, "color": Color(Palette.ELITE, 0.5), "age": 0.0, "time": 0.4})
+				continue
+			"revive":
+				_add_revival(at, radius)
+				continue
+			"explosion":
+				_hold = maxf(_hold, HOLD_BIG)
 		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
 		for i in 8:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
 		for i in 16:
 			_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(2.0, 5.0) * radius, randf_range(0.25, 0.5), 2.5, Palette.EXPLOSION.lightened(0.25), true, 200.0)
+
+
+func _add_lightning(at: Vector2, radius: float) -> void:
+	_hold = maxf(_hold, HOLD_BIG)
+	var points := PackedVector2Array([at])
+	while points[-1].y > -20.0:
+		points.append(points[-1] + Vector2(randf_range(-26, 26), randf_range(-46, -24)))
+	_shots.append({"kind": "lightning", "pos": at, "points": points, "size": radius, "color": LIGHTNING, "age": 0.0, "time": 0.35})
+	_shots.append({"kind": "ring", "pos": at, "size": radius * 3.0, "color": LIGHTNING, "age": 0.0, "time": 0.35})
+	for i in 14:
+		_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(90, 260), randf_range(0.2, 0.4), 2.0, LIGHTNING.lightened(0.3), true, 200.0)
+
+
+## A pillar of fire around a unit that refuses to die.
+func _add_revival(at: Vector2, radius: float) -> void:
+	_hold = maxf(_hold, HOLD_BIG)
+	_shots.append({"kind": "deploy", "pos": at + Vector2(0, radius), "size": radius * 2.2, "color": Palette.EXPLOSION, "age": 0.0, "time": 0.8})
+	for i in 26:
+		var offset := Vector2(randf_range(-1, 1), randf_range(-0.2, 0.8)) * radius * 1.6
+		_emit(at + offset, Vector2(randf_range(-25, 25), randf_range(-190, -70)), randf_range(0.5, 0.95), randf_range(2.5, 5.0), Palette.EXPLOSION.lightened(randf() * 0.35))
 
 
 func _emit(at: Vector2, velocity: Vector2, life: float, size: float, color: Color, streak := false, gravity := 0.0) -> void:
@@ -337,6 +368,9 @@ func _draw_shot(shot: Dictionary) -> void:
 			draw_circle(pos, size * spread, Color(color, 0.35 * fade), true, -1.0, true)
 			draw_circle(pos, size * 0.6 * spread, Color(1.0, 0.9, 0.6, 0.8 * fade * fade), true, -1.0, true)
 			draw_arc(pos, size * spread, 0.0, TAU, 40, Color(color.lightened(0.3), fade), 1.0 + 4.0 * fade, true)
+		"lightning":
+			draw_polyline(shot["points"], Color(color, 0.35 * fade), 12.0, true)
+			draw_polyline(shot["points"], Color(1, 1, 1, fade), 1.0 + 3.0 * fade, true)
 		"deploy":
 			_draw_beam(pos, size * (1.1 - 0.7 * t), Color(color, 0.75 * fade))
 			_draw_ground_ring(pos, size * (0.6 + 1.7 * ease(t, 0.4)), Color(color, fade), 1.0 + 3.0 * fade)
