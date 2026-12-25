@@ -72,7 +72,7 @@ func _ready() -> void:
 	page.add_child(enemies)
 
 	if _run.last_damage > 0:
-		var loss := UiKit.label("Your last battle was lost: the army took %d damage." % _run.last_damage, 18, Palette.WAX)
+		var loss := UiKit.label("Your last battle was lost: the army took %d damage and found %d gold." % [_run.last_damage, _run.last_gold], 18, Palette.WAX)
 		loss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		page.add_child(loss)
 
@@ -88,6 +88,9 @@ func _header() -> Control:
 	row.add_child(UiKit.gap(14))
 	row.add_child(Badge.new().setup("heart", "", 24))
 	row.add_child(UiKit.heading("%d / %d" % [_run.hp, _run.max_hp], 24))
+	row.add_child(UiKit.gap(4))
+	row.add_child(Badge.new().setup("coin", "", 24))
+	row.add_child(UiKit.heading(str(_run.gold), 24, Palette.ELITE))
 	row.add_child(UiKit.gap(14))
 	row.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	row.add_child(UiKit.spacer(false))

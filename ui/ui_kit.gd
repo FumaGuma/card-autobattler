@@ -107,6 +107,7 @@ static func style_button(b: Button, color := Palette.LEATHER, side_margin := 10.
 		"normal": [color, Palette.BRASS.darkened(0.2)],
 		"hover": [color.lightened(0.12), Palette.BRASS.lightened(0.25)],
 		"pressed": [color.darkened(0.3), Palette.BRASS],
+		"disabled": [Palette.PAPER_DARK.darkened(0.25), Palette.PAPER_DARK.darkened(0.45)],
 	}
 	for state: String in looks:
 		var style := panel_style(looks[state][0], looks[state][1], 2, 6)
@@ -123,6 +124,7 @@ static func style_button(b: Button, color := Palette.LEATHER, side_margin := 10.
 	b.add_theme_stylebox_override("hover_pressed", b.get_theme_stylebox("pressed"))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, Palette.CREAM)
+	b.add_theme_color_override("font_disabled_color", Color(Palette.INK, 0.7))
 
 
 static func panel_style(bg: Color, border := Color.TRANSPARENT, border_width := 0, radius := 8) -> StyleBoxFlat:

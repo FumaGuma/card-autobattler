@@ -63,6 +63,7 @@ func _run() -> void:
 	_check("and forgets about it later", not _game._leave_note.visible)
 
 	await _check_card_removal(hover)
+	await _check_shop(hover)
 	_game._show_run_screen()
 	await _wait(0.2)
 
@@ -133,6 +134,68 @@ func _check_card_removal(hover: Node) -> void:
 	await _wait(1.0)
 	await _tap(Vector2(500, 450))
 	_check("tapping a card dismisses one copy", run.deck.size() == cards - 1 and _game._screen is RunScreen)
+
+
+func _check_shop(hover: Node) -> void:
+	var run: RunState = _game._run
+	_game._on_battle_finished(BattleSim.Result.PLAYER, 0)
+	await _wait(0.2)
+	await _tap(_center(_find(CardView)))
+	var screen: Node = _game._screen
+	_check("the shop opens after the card of a won battle", "_shop" in screen)
+	run.gold = 1000
+	screen._show_page()
+	await _wait(0.2)
+	var cards := run.deck.size()
+	var card := _find(CardView)
+	await _press(_center(card))
+	await _wait(0.5)
+	_check("holding a card in the shop shows its details", hover._panel != null)
+	await _lift(_center(card))
+	_check("and buys nothing", run.gold == 1000 and run.deck.size() == cards)
+	await _tap(_center(card))
+	await _wait(0.1)
+	_check("tapping it buys it", run.gold < 1000 and run.deck.size() > cards and screen._shop.cards[0] == "")
+	await _tap(_center(_button("100 gold")))
+	_check("tapping a relic's price buys it", screen._shop.relics.has(""))
+	await _tap(_center(_button("Reroll: 10 gold")))
+	_check("rerolling fills the shelves", screen._shop.rerolls == 1 and not screen._shop.cards.has(""))
+	var gold := run.gold
+	cards = run.deck.size()
+	await _tap(_center(_button("Dismiss a card: 40 gold")))
+	await _wait(0.2)
+	await _tap(_center(_button("Back to the shop")))
+	_check("backing out of dismissing a card costs nothing", "_shop" in _game._screen and run.gold == gold)
+	await _tap(_center(_button("Dismiss a card: 40 gold")))
+	await _wait(0.2)
+	await _tap(_center(_find(CardView)))
+	_check("dismissing a card costs gold and leads back to the shop", "_shop" in _game._screen and run.gold == gold - 40 and run.deck.size() == cards - 1)
+	screen = _game._screen
+	# Without a window Godot reports lines of text twice as high as they are, so only a window shows what fits.
+	if DisplayServer.get_name() != "headless":
+		screen._shop.cards = _tallest_cards(5)
+		screen._shop.relics.assign(["witching_moon", "grave_candle"])
+		screen._show_page()
+		await _wait(0.2)
+		_check("the longest cards and relics fit in the shop", root.get_visible_rect().encloses(_button("  Leave the shop  ").get_global_rect()))
+	await _tap(_center(_button("  Leave the shop  ")))
+	_check("leaving the shop leads to the map", _game._screen is RunScreen)
+
+
+func _tallest_cards(count: int) -> Array[String]:
+	var units: Dictionary = _game._run.data["units"]
+	var heights := {}
+	for id: String in units:
+		if units[id].has("rarity"):
+			var card := CardView.new().setup(id, units)
+			card.size.x = card.custom_minimum_size.x
+			_game._screen.add_child(card)
+			heights[id] = card.get_combined_minimum_size().y
+			card.free()
+	var ids: Array[String] = []
+	ids.assign(heights.keys())
+	ids.sort_custom(func(a: String, b: String) -> bool: return heights[a] > heights[b])
+	return ids.slice(0, count)
 
 
 func _check(what: String, ok: bool) -> void:

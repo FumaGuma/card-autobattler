@@ -1,5 +1,5 @@
 extends Control
-## After beating an elite: send one card away for good, or keep them all.
+## After beating an elite or in a shop: send one card away for good, or keep them all.
 
 signal picked(id: String)
 signal skipped
@@ -9,10 +9,12 @@ const FactionRow := preload("res://ui/faction_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
 
 var _run: RunState
+var _skip_text := ""
 
 
-func setup(run: RunState) -> Control:
+func setup(run: RunState, skip_text := "Keep them all") -> Control:
 	_run = run
+	_skip_text = skip_text
 	return self
 
 
@@ -32,7 +34,7 @@ func _ready() -> void:
 	header.add_child(UiKit.gap(14))
 	header.add_child(FactionRow.new().setup(_run.deck, defs))
 	header.add_child(UiKit.spacer(false))
-	header.add_child(UiKit.button("Keep them all", func() -> void: skipped.emit(), 18))
+	header.add_child(UiKit.button(_skip_text, func() -> void: skipped.emit(), 18))
 	column.add_child(header)
 
 	column.add_child(Ribbon.new().setup("Dismiss a card", 40, Palette.BRASS.darkened(0.45)))

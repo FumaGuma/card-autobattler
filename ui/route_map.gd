@@ -4,6 +4,7 @@ extends Control
 const InfoPanel := preload("res://ui/info_panel.gd")
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const TowerView := preload("res://view/tower_view.gd")
+const Badge := preload("res://ui/badge.gd")
 const NODE_RADIUS := 25.0
 const BOSS_RADIUS := 31.0
 ## Up and down steps that keep the route from looking like a straight progress bar.
@@ -24,6 +25,8 @@ func setup(run: RunState, lost_at := -1) -> Control:
 	_lost_at = lost_at
 	custom_minimum_size = Vector2(0, 124)
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	_place_shops.call_deferred()
+	resized.connect(_place_shops)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(queue_redraw)
 	return self
@@ -64,8 +67,31 @@ func _draw() -> void:
 		_draw_floor(i, floors[i])
 
 
+## A coin on the road for each shop still ahead.
+func _place_shops() -> void:
+	for child in get_children():
+		child.queue_free()
+	for i in range(_current, _run.floor_count() - 1):
+		if String(_run.encounters()[i]["shop"]).is_empty() or _lost_at >= 0:
+			continue
+		var bend := 1.0 if i % 2 == 0 else -1.0
+		var at := _curve(_point(i), _road_control(_point(i), _point(i + 1), bend), _point(i + 1), 0.5)
+		var coin := Badge.new().setup("coin", "", 24.0)
+		add_child(coin)
+		coin.size = Vector2.ONE * 24.0
+		coin.position = at - coin.size * 0.5
+		var label := UiKit.heading("Shop", 16, Palette.INK)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(label)
+		label.position = at + Vector2(-label.get_minimum_size().x * 0.5, 9)
+
+
+func _road_control(from: Vector2, to: Vector2, bend: float) -> Vector2:
+	return (from + to) * 0.5 + Vector2(0, 26.0 * bend)
+
+
 func _draw_road(from: Vector2, to: Vector2, walked: bool, bend: float) -> void:
-	var control := (from + to) * 0.5 + Vector2(0, 26.0 * bend)
+	var control := _road_control(from, to, bend)
 	var steps := 26
 	for i in range(5, steps - 5, 2):
 		var a := _curve(from, control, to, float(i) / steps)

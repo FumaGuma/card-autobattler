@@ -5,10 +5,12 @@ extends SceneTree
 ## Relics are picked at random. --relics=none plays without them; --relics=id,id starts with those and picks no others.
 ## --from=N starts at that run seed, so big batches can be split over several processes.
 ## --tower-chance=0 plays without energy towers, 1 puts one in every battle.
+## Every bot but skip spends its gold in shops, on the card its policy likes best until nothing is affordable.
 ## Policies: skip (takes no rewards), random, rarity (highest rarity offered), focus (the strongest faction, and dismisses a Swordsman after elites), favorite (always takes --card=id if offered, else rarity).
 
 const POLICIES := ["skip", "random", "rarity", "focus"]
 const Factions := preload("res://data/factions.gd")
+const Shop := preload("res://sim/shop.gd")
 const RARITY_RANK := {"common": 0, "uncommon": 1, "rare": 2}
 
 
@@ -66,10 +68,12 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 				if not choice.is_empty():
 					run.take_card(choice)
 					picks[choice] = int(picks.get(choice, 0)) + 1
-				if run.relic_due and relics.is_empty():
-					_pick_relic(run, picker)
-				if run.dismissal_due and policy == "focus" and run.deck.has("swordsman"):
-					run.dismiss_card("swordsman")
+			if run.relic_due and relics.is_empty():
+				_pick_relic(run, picker)
+			if run.dismissal_due and policy == "focus" and run.deck.has("swordsman"):
+				run.dismiss_card("swordsman")
+			if not run.shop_due.is_empty() and policy != "skip":
+				_visit_shop(run, policy, picker, data["units"], favorite, picks)
 		faction_cards += int(Factions.count(run.deck, data["units"]).values().max())
 		for id in run.relics:
 			var record: Array = relic_runs.get_or_add(id, [0, 0])
@@ -97,6 +101,20 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 		print("   relic %-18s held=%4d  victory=%5.1f%%" % [id, relic_runs[id][0], 100.0 * relic_runs[id][1] / relic_runs[id][0]])
 
 
+func _visit_shop(run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String, picks: Dictionary) -> void:
+	var shop: Shop = Shop.new().open(run, run.shop_due)
+	while true:
+		var affordable: Array[String] = []
+		for id in shop.cards:
+			if not id.is_empty() and shop.can_afford(shop.card_price(id)):
+				affordable.append(id)
+		if affordable.is_empty():
+			return
+		var choice := _best(affordable, run, policy, picker, defs, favorite)
+		shop.buy_card(shop.cards.find(choice))
+		picks[choice] = int(picks.get(choice, 0)) + 1
+
+
 func _pick_relic(run: RunState, picker: RandomNumberGenerator) -> void:
 	var offers := run.make_relic_offers()
 	if offers.is_empty():
@@ -111,6 +129,10 @@ func _choose(run: RunState, policy: String, picker: RandomNumberGenerator, defs:
 		return ""
 	if policy == "skip":
 		return offers[0] if must_take else ""
+	return _best(offers, run, policy, picker, defs, favorite)
+
+
+func _best(offers: Array[String], run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String) -> String:
 	if policy == "random":
 		return offers[picker.randi_range(0, offers.size() - 1)]
 	if policy == "favorite" and offers.has(favorite):

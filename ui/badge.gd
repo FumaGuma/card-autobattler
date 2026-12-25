@@ -1,5 +1,5 @@
 extends Control
-## Small drawn markers: the energy gem on a card, the wax seal with a card count, the run's heart.
+## Small drawn markers: the energy gem on a card, the wax seal with a card count, the run's heart, a gold coin.
 
 var _kind := "gem"
 var _text := ""
@@ -37,6 +37,11 @@ func _draw() -> void:
 				draw_circle(c + Vector2(x, -0.28) * r, r * 0.5, color, true, -1.0, true)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-0.88, -0.10) * r, c + Vector2(0, -0.45) * r, c + Vector2(0.88, -0.10) * r, c + Vector2(0, 0.92) * r]), color)
 			draw_circle(c + Vector2(-0.48, -0.38) * r, r * 0.15, Color(1, 1, 1, 0.5), true, -1.0, true)
+		"coin":
+			draw_circle(c, r, Palette.INK, true, -1.0, true)
+			draw_circle(c, r * 0.9, Palette.ELITE.darkened(0.1), true, -1.0, true)
+			draw_arc(c, r * 0.66, 0, TAU, 24, Palette.BRASS.darkened(0.25), maxf(1.2, r * 0.13), true)
+			draw_arc(c, r * 0.8, PI * 1.05, PI * 1.6, 12, Color(1, 1, 1, 0.6), maxf(1.0, r * 0.1), true)
 	if _text.is_empty():
 		return
 	var font_size := int(r * (1.2 if _text.length() < 2 else 1.0))

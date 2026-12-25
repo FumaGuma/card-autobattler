@@ -1,11 +1,13 @@
 extends Node
-## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) (-> card dismissal) -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --screen=start|relic|run|battle|draft|dismiss|deck|end --screenshot=path.png --hover=x,y --touch=1
+## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) (-> card dismissal) (-> shop) -> run screen ... -> end screen.
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --screen=start|relic|run|battle|draft|dismiss|shop|deck|end --screenshot=path.png --hover=x,y --touch=1
 
 const DismissScreen := preload("res://ui/dismiss_screen.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const LeaveNote := preload("res://ui/leave_note.gd")
 const RelicScreen := preload("res://ui/relic_screen.gd")
+const Shop := preload("res://sim/shop.gd")
+const ShopScreen := preload("res://ui/shop_screen.gd")
 
 var _data: Dictionary
 var _run: RunState
@@ -68,6 +70,8 @@ func _start_run() -> void:
 	for id in String(_args.get("debug-relics", "")).split(",", false):
 		_run.take_relic(id)
 	_run.relic_due = true
+	if _args.has("gold"):
+		_run.gold = int(_args["gold"])
 	if _args.has("encounter") and not _run.jump_to(_args["encounter"]):
 		push_warning("No encounter with deck %s" % _args["encounter"])
 	if _args.has("tower"):
@@ -101,12 +105,15 @@ func _show_card_pick(is_start: bool) -> void:
 	_set_screen(screen)
 
 
-## After a pick: the relic pick if one is due, then the chance to dismiss a card, otherwise on to the map.
+## After a pick: the relic pick if one is due, then the chance to dismiss a card, then the shop,
+## otherwise on to the map.
 func _continue_run() -> void:
 	if _run.relic_due:
 		_show_relic_pick()
 	elif _run.dismissal_due:
 		_show_dismissal()
+	elif not _run.shop_due.is_empty():
+		_show_shop(Shop.new().open(_run, _run.shop_due))
 	else:
 		_show_run_screen()
 
@@ -128,6 +135,26 @@ func _show_dismissal() -> void:
 	screen.skipped.connect(func() -> void:
 		_run.keep_all_cards()
 		_continue_run())
+	_set_screen(screen)
+
+
+func _show_shop(shop: Shop) -> void:
+	var screen := ShopScreen.new().setup(shop)
+	screen.left.connect(func() -> void:
+		_run.shop_due = ""
+		_continue_run())
+	screen.dismiss_pressed.connect(_show_shop_dismissal.bind(shop))
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+## The gold is only paid once a card is picked.
+func _show_shop_dismissal(shop: Shop) -> void:
+	var screen := DismissScreen.new().setup(_run, "Back to the shop")
+	screen.picked.connect(func(id: String) -> void:
+		shop.dismiss(id)
+		_show_shop(shop))
+	screen.skipped.connect(_show_shop.bind(shop))
 	_set_screen(screen)
 
 
@@ -153,7 +180,7 @@ func _on_battle_finished(winner: int, enemy_value: int) -> void:
 	elif earned_reward:
 		_show_draft()
 	else:
-		_show_run_screen()
+		_continue_run()
 
 
 func _show_end() -> void:
@@ -180,6 +207,10 @@ func _apply_debug_args() -> void:
 			_show_draft()
 		"dismiss":
 			_show_dismissal()
+		"shop":
+			_run.shop_due = "general"
+			_run.relic_due = false
+			_continue_run()
 		"deck":
 			_open_deck()
 		"end":

@@ -39,6 +39,9 @@ func _ready() -> void:
 	header.add_theme_constant_override("separation", 10)
 	header.add_child(Badge.new().setup("heart", "", 24))
 	header.add_child(UiKit.heading("%d / %d" % [_run.hp, _run.max_hp], 24))
+	header.add_child(UiKit.gap(4))
+	header.add_child(Badge.new().setup("coin", "", 24))
+	header.add_child(UiKit.heading(str(_run.gold), 24, Palette.ELITE))
 	header.add_child(UiKit.gap(14))
 	header.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	header.add_child(UiKit.spacer(false))
@@ -48,11 +51,11 @@ func _ready() -> void:
 	column.add_child(header)
 
 	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!", 46))
-	var subtitle_text := "It joins your starting deck for the whole run" if _is_start else "Choose a card to add to your deck"
+	var subtitle_text := "It joins your starting deck for the whole run" if _is_start else "You earned %d gold. Choose a card to add to your deck" % _run.last_gold
 	if _run.reward_min_rarity() != "common":
 		subtitle_text += "  (elite reward: uncommon or better)"
-	if _run.relic_effects().has("draft_copies"):
-		subtitle_text += "  (Silver Mirror: you get two copies)"
+	if _run.relic_effects().has("common_copies"):
+		subtitle_text += "  (Silver Mirror: two copies of a common)"
 	var subtitle := UiKit.label(subtitle_text, 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)

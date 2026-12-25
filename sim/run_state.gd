@@ -24,6 +24,13 @@ var relics: Array[String] = []
 var relic_due := false
 ## True while the player may send a card away: after beating an elite.
 var dismissal_due := false
+## The kind of shop waiting before the next battle, "" for none. Floors marked "shop" have one, won or lost.
+var shop_due := ""
+var gold := 0
+## Gold from the most recent battle.
+var last_gold := 0
+## Cards that shops have removed in this run, which makes the next one pricier.
+var dismissals_bought := 0
 ## The slot each current offer was drawn for, "" on the first pick of a run.
 var offer_slots: Array[String] = []
 var hp := 0
@@ -43,6 +50,7 @@ func start(p_data: Dictionary, p_seed: int) -> void:
 	var config: Dictionary = data["run"]
 	max_hp = int(config["start_hp"])
 	hp = max_hp
+	gold = int(data["shops"]["gold"]["start"])
 	for id in data["decks"][config["start_deck"]]:
 		deck.append(String(id))
 	relic_due = true
@@ -63,11 +71,12 @@ func _draw_route() -> void:
 		encounter["tower"] = picker.randf() < float(data["run"]["tower_chance"])
 
 
-## An encounter together with its floor's kind and relic reward.
+## An encounter together with its floor's kind, relic reward and shop.
 static func _with_stage(encounter: Dictionary, stage: Dictionary) -> Dictionary:
 	var out := encounter.duplicate()
 	out["kind"] = stage.get("kind", "normal")
 	out["relic"] = stage.get("relic", false)
+	out["shop"] = stage.get("shop", "")
 	return out
 
 
@@ -144,16 +153,19 @@ func reward_min_rarity() -> String:
 	return _reward_min_rarity
 
 
-## Applies a battle outcome and advances the floor. Returns true when the player earned a card reward.
+## Applies a battle outcome, pays its gold and advances the floor. Returns true when the player earned a card reward.
 func resolve_battle(winner: int, enemy_value: int) -> bool:
 	var kind: String = current_encounter().get("kind", "normal")
 	var guards_relic: bool = current_encounter().get("relic", false)
+	var shop: String = current_encounter()["shop"]
 	last_damage = 0
 	if winner == BattleSim.Result.ENEMY:
 		last_damage = maxi(1, enemy_value)
 	elif winner == BattleSim.Result.DRAW:
 		last_damage = DRAW_DAMAGE
 	hp -= last_damage
+	last_gold = int(data["shops"]["gold"][kind if winner == BattleSim.Result.PLAYER else "loss"])
+	gold += last_gold
 	if hp <= 0:
 		hp = 0
 		defeated = true
@@ -164,43 +176,69 @@ func resolve_battle(winner: int, enemy_value: int) -> bool:
 	var earned := winner == BattleSim.Result.PLAYER and not is_finished()
 	relic_due = earned and guards_relic
 	dismissal_due = earned and kind == "elite" and deck.size() > 1
-	return earned
+	shop_due = "" if is_finished() else shop
+	return earned and bool(data["run"]["card_after_win"])
 
 
 ## Cards for a new pick. The first pick of a run shows three different factions. After that one offer comes
 ## from the deck's strongest faction, one is flexible (neutral or a bridge card) and one is wild (any faction).
 func make_offers() -> Array[String]:
 	var offers: Array[String] = []
-	var got_rare := false
 	var effects := relic_effects()
 	var leading := leading_factions()
 	var first_pick := floor_index == 0 and added_cards().is_empty()
+	var weights := _reward_weights(first_pick)
 	offer_slots.clear()
 	for i in int(effects.get("draft_size", OFFER_SIZE)):
 		var slot: String = OFFER_SLOTS[mini(i, OFFER_SLOTS.size() - 1)]
-		var fits := _fits_slot.bind(slot, leading)
+		var fits := fits_slot.bind(slot, leading)
 		if first_pick:
 			slot = ""
 			fits = _brings_new_faction.bind(Factions.count(offers, data["units"]))
-		var id := _draw_card(_roll_rarity(), offers, fits)
+		var id := draw_card(weights, offers, fits)
 		if id.is_empty():
 			break
 		if not first_pick and not fits.call(id):
 			slot = "wild"
 		offers.append(id)
 		offer_slots.append(slot)
-		got_rare = got_rare or data["units"][id]["rarity"] == "rare"
-	_rare_pity = 0.0 if got_rare else _rare_pity + RARE_PITY_STEP
+	note_offers(offers)
 	return offers
 
 
+## A plain win offers mostly commons. The first pick and elites draw from better cards.
+func _reward_weights(first_pick: bool) -> Dictionary:
+	if not first_pick and _reward_min_rarity == "common":
+		return data["run"]["card_after_win_weights"]
+	var weights := {}
+	for rarity: String in RARITY_ORDER.slice(RARITY_ORDER.find(_reward_min_rarity)):
+		weights[rarity] = RARITY_WEIGHTS[rarity]
+	return with_pity(weights)
+
+
+## Rarity weights with the rare chance that has built up since the last rare on offer.
+func with_pity(weights: Dictionary) -> Dictionary:
+	var out := weights.duplicate()
+	if float(out.get("rare", 0.0)) > 0.0:
+		out["rare"] += _rare_pity
+	return out
+
+
+## Call with every new set of cards on offer, to keep count of how long rares have stayed away.
+func note_offers(offers: Array[String]) -> void:
+	var got_rare := offers.any(func(id: String) -> bool: return data["units"][id]["rarity"] == "rare")
+	_rare_pity = 0.0 if got_rare else _rare_pity + RARE_PITY_STEP
+
+
 ## A random card for one offer. Small factions lack some rarities, so another rarity that still fits comes
-## next. "" when every card is taken.
-func _draw_card(rarity: String, taken: Array[String], fits: Callable) -> String:
-	var anything := func(_id: String) -> bool: return true
-	var tries: Array = [[rarity, fits]]
-	for other: String in RARITY_ORDER.slice(RARITY_ORDER.find(_reward_min_rarity)):
-		tries.append([other, fits])
+## next. Only cards that pass `allowed` are ever drawn. "" when all of them are taken.
+func draw_card(weights: Dictionary, taken: Array[String], fits: Callable, allowed := Callable()) -> String:
+	var rarity := _roll_rarity(weights)
+	var anything := func(id: String) -> bool: return not allowed.is_valid() or allowed.call(id)
+	var fitting := func(id: String) -> bool: return anything.call(id) and fits.call(id)
+	var tries: Array = [[rarity, fitting]]
+	for other: String in weights:
+		tries.append([other, fitting])
 	tries.append_array([[rarity, anything], ["", anything]])
 	for attempt: Array in tries:
 		var pool := _pool(attempt[0], taken, attempt[1])
@@ -209,7 +247,7 @@ func _draw_card(rarity: String, taken: Array[String], fits: Callable) -> String:
 	return ""
 
 
-func _fits_slot(id: String, slot: String, leading: Array[String]) -> bool:
+func fits_slot(id: String, slot: String, leading: Array[String]) -> bool:
 	var factions := Factions.of(data["units"][id])
 	match slot:
 		"faction":
@@ -272,14 +310,18 @@ func take_card(id: String) -> void:
 		deck.append(id)
 
 
-## Up to three relics the run doesn't have yet.
 func make_relic_offers() -> Array[String]:
+	return draw_relics(RELIC_OFFER_SIZE)
+
+
+## Up to `count` random relics that the run doesn't have yet and that aren't in `exclude`.
+func draw_relics(count: int, exclude: Array[String] = []) -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in data["relics"]:
-		if not relics.has(id):
+		if not relics.has(id) and not exclude.has(id):
 			pool.append(id)
 	var offers: Array[String] = []
-	while offers.size() < RELIC_OFFER_SIZE and not pool.is_empty():
+	while offers.size() < count and not pool.is_empty():
 		offers.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
 	return offers
 
@@ -301,22 +343,16 @@ static func merge_effects(relic_defs: Dictionary, ids: Array) -> Dictionary:
 	return effects
 
 
-func _roll_rarity() -> String:
-	var weights := {}
+func _roll_rarity(weights: Dictionary) -> String:
 	var total := 0.0
-	for i in range(RARITY_ORDER.find(_reward_min_rarity), RARITY_ORDER.size()):
-		var rarity: String = RARITY_ORDER[i]
-		var weight: float = RARITY_WEIGHTS[rarity]
-		if rarity == "rare":
-			weight += _rare_pity
-		weights[rarity] = weight
-		total += weight
+	for rarity: String in weights:
+		total += weights[rarity]
 	var roll := rng.randf() * total
 	for rarity: String in weights:
 		roll -= weights[rarity]
 		if roll <= 0.0:
 			return rarity
-	return RARITY_ORDER[-1]
+	return weights.keys()[-1]
 
 
 ## Draftable card ids of a rarity ("" = any rarity) that pass `fits`, excluding ones already offered.

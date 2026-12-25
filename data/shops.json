@@ -1,0 +1,16 @@
+{
+  "gold": {"start": 20, "normal": 40, "elite": 80, "boss": 120, "loss": 10},
+  "prices": {
+    "common": 25, "uncommon": 45, "rare": 90, "relic": 100,
+    "reroll": 10, "reroll_step": 10,
+    "dismiss": 40, "dismiss_step": 20
+  },
+  "kinds": {
+    "general": {
+      "name": "Wandering Merchant",
+      "slots": ["faction", "faction", "flexible", "wild", "wild"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "relics": 2
+    }
+  }
+}
