@@ -1,10 +1,9 @@
 class_name DraftScreen
 extends Control
-## Card pick: one of the offers, which can be swapped once for a little HP. After a win it can be skipped to heal; at the start of a run it cannot.
+## Card pick: one of the offers. After a win it can be skipped to heal; at the start of a run it cannot.
 
 signal picked(id: String)
 signal skipped
-signal rerolled
 signal deck_pressed
 
 const Badge := preload("res://ui/badge.gd")
@@ -79,14 +78,11 @@ func _ready() -> void:
 	var ahead := UiKit.label("Next battle: %s. %s" % [next["name"], next["hint"]], 18)
 	ahead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(ahead)
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 20)
-	column.add_child(buttons)
-	if _run.can_reroll():
-		buttons.add_child(UiKit.button("Other cards for %d HP" % RunState.REROLL_COST, func() -> void: rerolled.emit(), 18))
-	if not _is_start:
-		buttons.add_child(UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18))
+	if _is_start:
+		return
+	var skip := UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18)
+	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(skip)
 
 
 ## Says why a card is on offer.

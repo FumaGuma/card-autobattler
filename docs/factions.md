@@ -52,7 +52,6 @@ The Archer is neutral because the starter deck has two of them. It still serves 
   1. **For your faction:** from the faction with the most cards added during the run. Starter cards don't count. On a tie, the faction picked last leads, so the offers follow a change of plan.
   2. **Flexible:** a neutral or bridge card.
   3. **Wild card:** a card from any faction.
-- **Other cards:** once per pick, 2 HP replaces all three offers with different cards.
 - **After an elite:** dismiss one card from the deck, or keep them all.
 - Rarity is rolled first, as before. If a faction has no card left of that rarity, another rarity that fits takes its place. Recruiter's Ledger still guarantees a rare and adds a second wild card.
 
@@ -95,5 +94,6 @@ Warband, Workshop and Coven come first, since they have the fewest cards or no c
 
 ## Later
 
+- Rerolling an offer. A version that cost 2 HP was taken out, because the role of health in a run is still open.
 - A branching map could show which faction a battle rewards, so the path itself becomes a way to focus.
 - Relics that care about a faction, or about having many different ones.

@@ -10,7 +10,6 @@ const RARE_PITY_STEP := 5.0
 const OFFER_SIZE := 3
 const RELIC_OFFER_SIZE := 3
 const SKIP_HEAL := 5
-const REROLL_COST := 2
 ## What each offer of a pick is for. A bigger pick adds wild ones.
 const OFFER_SLOTS := ["faction", "flexible", "wild"]
 const DRAW_DAMAGE := 3
@@ -35,9 +34,6 @@ var defeated := false
 ## Damage taken in the most recent battle, 0 after a win.
 var last_damage := 0
 var _rare_pity := 0.0
-var _pity_before_pick := 0.0
-var _offers: Array[String] = []
-var _rerolled := false
 var _reward_min_rarity := "common"
 
 
@@ -164,28 +160,7 @@ func resolve_battle(winner: int, enemy_value: int) -> bool:
 ## Cards for a new pick. The first pick of a run shows three different factions. After that one offer comes
 ## from the deck's strongest faction, one is flexible (neutral or a bridge card) and one is wild (any faction).
 func make_offers() -> Array[String]:
-	_rerolled = false
-	_pity_before_pick = _rare_pity
-	_offers = _roll_offers([])
-	return _offers
-
-
-func can_reroll() -> bool:
-	return not _rerolled and hp > REROLL_COST
-
-
-## Pays HP to replace the current offers with other cards, once per pick.
-func reroll_offers() -> Array[String]:
-	hp -= REROLL_COST
-	_rerolled = true
-	_rare_pity = _pity_before_pick
-	_offers = _roll_offers(_offers)
-	return _offers
-
-
-func _roll_offers(exclude: Array[String]) -> Array[String]:
 	var offers: Array[String] = []
-	var taken := exclude.duplicate()
 	var got_rare := false
 	var effects := relic_effects()
 	var sure_rare := effects.has("draft_size")
@@ -199,13 +174,12 @@ func _roll_offers(exclude: Array[String]) -> Array[String]:
 			slot = ""
 			fits = _brings_new_faction.bind(Factions.count(offers, data["units"]))
 		var must_be_rare := sure_rare and i == 0
-		var id := _draw_card("rare" if must_be_rare else _roll_rarity(), taken, fits, must_be_rare)
+		var id := _draw_card("rare" if must_be_rare else _roll_rarity(), offers, fits, must_be_rare)
 		if id.is_empty():
 			break
 		if not first_pick and not fits.call(id):
 			slot = "wild"
 		offers.append(id)
-		taken.append(id)
 		offer_slots.append(slot)
 		got_rare = got_rare or data["units"][id]["rarity"] == "rare"
 	_rare_pity = 0.0 if got_rare else _rare_pity + RARE_PITY_STEP

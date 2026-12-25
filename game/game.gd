@@ -64,22 +64,21 @@ func _set_screen(node: Node) -> void:
 
 
 func _show_start_pick() -> void:
-	_show_card_pick(_run.make_offers(), true)
+	_show_card_pick(true)
 
 
 func _show_draft() -> void:
-	_show_card_pick(_run.make_offers(), false)
+	_show_card_pick(false)
 
 
-func _show_card_pick(offers: Array[String], is_start: bool) -> void:
-	var screen := DraftScreen.new().setup(_run, offers, is_start)
+func _show_card_pick(is_start: bool) -> void:
+	var screen := DraftScreen.new().setup(_run, _run.make_offers(), is_start)
 	screen.picked.connect(func(id: String) -> void:
 		_run.take_card(id)
 		_continue_run())
 	screen.skipped.connect(func() -> void:
 		_run.skip_reward()
 		_continue_run())
-	screen.rerolled.connect(func() -> void: _show_card_pick(_run.reroll_offers(), is_start))
 	screen.deck_pressed.connect(_open_deck)
 	_set_screen(screen)
 
