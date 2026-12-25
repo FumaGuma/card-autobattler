@@ -63,7 +63,7 @@ godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run
 `units.json` → `units.<id>`:
 
 - **Stats:** `cost`, `hp`, `damage` or `heal`, `attack_cooldown`, `range` (gap between edges; under 40 counts as melee), `speed`, `aggro`.
-- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `guardian` (with `guard_radius`), `escort` (walks behind the biggest group of allies and only hits back), `berserker`, `turret`.
+- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `guardian` (with `guard_radius`), `escort` (walks with the biggest group of allies and only hits back), `berserker`, `turret`.
 - **Abilities:**
   - Attacks: `projectile` (`arrow`, `spear`, `bomb`, `bolt`, `frost`, `poison`), `splash`, `lifesteal`, `charge` (bonus damage after a run-up), `on_hit.slow` / `on_hit.poison`, `on_kill.grow` / `on_kill.raise`.
   - Defense: `shield_wall` (less damage per nearby ally), `taunt` (radius in which enemies must attack it).

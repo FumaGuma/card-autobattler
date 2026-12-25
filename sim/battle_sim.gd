@@ -19,8 +19,8 @@ const FRONT_LINE_OFFSET := 80.0
 const SPLASH_FACTOR := 0.6
 const SUMMON_RING := 26.0
 const HEALER_FOLLOW_GAP := 60.0
-## How far an escort stays behind the ally it follows, and how close others have to be to count as that ally's group.
-const ESCORT_GAP := 45.0
+## How far an escort walks ahead of the ally it follows, and how close others have to be to count as that ally's group.
+const ESCORT_LEAD := 25.0
 const ESCORT_CROWD := 150.0
 const POISON_TICK := 0.5
 ## Growing units also get bigger, up to this multiple of their normal size.
@@ -479,7 +479,7 @@ func _think_guardian(u: SimUnit, speed: float) -> bool:
 	return true
 
 
-## Walks behind the thick of its army, so its pulse reaches as many allies as it can. It never goes looking
+## Walks in the thick of its army, so its pulse reaches as many allies as it can. It never goes looking
 ## for a fight, but hits back at enemies in its reach. Returns false when it is on its own, so it fights normally.
 func _think_escort(u: SimUnit, speed: float) -> bool:
 	var leader := _thickest_ally(u, float(u.def.get("pulse", {}).get("radius", ESCORT_CROWD)))
@@ -490,7 +490,7 @@ func _think_escort(u: SimUnit, speed: float) -> bool:
 		_engage(u, foe, speed)
 		return true
 	u.target = null
-	_walk_to(u, leader.pos - Vector2(_forward(u.side) * ESCORT_GAP, 0.0), speed)
+	_walk_to(u, leader.pos + Vector2(_forward(u.side) * ESCORT_LEAD, 0.0), speed)
 	return true
 
 
