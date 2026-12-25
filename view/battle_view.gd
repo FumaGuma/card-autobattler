@@ -1,6 +1,6 @@
 class_name BattleView
 extends Node2D
-## One battle on screen. Emits `finished` when the player presses Continue on the result overlay.
+## One battle on screen. Emits `finished` after the victory popup, or when the player presses Continue after a defeat or draw.
 
 signal finished(winner: int, enemy_value: int)
 
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_hud.titles = ["Your army", _enemy_name]
 	add_child(_hud)
 	_hud.speed_changed.connect(func(value: float) -> void: _speed = value)
-	_hud.continue_pressed.connect(func() -> void: finished.emit(_sim.winner, _sim.army_value(1)))
+	_hud.result_closed.connect(func() -> void: finished.emit(_sim.winner, _sim.army_value(1)))
 	_sim = BattleSim.new()
 	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen)
 
