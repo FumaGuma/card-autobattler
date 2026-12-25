@@ -47,7 +47,7 @@ func _init() -> void:
 	_check("every stop has a way in and a way out, and all roads end at the boss", linked)
 	_check("roads never cross", not crossing)
 	_check("a column never offers the same thing twice", not doubles)
-	_check("only elites hold relics, about half of them", other_relics == 0 and elite_relics > elites * 0.4 and elite_relics < elites * 0.6)
+	_check("every elite holds a relic, and nothing else does", other_relics == 0 and elite_relics == elites)
 	print("        a choice of road at %d%% of the steps" % roundi(100.0 * forks / steps))
 	_check("most steps are a choice", forks > steps * 0.5)
 

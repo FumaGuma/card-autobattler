@@ -259,6 +259,7 @@ func _apply_debug_args() -> void:
 		"battle":
 			_enter_stop(maxi(_asked_row, _run.reachable()[0]))
 		"draft":
+			_run.loot_due = "warband"
 			_show_draft()
 		"dismiss":
 			_show_dismissal()

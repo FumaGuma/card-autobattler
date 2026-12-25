@@ -4,7 +4,7 @@ extends RefCounted
 
 ## A stop is a Dictionary. All of them have "stop" (battle, shop or event), "name", "about" and "links", the rows
 ## in the next column that it leads to. A battle also has everything from its encounter, its "kind" and what
-## it holds ("tower", "relic"). A shop has "shop" and an event has "event", the id of which one it is.
+## it holds ("tower", "relic", "card"). A shop has "shop" and an event has "event", the id of which one it is.
 
 
 static func draw(data: Dictionary, seed_value: int) -> Array[Array]:
@@ -68,6 +68,7 @@ static func _battle(data: Dictionary, stage: Dictionary, fought: Array[String], 
 	var out := battle_stop(encounter, stage)
 	out["tower"] = picker.randf() < float(data["run"]["tower_chance"])
 	out["relic"] = picker.randf() < float(stage.get("relic_chance", 0.0))
+	out["card"] = picker.randf() < float(stage.get("card_chance", 0.0))
 	return out
 
 

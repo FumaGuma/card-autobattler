@@ -28,8 +28,9 @@ func setup(run: RunState, stop: Dictionary) -> HBoxContainer:
 			title.add_child(UiKit.heading(kind.capitalize(), 22, Palette.WAX if kind == "boss" else Palette.BRASS.darkened(0.45)))
 		if stop["tower"]:
 			texts.add_child(_line("Energy Tower in the middle. " + EnergyTower.text_of(_run.data["energy_tower"]), 17, InfoPanel.TOWER))
-		if kind != "boss":
-			texts.add_child(_line("A win brings " + _spoils(stop), 17, Palette.INK_SOFT))
+		var reward := _run.reward_text(stop)
+		if not reward.is_empty():
+			texts.add_child(_line("Winning brings %s." % reward, 17, Palette.BRASS.darkened(0.55)))
 		texts.add_child(_army(stop))
 	var go := UiKit.button(GO_TEXT[stop["stop"]], func() -> void: go_pressed.emit(), 26, true)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -41,20 +42,6 @@ func _line(text: String, font_size: int, color: Color) -> Label:
 	var line := UiKit.label(text, font_size, color)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return line
-
-
-func _spoils(stop: Dictionary) -> String:
-	var elite: bool = stop["kind"] == "elite"
-	var parts := PackedStringArray(["%d gold" % int(_run.data["shops"]["gold"][stop["kind"]])])
-	if _run.data["run"]["card_after_win"]:
-		parts.append("an uncommon or rare card" if elite else "a card")
-	if stop["relic"]:
-		parts.append("a relic")
-	if elite:
-		parts.append("the chance to dismiss a unit")
-	var last := parts[-1]
-	parts.remove_at(parts.size() - 1)
-	return "%s and %s." % [", ".join(parts), last] if not parts.is_empty() else last + "."
 
 
 func _army(stop: Dictionary) -> Control:

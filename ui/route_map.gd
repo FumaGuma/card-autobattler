@@ -23,7 +23,7 @@ const WALK_TIME := 0.75
 const ARMY_RADIUS := 14.0
 const ARMY_SPOT := Vector2(-25, 20)
 ## Room under a stop for its name.
-const LABEL_ROOM := 34.0
+const LABEL_ROOM := 42.0
 
 ## The run and step drawn last, so that each step is only animated once.
 static var _shown_run := 0
@@ -164,7 +164,7 @@ func hover_key() -> String:
 func hover_panel() -> Control:
 	var stop := _stop(_hovered)
 	if stop["stop"] == "battle":
-		return InfoPanel.new().show_encounter(stop, EnergyTower.text_of(_run.data["energy_tower"]) if stop["tower"] else "")
+		return InfoPanel.new().show_encounter(stop, EnergyTower.text_of(_run.data["energy_tower"]) if stop["tower"] else "", _run.reward_text(stop))
 	return InfoPanel.new().show_note(stop["name"], stop["about"])
 
 
@@ -359,7 +359,7 @@ func _draw_stroke(from: Vector2, to: Vector2, share: float) -> void:
 		draw_line(from, from.lerp(to, minf(1.0, share)), RED_INK, 4.0, true)
 
 
-## The name on up to two lines, then what kind of battle it is.
+## The name on up to two lines, then what kind of battle it is and which cards it pays with.
 func _draw_name(stop: Dictionary, under: Vector2, next: bool, color: Color) -> void:
 	var font := UiKit.heading_font
 	var font_size := 16 if next else 15
@@ -378,6 +378,9 @@ func _draw_name(stop: Dictionary, under: Vector2, next: bool, color: Color) -> v
 	var kind: String = stop.get("kind", "normal")
 	if kind != "normal":
 		draw_string(ThemeDB.fallback_font, Vector2(under.x - width * 0.5, y), kind.capitalize(), HORIZONTAL_ALIGNMENT_CENTER, width, 13, Color(_ink(stop), color.a))
+		y += 13.0
+	if stop.get("card", false):
+		draw_string(ThemeDB.fallback_font, Vector2(under.x - width * 0.5, y), "%s card" % _run.loot_name(stop), HORIZONTAL_ALIGNMENT_CENTER, width, 13, Color(Palette.BRASS.darkened(0.55), color.a))
 
 
 ## A flag piece that rocks while it walks, like the pieces in a battle.

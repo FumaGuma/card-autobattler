@@ -1,5 +1,5 @@
 extends SceneTree
-## Checks the shop's rules: prices, sold shelves, rerolls, card removal, themed stock and the gold from battles.
+## Checks the shop's rules: prices, sold shelves, rerolls, card removal, themed stock, and what battles pay.
 ## godot --headless --path . --script res://tools/shop_check.gd
 
 const Factions := preload("res://data/factions.gd")
@@ -46,12 +46,36 @@ func _init() -> void:
 
 	run = RunState.new()
 	run.start(data, 2)
+	_check("the first relic is a choice of three", run.make_relic_offers().size() == 3)
 	run.enter(0)
+	run.current_encounter()["card"] = true
 	_check("a win pays and earns a card", run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.gold == 60)
 	run.resolve_battle(BattleSim.Result.ENEMY, 1)
 	_check("a loss pays a little", run.gold == 70)
-	data["run"]["card_after_win"] = false
-	_check("the free card can be switched off", not run.resolve_battle(BattleSim.Result.PLAYER, 0))
+	run.current_encounter()["card"] = false
+	_check("a fight without a card still pays", not run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.last_gold == 40)
+
+	var on_theme := true
+	var enough := true
+	var elite_relics := true
+	for stage: Dictionary in data["floors"]:
+		for encounter: Dictionary in stage["encounters"]:
+			if stage["kind"] == "boss":
+				continue
+			for i in 10:
+				var other := RunState.new()
+				other.start(data, i)
+				other.relics.append("recruiters_ledger")
+				other.enter(other.jump_to(encounter["deck"]))
+				other.current_encounter()["card"] = true
+				other.resolve_battle(BattleSim.Result.PLAYER, 0)
+				var offers := other.make_offers()
+				enough = enough and offers.size() == 4
+				on_theme = on_theme and offers.all(func(card: String) -> bool: return other.is_loot(card, encounter["loot"]))
+				elite_relics = elite_relics and other.relic_due == (stage["kind"] == "elite") and other.make_relic_offers().size() == 1
+	_check("every fight's cards fit its theme", on_theme)
+	_check("and there are enough of them, even for the Recruiter's Ledger", enough)
+	_check("elites always bring one relic, and other fights none", elite_relics)
 	print("All shop checks passed" if _failed == 0 else "%d shop checks failed" % _failed)
 	quit(mini(_failed, 1))
 
