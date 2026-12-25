@@ -16,7 +16,23 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--screen=start|relic|run|battle|draft|deck|end`, `--hover=x,y` (puts the mouse there), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--screen=start|relic|run|battle|draft|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+
+### On an Android phone
+
+```powershell
+godot --headless --path . --export-debug "Android"   # writes build/card-autobattler.apk
+```
+
+Copy the .apk to the phone and open it there, or with the phone plugged in and USB debugging on, run `adb install -r build/card-autobattler.apk`. Create the `build` folder first. The export needs Godot's 4.4 Android export templates, plus the Java and Android SDK paths under Editor Settings > Export > Android. Android Studio brings both: its `jbr` folder and `%LOCALAPPDATA%\Android\Sdk`. Updates only install over an app signed with the same debug keystore.
+
+### Touch controls
+
+`util/touch.gd` decides whether the game is played with fingers. With touch, a tap on a unit, relic or card opens its details until the next tap. Cards and relics on offer are picked with a tap, and holding a card shows its details instead. The deck scrolls with a swipe, battles get a deck button, and Android's back button closes the deck or asks before leaving. A control whose tap does something needs `tap_picks()` returning true for its details to wait for a hold. Check it all with:
+
+```powershell
+godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --debug-relics=<any relic id>
+```
 
 ## Layout
 

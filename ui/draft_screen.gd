@@ -40,7 +40,7 @@ func _ready() -> void:
 	header.add_child(UiKit.gap(14))
 	header.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	header.add_child(UiKit.spacer(false))
-	header.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
+	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
 	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!", 46))

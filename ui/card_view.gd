@@ -114,8 +114,7 @@ func _header(def: Dictionary, side: int, color: Color, count: int, size_name: St
 
 
 func _gui_input(event: InputEvent) -> void:
-	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and mouse_filter == Control.MOUSE_FILTER_STOP:
+	if mouse_filter == Control.MOUSE_FILTER_STOP and Touch.is_pick(event, self):
 		pressed.emit(unit_id)
 		accept_event()
 
@@ -125,7 +124,13 @@ func hover_key() -> String:
 
 
 func hover_panel() -> Control:
-	return InfoPanel.new().show_card(_defs[unit_id], _defs, false)
+	# On a phone the card's own text is small, so the larger panel repeats it.
+	return InfoPanel.new().show_card(_defs[unit_id], _defs, Touch.on)
+
+
+## A tap picks this card, so its details need a longer press.
+func tap_picks() -> bool:
+	return mouse_filter == Control.MOUSE_FILTER_STOP
 
 
 func _wrapped(text: String, font_size: int) -> Label:

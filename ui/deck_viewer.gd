@@ -1,6 +1,6 @@
 class_name DeckViewer
 extends CanvasLayer
-## Full-screen roster of the current deck. Pauses the game while open; D or Esc closes it.
+## Full-screen roster of the current deck. Pauses the game while open; D, Esc or the phone's back button closes it.
 
 const SHADE_HEIGHT := 44.0
 
@@ -35,7 +35,7 @@ func _ready() -> void:
 	_title = UiKit.heading("", 30)
 	header.add_child(_title)
 	header.add_child(UiKit.spacer(false))
-	header.add_child(UiKit.button("Close  [D / Esc]", close, 16))
+	header.add_child(UiKit.button(Touch.with_key("Close", "D / Esc"), close, 16))
 	column.add_child(header)
 	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 16, Palette.MUTED))
 	var space := Control.new()
@@ -45,7 +45,7 @@ func _ready() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# Scrolls with the mouse wheel. Shaded edges show where there are more cards.
+	# Scrolls with the mouse wheel or a swipe. Shaded edges show where there are more cards.
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	var inset := UiKit.margins(22, 0, 8, 0)
 	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL

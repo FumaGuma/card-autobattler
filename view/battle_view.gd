@@ -3,6 +3,7 @@ extends Node2D
 ## One battle on screen. Emits `finished` after the victory popup, or when the player presses Continue after a defeat or draw.
 
 signal finished(winner: int, enemy_value: int)
+signal deck_pressed
 
 const BattleFx := preload("res://view/battle_fx.gd")
 const Battlefield := preload("res://view/battlefield.gd")
@@ -13,6 +14,8 @@ const UnitRadii := preload("res://view/unit_radii.gd")
 const HIT_STOP_DELAY := 0.05
 ## Shortest real time between hit-stops, so big melees don't stutter.
 const HIT_STOP_GAP := 0.5
+## Longest time one frame may cover. A phone coming back to the game reports its whole absence as one frame.
+const MAX_FRAME := 0.25
 
 var _data: Dictionary
 var _player_deck: Array = []
@@ -74,6 +77,7 @@ func _ready() -> void:
 	add_child(_hud)
 	_hud.show_relics(_data["relics"], _relics)
 	_hud.speed_changed.connect(func(value: float) -> void: _speed = value)
+	_hud.deck_pressed.connect(deck_pressed.emit)
 	_hud.result_closed.connect(func() -> void: finished.emit(_sim.winner, _sim.army_value(1)))
 	_hud.set_defs(_data["units"])
 	add_to_group(HoverInfo.FIELD_GROUP)
@@ -87,7 +91,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	delta = _take_hit_stop(delta)
+	delta = _take_hit_stop(minf(delta, MAX_FRAME))
 	if not _sim.is_finished():
 		_accumulator += delta * _speed
 		while _accumulator >= BattleSim.DT and not _sim.is_finished():
@@ -139,19 +143,32 @@ func hover_at(point: Vector2) -> Dictionary:
 		var dist := view.position.distance_to(point)
 		# The unit already showing keeps a wider reach, so it is easier to follow as it walks.
 		var reach := view.unit.radius * UnitView.DRAW_SCALE * (1.6 if uid == _hovered else 1.1)
+		if Touch.on:
+			reach += Touch.REACH
 		if view.unit.is_alive() and dist <= reach and dist < best_dist:
 			best = view
 			best_dist = dist
-	_hovered = best.unit.uid if best else 0
-	_hover_asked = true
 	if best == null:
+		_hovered = 0
 		return {}
-	var unit := best.unit
+	return _unit_details(best.unit.uid)
+
+
+## Empty once the unit is gone.
+func _unit_details(uid: int) -> Dictionary:
+	var view: UnitView = _views.get(uid)
+	if view == null or not view.unit.is_alive():
+		return {}
+	_hovered = uid
+	_hover_asked = true
+	var unit := view.unit
 	var half := Vector2(1.0, 1.6) * unit.radius * UnitView.DRAW_SCALE
 	return {
+		"id": uid,
+		"follow": _unit_details.bind(uid),
 		"key": "%d %s %s" % [unit.uid, InfoPanel.shown_stats(unit, _sim), InfoPanel.status_line(unit, _sim)],
 		"build": func() -> Control: return InfoPanel.new().show_unit(unit, _sim),
-		"rect": Rect2(best.position - half, half * 2.0),
+		"rect": Rect2(view.position - half, half * 2.0),
 	}
 
 

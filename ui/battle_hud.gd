@@ -4,6 +4,7 @@ extends CanvasLayer
 ## The result has been shown: the victory popup closed itself, or the player pressed Continue.
 signal result_closed
 signal speed_changed(value: float)
+signal deck_pressed
 
 const VictoryPopup := preload("res://ui/victory_popup.gd")
 const EnergyBar := preload("res://ui/energy_bar.gd")
@@ -197,8 +198,10 @@ func _build_side_panel(side: int) -> Control:
 
 func _build_center_panel() -> Control:
 	var box := VBoxContainer.new()
-	box.position = Vector2(640 - 110, 10)
-	box.custom_minimum_size = Vector2(220, 0)
+	# On a phone the buttons are larger and the deck button sits beside them.
+	var width := 300.0 if Touch.on else 220.0
+	box.position = Vector2(640 - width * 0.5, 10)
+	box.custom_minimum_size = Vector2(width, 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 
 	_timer_label = UiKit.heading("", 28)
@@ -209,13 +212,15 @@ func _build_center_panel() -> Control:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	var group := ButtonGroup.new()
 	for value: float in SPEEDS:
-		var button := Button.new()
+		var button := UiKit.RoomyButton.new()
 		button.text = "%dx" % int(value)
 		button.toggle_mode = true
 		button.button_group = group
 		button.button_pressed = value == 1.0
 		button.focus_mode = Control.FOCUS_NONE
 		UiKit.style_button(button)
+		if Touch.on:
+			button.custom_minimum_size.x = 58
 		var chosen: StyleBoxFlat = button.get_theme_stylebox("pressed").duplicate()
 		chosen.bg_color = Palette.WAX
 		button.add_theme_stylebox_override("pressed", chosen)
@@ -226,12 +231,15 @@ func _build_center_panel() -> Control:
 			speed_changed.emit(value))
 		buttons.add_child(button)
 	box.add_child(buttons)
-	var hint := Label.new()
-	hint.text = "D: view deck"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.modulate = Palette.MUTED
-	box.add_child(hint)
+	if Touch.on:
+		buttons.add_child(UiKit.button("Deck", func() -> void: deck_pressed.emit(), 16))
+	else:
+		var hint := Label.new()
+		hint.text = "D: view deck"
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.add_theme_font_size_override("font_size", 12)
+		hint.modulate = Palette.MUTED
+		box.add_child(hint)
 
 	_seed_label = Label.new()
 	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

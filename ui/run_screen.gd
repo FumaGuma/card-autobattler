@@ -82,7 +82,7 @@ func _header() -> Control:
 	row.add_child(UiKit.gap(14))
 	row.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	row.add_child(UiKit.spacer(false))
-	row.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
+	row.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	return row
 
 

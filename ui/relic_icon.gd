@@ -66,6 +66,10 @@ func _draw() -> void:
 		draw_texture_rect(icon, Rect2(c - Vector2.ONE * half, Vector2.ONE * half * 2.0), false, _accent)
 
 
+func _has_point(point: Vector2) -> bool:
+	return Touch.covers(self, point, 3.0)
+
+
 func hover_key() -> String:
 	return _def["name"] if _with_details else ""
 
