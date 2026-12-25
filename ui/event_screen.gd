@@ -26,7 +26,7 @@ func setup(run: RunState, id: String) -> Control:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(UiKit.background(Rect2(210, 100, 860, 520)))
+	add_child(UiKit.background(Rect2(210, 100, 860, 410)))
 	_show_page(_event["text"], "")
 
 
@@ -40,7 +40,6 @@ func _show_page(text: String, outcome: String) -> void:
 	column.add_theme_constant_override("separation", 14)
 	_page.add_child(column)
 	column.add_child(_header())
-	column.add_child(UiKit.gap(0))
 	column.add_child(Ribbon.new().setup(_event["name"], 40, Palette.BRASS.darkened(0.45)))
 	var icon := TextureRect.new()
 	icon.texture = IconLibrary.get_icon(_event["icon"])

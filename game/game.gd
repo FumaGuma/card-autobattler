@@ -272,7 +272,6 @@ func _apply_debug_args() -> void:
 		"deck":
 			_open_deck()
 		"end":
-			_run.defeated = true
 			_enter_debug_end()
 	if _args.has("screenshot") and screen != "battle":
 		_save_screenshot(_args["screenshot"])
@@ -282,6 +281,7 @@ func _apply_debug_args() -> void:
 func _enter_debug_end() -> void:
 	while _run.trail.size() < 4:
 		_run.enter(_run.reachable()[0])
+	_run.defeated = true
 	_show_end()
 
 

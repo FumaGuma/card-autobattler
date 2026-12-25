@@ -113,7 +113,7 @@ func _point(place: Vector2i) -> Vector2:
 	var room := 0.0 if _compact else LABEL_ROOM
 	var lane := size.y / rows
 	# A little out of line, as if drawn by hand.
-	var nudge := Vector2(hash([_run.seed_value, place.x, place.y]) % 17 - 8, hash([place.y, _run.seed_value, place.x]) % 15 - 7)
+	var nudge := Vector2(hash([_run.seed_value, place.x, place.y]) % 11 - 5, hash([place.y, _run.seed_value, place.x]) % 15 - 7)
 	if rows == 1:
 		nudge = Vector2.ZERO
 	return Vector2(step * (place.x + 0.5), lane * (place.y + 0.5) - room * 0.5) + nudge * (0.5 if _compact else 1.0)
@@ -182,14 +182,14 @@ func _draw() -> void:
 	var step := _run.trail.size()
 	if step == 0:
 		for row in _run.columns[0].size():
-			_draw_road(_start(), Vector2i(0, row), true, false)
+			_draw_road(_start(), Vector2i(0, row), true, false, true)
 	for i in _run.columns.size() - 1:
 		for row in _run.columns[i].size():
 			for link: int in _run.columns[i][row]["links"]:
 				var from := Vector2i(i, row)
 				var walked := i + 1 < step and _run.trail[i] == row and _run.trail[i + 1] == link
-				var here := i == step - 1 and _run.trail[i] == row
-				_draw_road(_point(from), Vector2i(i + 1, link), here or _open.has(from), walked)
+				var here := i == step - 1 and _run.trail[i] == row and not _run.is_finished()
+				_draw_road(_point(from), Vector2i(i + 1, link), here or _open.has(from), walked, here)
 	for i in _run.columns.size():
 		for row in _run.columns[i].size():
 			_draw_stop(Vector2i(i, row))
@@ -209,15 +209,16 @@ func _curve(a: Vector2, b: Vector2, c: Vector2, t: float) -> Vector2:
 	return a.lerp(b, t).lerp(b.lerp(c, t), t)
 
 
-## Dashes from stop to stop, leaving room around both. `open` roads can still be taken, `walked` ones were.
-func _draw_road(from: Vector2, to: Vector2i, open: bool, walked: bool) -> void:
+## Dashes from stop to stop, leaving room around both. `open` roads can still be taken, `walked` ones were,
+## and those `from_army` start where the army stands.
+func _draw_road(from: Vector2, to: Vector2i, open: bool, walked: bool, from_army: bool) -> void:
 	var end := _point(to)
 	var control := _road_control(from, to)
 	var length := from.distance_to(end)
 	var near := 4.0 if to.x == 0 else 30.0 * (0.72 if _compact else 1.0)
 	var far := _radius(_stop(to)) + 7.0
 	var inked := clampf(_inked() - to.x + 0.4, 0.0, 1.0)
-	var chosen := _is_next(to) and to.y == _chosen
+	var chosen := from_army and to.y == _chosen
 	var color := Color(Palette.INK, 0.68 if open else 0.68 * FADED)
 	var width := 2.4
 	if walked:
@@ -362,7 +363,7 @@ func _draw_stroke(from: Vector2, to: Vector2, share: float) -> void:
 ## The name on up to two lines, then what kind of battle it is and which cards it pays with.
 func _draw_name(stop: Dictionary, under: Vector2, next: bool, color: Color) -> void:
 	var font := UiKit.heading_font
-	var font_size := 16 if next else 15
+	var font_size := 16 if next else 14
 	var width := size.x / _run.columns.size() - 4.0
 	var lines := PackedStringArray([""])
 	for word: String in String(stop["name"]).split(" "):
@@ -372,7 +373,10 @@ func _draw_name(stop: Dictionary, under: Vector2, next: bool, color: Color) -> v
 		else:
 			lines.append(word)
 	var y := under.y + 20.0
+	# A little bare paper around the letters, where roads pass under them.
+	var paper := Color(Palette.PAPER.darkened(0.18), color.a * 0.6)
 	for line in lines:
+		draw_string_outline(font, Vector2(under.x - width * 0.5, y), line, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, 7, paper)
 		draw_string(font, Vector2(under.x - width * 0.5, y), line, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)
 		y += 14.0
 	var kind: String = stop.get("kind", "normal")

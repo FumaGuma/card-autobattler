@@ -32,6 +32,10 @@ func setup(run: RunState, stop: Dictionary) -> HBoxContainer:
 		if not reward.is_empty():
 			texts.add_child(_line("Winning brings %s." % reward, 17, Palette.BRASS.darkened(0.55)))
 		texts.add_child(_army(stop))
+	elif stop["stop"] == "shop":
+		var kind: Dictionary = _run.data["shops"]["kinds"][stop["shop"]]
+		var relics := int(kind["relics"])
+		texts.add_child(_line("%d units%s for sale. You have %d gold." % [kind["slots"].size(), "" if relics == 0 else " and a relic" if relics == 1 else " and %d relics" % relics, _run.gold], 17, Palette.INK_SOFT))
 	var go := UiKit.button(GO_TEXT[stop["stop"]], func() -> void: go_pressed.emit(), 26, true)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add_child(go)

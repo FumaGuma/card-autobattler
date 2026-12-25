@@ -78,11 +78,12 @@ func setup(battle_name: String, sheet := BattleSim.FIELD, from := Vector2.ZERO, 
 		_bits.append({"pos": Vector2(randf() * SCREEN.x, randf() * SCREEN.y), "phase": randf() * TAU, "size": randf_range(0.6, 1.0)})
 	_air.draw.connect(_draw_air)
 	add_child(_air)
-	set_process(not _bits.is_empty())
 	return self
 
 
 func _process(delta: float) -> void:
+	if _bits.is_empty():
+		return
 	_time += delta
 	var drift: Dictionary = DRIFTS[_kind]
 	for bit in _bits:
