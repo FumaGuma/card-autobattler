@@ -222,8 +222,7 @@ func _apply_debug_args() -> void:
 
 
 func _save_screenshot(path: String) -> void:
-	for i in 30:
-		await get_tree().process_frame
+	await get_tree().create_timer(float(_args.get("screenshot-at", "2.5"))).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()

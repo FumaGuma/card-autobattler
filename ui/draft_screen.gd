@@ -7,14 +7,18 @@ signal skipped
 signal deck_pressed
 
 const Badge := preload("res://ui/badge.gd")
+const CardDeal := preload("res://ui/card_deal.gd")
 const FactionRow := preload("res://ui/faction_row.gd")
 const Factions := preload("res://data/factions.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
+## Colors in which cards gleam once they are turned over, by rarity.
+const GLEAMS := {"rare": Color(1.0, 0.84, 0.36), "uncommon": Color(0.62, 0.84, 1.0)}
 
 var _run: RunState
 var _offers: Array[String] = []
 var _is_start := false
+var _deck_button: Button
 
 
 func setup(run: RunState, offers: Array[String], is_start := false) -> DraftScreen:
@@ -47,7 +51,8 @@ func _ready() -> void:
 	header.add_child(UiKit.spacer(false))
 	header.add_child(FactionRow.new().setup(_run.deck, _run.data["units"]))
 	header.add_child(UiKit.gap(6))
-	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
+	_deck_button = UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16)
+	header.add_child(_deck_button)
 	column.add_child(header)
 
 	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!", 46))
@@ -64,6 +69,9 @@ func _ready() -> void:
 	offers_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	offers_row.add_theme_constant_override("separation", 24)
 	var defs: Dictionary = _run.data["units"]
+	var deal := CardDeal.new()
+	var cards: Array[Control] = []
+	var gleams: Array[Color] = []
 	for i in _offers.size():
 		var id := _offers[i]
 		var offer := VBoxContainer.new()
@@ -72,9 +80,13 @@ func _ready() -> void:
 		if not _is_start:
 			offer.add_child(_slot_label(id, _run.offer_slots[i]))
 		var card := CardView.new().setup(id, defs, 0, 1, "large", true)
-		card.pressed.connect(func(card_id: String) -> void: picked.emit(card_id))
+		card.pressed.connect(func(card_id: String) -> void: deal.pick(card, card_id, _deck_button.get_global_rect().get_center()))
+		cards.append(card)
+		gleams.append(GLEAMS.get(defs[id].get("rarity", ""), Color.TRANSPARENT))
 		offer.add_child(card)
 	column.add_child(offers_row)
+	deal.done.connect(func(id: String) -> void: picked.emit(id))
+	add_child(deal.setup(cards, gleams))
 	column.add_child(UiKit.spacer())
 
 	var next := _run.current_encounter()
