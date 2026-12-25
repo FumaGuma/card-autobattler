@@ -1,5 +1,5 @@
 extends Control
-## After beating an elite or in a shop: send one card away for good, or keep them all.
+## Picks one card out of the deck: to send it away for good after an elite or in a shop, or to train a double at an event.
 
 signal picked(id: String)
 signal skipped
@@ -11,11 +11,18 @@ const Ribbon := preload("res://ui/ribbon.gd")
 
 var _run: RunState
 var _skip_text := ""
+var _title := ""
+var _subtitle := ""
+var _burns := true
 
 
-func setup(run: RunState, skip_text := "Keep them all") -> Control:
+## `burns` is off when the picked card stays in the deck.
+func setup(run: RunState, skip_text := "Keep them all", title := "Dismiss a unit", subtitle := "One copy leaves your deck for good, and a smaller deck focuses your strategy", burns := true) -> Control:
 	_run = run
 	_skip_text = skip_text
+	_title = title
+	_subtitle = subtitle
+	_burns = burns
 	return self
 
 
@@ -38,14 +45,18 @@ func _ready() -> void:
 	header.add_child(UiKit.button(_skip_text, func() -> void: skipped.emit(), 18))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Dismiss a unit", 40, Palette.TEAL_CLOTH))
-	var subtitle := UiKit.label("One copy leaves your deck for good, and a smaller deck focuses your strategy", 20, Palette.INK)
+	column.add_child(Ribbon.new().setup(_title, 40, Palette.TEAL_CLOTH))
+	var subtitle := UiKit.label(_subtitle, 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
 	var grid := CardGrid.new()
 	column.add_child(grid)
 	grid.show_cards(_run.deck, defs, true)
-	grid.pressed.connect(func(id: String) -> void: _burn(grid.card_of(id), id))
+	grid.pressed.connect(func(id: String) -> void:
+		if _burns:
+			_burn(grid.card_of(id), id)
+		else:
+			picked.emit(id))
 
 
 func _burn(card: CardView, id: String) -> void:

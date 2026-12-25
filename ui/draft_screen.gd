@@ -17,13 +17,15 @@ const GLEAMS := {"rare": Color(1.0, 0.84, 0.36), "uncommon": Color(0.62, 0.84, 1
 var _run: RunState
 var _offers: Array[String] = []
 var _is_start := false
+var _title := ""
 var _deck_button: Button
 
 
-func setup(run: RunState, offers: Array[String], is_start := false) -> DraftScreen:
+func setup(run: RunState, offers: Array[String], is_start := false, title := "") -> DraftScreen:
 	_run = run
 	_offers = offers
 	_is_start = is_start
+	_title = title
 	return self
 
 
@@ -54,9 +56,13 @@ func _ready() -> void:
 	header.add_child(_deck_button)
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!", 46))
-	var subtitle_text := "It joins your starting deck for the whole run" if _is_start else "You earned %d gold. Choose one of these %s cards" % [_run.last_gold, _run.data["loot"][_run.loot_due]["name"]]
-	if _run.reward_min_rarity() != "common":
+	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!" if _title.is_empty() else _title, 46))
+	var subtitle_text := "It joins your starting deck for the whole run"
+	if not _title.is_empty():
+		subtitle_text = "Choose a card to add to your deck"
+	elif not _is_start:
+		subtitle_text = "You earned %d gold. Choose one of these %s cards" % [_run.last_gold, _run.data["loot"][_run.loot_due]["name"]]
+	if _title.is_empty() and _run.reward_min_rarity() != "common":
 		subtitle_text += "  (elite reward: uncommon or better)"
 	if _run.relic_effects().has("common_copies"):
 		subtitle_text += "  (Silver Mirror: two copies of a common)"
@@ -86,8 +92,7 @@ func _ready() -> void:
 	add_child(deal.setup(cards, gleams))
 	column.add_child(UiKit.spacer())
 
-	var next := _run.current_encounter()
-	var ahead := UiKit.label("Next battle: %s. %s" % [next["name"], next["hint"]], 18)
+	var ahead := UiKit.label(_run.ahead_text(), 18)
 	ahead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(ahead)
 	if _is_start:

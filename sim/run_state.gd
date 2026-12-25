@@ -1,8 +1,9 @@
 class_name RunState
 extends RefCounted
-## Roguelike run progress: deck, relics, HP, floor and rewards. No UI, so tools can drive whole runs headless.
+## Roguelike run progress: deck, relics, HP, the way through the map and rewards. No UI, so tools can drive whole runs headless.
 
 const Factions := preload("res://data/factions.gd")
+const RunMap := preload("res://sim/run_map.gd")
 
 const RARITY_ORDER := ["common", "uncommon", "rare"]
 const RARITY_WEIGHTS := {"common": 60.0, "uncommon": 30.0, "rare": 10.0}
@@ -12,18 +13,25 @@ const RELIC_OFFER_SIZE := 3
 const DRAW_DAMAGE := 3
 
 var data: Dictionary = {}
-## The battles of this run, one per floor, drawn from data["floors"].
-var route: Array[Dictionary] = []
+## The map of this run, see run_map.gd: columns of stops, the boss alone in the last one.
+var columns: Array[Array] = []
+## The row of the stop chosen in each column so far. The last one is where the army is now.
+var trail: Array[int] = []
 var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var deck: Array[String] = []
 var relics: Array[String] = []
-## True while a relic is waiting: at the start of a run and after winning an encounter that holds one.
+## True while a relic is waiting: at the start of a run, after winning an encounter that holds one and at some events.
 var relic_due := false
 ## True while the player may send a card away: after beating an elite.
 var dismissal_due := false
-## The kind of shop waiting before the next battle, "" for none. Floors marked "shop" have one, won or lost.
+## True while the player may add a copy of a card in the deck.
+var copy_due := false
+## The lowest rarity of a card pick that an event brings, "" for none.
+var card_due := ""
+## The kind of shop and the event at the current stop, until the player leaves them. "" for none.
 var shop_due := ""
+var event_due := ""
 var gold := 0
 ## Gold from the most recent battle.
 var last_gold := 0
@@ -33,8 +41,8 @@ var dismissals_bought := 0
 var loot_due := ""
 var hp := 0
 var max_hp := 0
-var floor_index := 0
 var defeated := false
+var _boss_fought := false
 ## Damage taken in the most recent battle, 0 after a win.
 var last_damage := 0
 var _rare_pity := 0.0
@@ -52,61 +60,88 @@ func start(p_data: Dictionary, p_seed: int) -> void:
 	for id in data["decks"][config["start_deck"]]:
 		deck.append(String(id))
 	relic_due = true
-	_draw_route()
+	columns = RunMap.draw(data, seed_value)
 
 
-## Picks one encounter per floor. Uses its own randomness, so more encounters don't change which cards a seed offers.
-func _draw_route() -> void:
-	var picker := RandomNumberGenerator.new()
-	picker.seed = hash("route:%d" % seed_value)
-	route.clear()
-	for stage: Dictionary in data["floors"]:
-		var options: Array = stage["encounters"]
-		route.append(_with_stage(options[picker.randi_range(0, options.size() - 1)], stage))
-	# Drawn separately, so towers don't change which battles a seed brings.
-	picker.seed = hash("towers:%d" % seed_value)
-	for encounter in route:
-		encounter["tower"] = picker.randf() < float(data["run"]["tower_chance"])
-	picker.seed = hash("relics:%d" % seed_value)
-	for i in route.size():
-		route[i]["relic"] = picker.randf() < float(data["floors"][i].get("relic_chance", 0.0))
-	picker.seed = hash("cards:%d" % seed_value)
-	for i in route.size():
-		route[i]["card"] = picker.randf() < float(data["floors"][i].get("card_chance", 0.0))
-
-
-## An encounter together with its floor's kind and shop.
-static func _with_stage(encounter: Dictionary, stage: Dictionary) -> Dictionary:
-	var out := encounter.duplicate()
-	out["kind"] = stage.get("kind", "normal")
-	out["shop"] = stage.get("shop", "")
+## The rows in the next column that the army can go to from here.
+func reachable() -> Array[int]:
+	var out: Array[int] = []
+	if is_finished():
+		return out
+	if trail.is_empty():
+		out.assign(range(columns[0].size()))
+	else:
+		out.assign(current_stop()["links"])
 	return out
 
 
-## Puts an encounter on its floor and moves the run there, for trying it out. Returns false if there is none by that name.
-func jump_to(deck_name: String) -> bool:
-	for i in data["floors"].size():
-		for encounter: Dictionary in data["floors"][i]["encounters"]:
-			if encounter["deck"] == deck_name:
-				var before := route[i]
-				route[i] = _with_stage(encounter, data["floors"][i])
-				for rolled: String in ["tower", "relic", "card"]:
-					route[i][rolled] = before[rolled]
-				floor_index = i
-				return true
-	return false
+## Moves the army to a stop in the next column. A shop or an event there is then due.
+func enter(row: int) -> void:
+	assert(reachable().has(row))
+	trail.append(row)
+	last_damage = 0
+	shop_due = current_stop().get("shop", "")
+	event_due = current_stop().get("event", "")
 
 
-func encounters() -> Array:
-	return route
+## Where the army is. Empty at the start of a run.
+func current_stop() -> Dictionary:
+	return {} if trail.is_empty() else columns[trail.size() - 1][trail[-1]]
 
 
-func floor_count() -> int:
-	return encounters().size()
-
-
+## The battle at the current stop.
 func current_encounter() -> Dictionary:
-	return encounters()[floor_index]
+	return current_stop()
+
+
+func boss() -> Dictionary:
+	return columns[-1][0]
+
+
+## What the player can choose from next, in one line.
+func ahead_text() -> String:
+	var names := PackedStringArray()
+	for row in reachable():
+		names.append(columns[trail.size()][row]["name"])
+	if names.is_empty():
+		return ""
+	var last := names[-1]
+	names.remove_at(names.size() - 1)
+	return "The road ahead: %s." % (last if names.is_empty() else "%s or %s" % [", ".join(names), last])
+
+
+## Puts an encounter on the map and moves the army right before it, for trying it out.
+## Returns its row, or -1 if there is none by that name.
+func jump_to(deck_name: String) -> int:
+	for stage: Dictionary in data["floors"]:
+		for encounter: Dictionary in stage["encounters"]:
+			if encounter["deck"] != deck_name:
+				continue
+			var stop := RunMap.battle_stop(encounter, stage)
+			# Its own place if the map has it, else that of another battle of its kind.
+			var places: Array[Vector2i] = []
+			for i in columns.size():
+				for row in columns[i].size():
+					var other: Dictionary = columns[i][row]
+					if other.get("deck", "") == deck_name:
+						places.push_front(Vector2i(i, row))
+					elif other.get("kind", "") == stop["kind"]:
+						places.append(Vector2i(i, row))
+			var place := places[0]
+			columns[place.x][place.y].merge(stop, true)
+			trail = _way_to(place)
+			return place.y
+	return -1
+
+
+## The rows of stops that lead to a place on the map.
+func _way_to(place: Vector2i) -> Array[int]:
+	var way: Array[int] = []
+	var row := place.y
+	for i in range(place.x - 1, -1, -1):
+		row = columns[i].find_custom(func(stop: Dictionary) -> bool: return stop["links"].has(row))
+		way.push_front(row)
+	return way
 
 
 func enemy_deck() -> Array:
@@ -142,15 +177,15 @@ func enemy_regen() -> float:
 
 
 func battle_seed() -> int:
-	return hash("%d:%d" % [seed_value, floor_index])
+	return hash("%d:%d:%d" % [seed_value, trail.size() - 1, trail[-1]])
 
 
 func is_finished() -> bool:
-	return defeated or floor_index >= floor_count()
+	return defeated or _boss_fought
 
 
 func is_victory() -> bool:
-	return not defeated and floor_index >= floor_count()
+	return _boss_fought and not defeated
 
 
 ## The theme name of the cards a battle offers, or "" when it offers none.
@@ -176,11 +211,10 @@ func reward_min_rarity() -> String:
 	return _reward_min_rarity
 
 
-## Applies a battle outcome, pays its gold and advances the floor. Returns true when the player earned a card reward.
+## Applies a battle outcome, and pays its gold. Returns true when the player earned a card reward.
 func resolve_battle(winner: int, enemy_value: int) -> bool:
 	var kind: String = current_encounter().get("kind", "normal")
 	var guards_relic: bool = current_encounter()["relic"]
-	var shop: String = current_encounter()["shop"]
 	var loot: String = current_encounter()["loot"] if current_encounter()["card"] else ""
 	last_damage = 0
 	if winner == BattleSim.Result.ENEMY:
@@ -193,20 +227,19 @@ func resolve_battle(winner: int, enemy_value: int) -> bool:
 	if hp <= 0:
 		hp = 0
 		defeated = true
-	if kind == "boss" and winner != BattleSim.Result.PLAYER:
-		defeated = true
-	floor_index += 1
+	if kind == "boss":
+		_boss_fought = true
+		defeated = defeated or winner != BattleSim.Result.PLAYER
 	_reward_min_rarity = "uncommon" if kind == "elite" else "common"
 	var earned := winner == BattleSim.Result.PLAYER and not is_finished()
 	relic_due = earned and guards_relic
 	dismissal_due = earned and kind == "elite" and deck.size() > 1
-	shop_due = "" if is_finished() else shop
 	loot_due = loot if earned else ""
 	return not loot_due.is_empty()
 
 
 ## Cards for a new pick: from the theme of the battle just won, or three different factions on the first pick
-## of a run. An elite's are uncommon or better, as far as its theme has them.
+## of a run and at events. An elite's are uncommon or better, as far as its theme has them.
 func make_offers() -> Array[String]:
 	var offers: Array[String] = []
 	var weights := {}
@@ -264,6 +297,8 @@ func draw_card(weights: Dictionary, taken: Array[String], fits: Callable, allowe
 	return ""
 
 
+## Whether a card fits a shop slot: "faction" (the deck's strongest), "flexible" (neutral or a bridge), "wild" (any
+## faction) or "any" (neutral ones too).
 func fits_slot(id: String, slot: String, leading: Array[String]) -> bool:
 	var factions := Factions.of(data["units"][id])
 	match slot:
@@ -273,6 +308,8 @@ func fits_slot(id: String, slot: String, leading: Array[String]) -> bool:
 			return factions.any(func(faction: String) -> bool: return leading.has(faction))
 		"flexible":
 			return factions.size() != 1
+		"any":
+			return true
 	return not factions.is_empty()
 
 
@@ -321,15 +358,29 @@ func keep_all_cards() -> void:
 	dismissal_due = false
 
 
+## Adds one more of a card in the deck.
+func copy_card(id: String) -> void:
+	deck.append(id)
+	copy_due = false
+
+
+## Cards for the pick that an event brought.
+func make_event_offers() -> Array[String]:
+	_reward_min_rarity = card_due
+	loot_due = ""
+	return make_offers()
+
+
 func take_card(id: String) -> void:
 	var common: bool = data["units"][id].get("rarity", "") == "common"
 	for i in int(relic_effects().get("common_copies", 1)) if common else 1:
 		deck.append(id)
 
 
-## A choice at the start of a run, and a single random relic after a battle.
+## A choice at the start of a run and at events, and a single random relic after a battle.
 func make_relic_offers() -> Array[String]:
-	return draw_relics(RELIC_OFFER_SIZE if floor_index == 0 else 1)
+	var from_battle: bool = current_stop().get("stop", "") == "battle"
+	return draw_relics(1 if from_battle else RELIC_OFFER_SIZE)
 
 
 ## Up to `count` random relics that the run doesn't have yet and that aren't in `exclude`.

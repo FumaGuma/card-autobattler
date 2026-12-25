@@ -18,7 +18,7 @@
     "support": {"name": "Support", "cards": ["martyr", "cleric", "shield_priest", "bone_rattler", "rearguard_captain", "banner_bearer", "herald"]}
   },
   "floors": [
-    {"kind": "normal", "card_chance": 0.3, "shop": "general", "encounters": [
+    {"kind": "normal", "card_chance": 0.3, "encounters": [
       {"name": "Orc Scouts", "deck": "orc_scouts", "loot": "warband", "hint": "A plain fight, evenly matched."},
       {"name": "Wolf Hunt", "deck": "wolf_hunt", "loot": "hunter", "hint": "Fast wolves run down whoever is weakest. Get bodies on the field early."}
     ]},
@@ -26,7 +26,7 @@
       {"name": "Goblin Raid", "deck": "goblin_raid", "loot": "swarm", "hint": "A swarm of small bodies. Splash damage eats it up."},
       {"name": "Powder Rats", "deck": "powder_rats", "loot": "workshop", "leader": "powder_rat", "hint": "Goblins with powder kegs blow up in your ranks. Shoot them before they arrive, or send someone cheap ahead."}
     ]},
-    {"kind": "normal", "card_chance": 0.3, "shop": "general", "encounters": [
+    {"kind": "normal", "card_chance": 0.3, "encounters": [
       {"name": "Orc Warband", "deck": "orc_warband", "loot": "warband", "hint": "A broad army with a Brute at its heart. Raw strength decides it."},
       {"name": "The Iron Line", "deck": "iron_line", "loot": "kingdom", "hint": "Armor shrugs off small hits. Bring heavy blows or poison."},
       {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "loot": "cheap", "leader": "cutpurse", "hint": "Every hit from a thief steals your energy. Expensive hands get stuck."}
@@ -36,7 +36,7 @@
       {"name": "The Siege Line", "deck": "siege_line", "loot": "workshop", "leader": "mortar", "hint": "Mortars behind a palisade shell your biggest crowd. Reach the back, or spread out."},
       {"name": "Hex Coven", "deck": "hex_coven", "loot": "coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
     ]},
-    {"kind": "normal", "card_chance": 0.3, "shop": "general", "encounters": [
+    {"kind": "normal", "card_chance": 0.3, "encounters": [
       {"name": "War Camp", "deck": "war_camp", "loot": "warband", "hint": "A bit of everything, and a lot of it."},
       {"name": "The Restless Barrow", "deck": "restless_barrow", "loot": "undead", "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time."},
       {"name": "War Drums", "deck": "war_drums", "loot": "support", "leader": "war_drummer", "hint": "Every drumbeat makes the whole horde hit harder. Win quickly or not at all."}

@@ -42,9 +42,14 @@ var _kind := ""
 var _bits: Array[Dictionary] = []
 var _time := 0.0
 var _air := Node2D.new()
+var _from := Vector2.ZERO
+var _reach := 0.0
 
 
-func setup(battle_name: String) -> ColorRect:
+## On the route map, `sheet` is the map's place on the screen and the mood spreads `reach` pixels from `from`.
+func setup(battle_name: String, sheet := BattleSim.FIELD, from := Vector2.ZERO, reach := 0.0) -> ColorRect:
+	_from = from
+	_reach = reach
 	var mood: Dictionary = MOODS.get(battle_name, {})
 	visible = not mood.is_empty()
 	size = SCREEN
@@ -60,8 +65,10 @@ func setup(battle_name: String) -> ColorRect:
 	var paint := ShaderMaterial.new()
 	paint.shader = SHADER
 	paint.set_shader_parameter("grain", noise)
-	paint.set_shader_parameter("field_center", BattleSim.FIELD.get_center())
-	paint.set_shader_parameter("field_half", BattleSim.FIELD.size * 0.5)
+	paint.set_shader_parameter("field_center", sheet.get_center())
+	paint.set_shader_parameter("field_half", sheet.size * 0.5)
+	paint.set_shader_parameter("seep_from", from)
+	paint.set_shader_parameter("seep_reach", reach)
 	for key: String in ["tint", "creep", "creep_color", "rim_color", "rim_pulse", "mist_color"]:
 		if mood.has(key):
 			paint.set_shader_parameter(key, mood[key])
@@ -71,11 +78,12 @@ func setup(battle_name: String) -> ColorRect:
 		_bits.append({"pos": Vector2(randf() * SCREEN.x, randf() * SCREEN.y), "phase": randf() * TAU, "size": randf_range(0.6, 1.0)})
 	_air.draw.connect(_draw_air)
 	add_child(_air)
-	set_process(not _bits.is_empty())
 	return self
 
 
 func _process(delta: float) -> void:
+	if _bits.is_empty():
+		return
 	_time += delta
 	var drift: Dictionary = DRIFTS[_kind]
 	for bit in _bits:
@@ -92,6 +100,8 @@ func _draw_air() -> void:
 	var wind: Vector2 = DRIFTS[_kind]["speed"]
 	for bit in _bits:
 		var at: Vector2 = bit["pos"]
+		if _reach > 0.0 and at.distance_to(_from) > _reach * 0.8:
+			continue
 		var big: float = bit["size"]
 		var wave := 0.5 + 0.5 * sin(_time * 2.4 + bit["phase"])
 		match _kind:

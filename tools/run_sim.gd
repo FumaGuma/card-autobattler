@@ -6,9 +6,11 @@ extends SceneTree
 ## --from=N starts at that run seed, so big batches can be split over several processes.
 ## --tower-chance=0 plays without energy towers, 1 puts one in every battle.
 ## Every bot but skip spends its gold in shops, on the card its policy likes best until nothing is affordable.
+## Every bot takes roads and makes choices at events at random.
 ## Policies: skip (takes no rewards), random, rarity (highest rarity offered), focus (the strongest faction, and dismisses a Swordsman after elites), favorite (always takes --card=id if offered, else rarity).
 
 const POLICIES := ["skip", "random", "rarity", "focus"]
+const Event := preload("res://sim/event.gd")
 const Factions := preload("res://data/factions.gd")
 const Shop := preload("res://sim/shop.gd")
 const RARITY_RANK := {"common": 0, "uncommon": 1, "rare": 2}
@@ -51,6 +53,14 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 				run.take_relic(id)
 		picks[first_card] = int(picks.get(first_card, 0)) + 1
 		while not run.is_finished():
+			var roads := run.reachable()
+			run.enter(roads[picker.randi_range(0, roads.size() - 1)])
+			if run.current_stop()["stop"] != "battle":
+				if not run.event_due.is_empty():
+					_visit_event(run, policy, picker, data["units"], favorite)
+				elif policy != "skip":
+					_visit_shop(run, policy, picker, data["units"], favorite, picks)
+				continue
 			var index: String = run.current_encounter()["deck"]
 			var sim := BattleSim.new()
 			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen(), run.relic_effects(), run.enemy_effects(), run.tower_config())
@@ -72,8 +82,6 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 				_pick_relic(run, picker)
 			if run.dismissal_due and policy == "focus" and run.deck.has("swordsman"):
 				run.dismiss_card("swordsman")
-			if not run.shop_due.is_empty() and policy != "skip":
-				_visit_shop(run, policy, picker, data["units"], favorite, picks)
 		faction_cards += int(Factions.count(run.deck, data["units"]).values().max())
 		for id in run.relics:
 			var record: Array = relic_runs.get_or_add(id, [0, 0])
@@ -99,6 +107,22 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 		print("   picks: " + "  ".join(parts))
 	for id: String in relic_runs:
 		print("   relic %-18s held=%4d  victory=%5.1f%%" % [id, relic_runs[id][0], 100.0 * relic_runs[id][1] / relic_runs[id][0]])
+
+
+func _visit_event(run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String) -> void:
+	var options := Event.choices(run, run.event_due).filter(func(choice: Dictionary) -> bool: return Event.obstacle(run, choice).is_empty())
+	Event.choose(run, options[picker.randi_range(0, options.size() - 1)])
+	if run.relic_due:
+		_pick_relic(run, picker)
+	if run.dismissal_due:
+		run.dismiss_card(run.deck[picker.randi_range(0, run.deck.size() - 1)])
+	if run.copy_due:
+		run.copy_card(run.deck[picker.randi_range(0, run.deck.size() - 1)])
+	if not run.card_due.is_empty():
+		var offers := run.make_event_offers()
+		run.card_due = ""
+		if policy != "skip":
+			run.take_card(_best(offers, run, policy, picker, defs, favorite))
 
 
 func _visit_shop(run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String, picks: Dictionary) -> void:

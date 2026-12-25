@@ -104,7 +104,8 @@ func _restock() -> void:
 			id = run.draw_card(weights, cards, fits, _stocks)
 		if not id.is_empty():
 			cards.append(id)
-	run.note_offers(cards)
+	if not cards.is_empty():
+		run.note_offers(cards)
 
 	var old_relics := relics
 	relics = run.draw_relics(int(kind["relics"]), old_relics)
@@ -112,9 +113,16 @@ func _restock() -> void:
 
 
 ## Whether this kind of shop ever sells a card. Rarities without a weight are never sold, and "factions"
-## limits it to cards of those factions. Other themes, such as ranged units, belong here too.
+## limits it to cards of those factions, "theme" to ranged units or to those that summon.
 func _stocks(id: String) -> bool:
 	var def: Dictionary = run.data["units"][id]
 	if float(kind["weights"].get(def["rarity"], 0.0)) <= 0.0:
 		return false
+	match kind.get("theme", ""):
+		"ranged":
+			if CardText.is_melee(def) or (not def.has("heal") and float(def["damage"]) <= 0.0):
+				return false
+		"summons":
+			if CardText.summon_ids(def).is_empty():
+				return false
 	return not kind.has("factions") or Factions.of(def).any(func(faction: String) -> bool: return kind["factions"].has(faction))

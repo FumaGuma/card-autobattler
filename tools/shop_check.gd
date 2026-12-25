@@ -46,55 +46,36 @@ func _init() -> void:
 
 	run = RunState.new()
 	run.start(data, 2)
-	run.route[0]["card"] = true
-	var earned := run.resolve_battle(BattleSim.Result.PLAYER, 0)
-	_check("a win pays, earns a card and leads to a shop", earned and run.gold == 60 and run.shop_due == "general")
-	run.resolve_battle(BattleSim.Result.ENEMY, 1)
-	_check("a loss pays a little, and floor 2 has no shop", run.gold == 70 and run.shop_due.is_empty())
-	var with_relic := 0
-	for i in 200:
-		var other := RunState.new()
-		other.start(data, i)
-		var holds := other.route.map(func(encounter: Dictionary) -> bool: return encounter["relic"])
-		with_relic += int(holds[3])
-		holds.remove_at(3)
-		if holds.has(true):
-			with_relic = -1000
-	_check("the elite always holds a relic, and nothing else does", with_relic == 200)
-	run = RunState.new()
-	run.start(data, 4)
 	_check("the first relic is a choice of three", run.make_relic_offers().size() == 3)
-	run.floor_index = 3
-	run.resolve_battle(BattleSim.Result.PLAYER, 0)
-	_check("and an elite's is a single one", run.relic_due and run.make_relic_offers().size() == 1)
+	run.enter(0)
+	run.current_encounter()["card"] = true
+	_check("a win pays and earns a card", run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.gold == 60)
+	run.resolve_battle(BattleSim.Result.ENEMY, 1)
+	_check("a loss pays a little", run.gold == 70)
+	run.current_encounter()["card"] = false
+	_check("a fight without a card still pays", not run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.last_gold == 40)
 
-	var card_floors := [0, 0, 0, 0, 0, 0]
-	for i in 200:
-		var other := RunState.new()
-		other.start(data, i)
-		for floor_number in 6:
-			card_floors[floor_number] += int(other.route[floor_number]["card"])
-	_check("floors 2 and 4 always bring a card, 1, 3 and 5 sometimes, the boss never", card_floors[1] == 200 and card_floors[3] == 200 and card_floors[5] == 0 and [0, 2, 4].all(func(i: int) -> bool: return card_floors[i] > 35 and card_floors[i] < 85))
 	var on_theme := true
 	var enough := true
-	for stage in 5:
-		for encounter: Dictionary in data["floors"][stage]["encounters"]:
+	var elite_relics := true
+	for stage: Dictionary in data["floors"]:
+		for encounter: Dictionary in stage["encounters"]:
+			if stage["kind"] == "boss":
+				continue
 			for i in 10:
 				var other := RunState.new()
 				other.start(data, i)
 				other.relics.append("recruiters_ledger")
-				other.jump_to(encounter["deck"])
-				other.route[stage]["card"] = true
+				other.enter(other.jump_to(encounter["deck"]))
+				other.current_encounter()["card"] = true
 				other.resolve_battle(BattleSim.Result.PLAYER, 0)
 				var offers := other.make_offers()
 				enough = enough and offers.size() == 4
 				on_theme = on_theme and offers.all(func(card: String) -> bool: return other.is_loot(card, encounter["loot"]))
+				elite_relics = elite_relics and other.relic_due == (stage["kind"] == "elite") and other.make_relic_offers().size() == 1
 	_check("every fight's cards fit its theme", on_theme)
 	_check("and there are enough of them, even for the Recruiter's Ledger", enough)
-	run = RunState.new()
-	run.start(data, 3)
-	run.route[0]["card"] = false
-	_check("a fight without a card still pays", not run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.last_gold == 40)
+	_check("elites always bring one relic, and other fights none", elite_relics)
 	print("All shop checks passed" if _failed == 0 else "%d shop checks failed" % _failed)
 	quit(mini(_failed, 1))
 

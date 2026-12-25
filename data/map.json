@@ -1,0 +1,19 @@
+{
+  "columns": [
+    {"stops": ["battle", "battle"], "tier": 0},
+    {"stops": ["shop", "shop", "event"]},
+    {"stops": ["battle", "battle", "event"], "tier": 1},
+    {"stops": ["battle", "battle", "elite"], "tier": 2},
+    {"stops": ["shop", "shop", "event"]},
+    {"stops": ["battle", "elite", "event"], "tier": 2},
+    {"stops": ["shop", "shop", "event"]},
+    {"stops": ["battle", "battle", "elite"], "tier": 4},
+    {"stops": ["shop", "shop", "shop"]},
+    {"stops": ["boss"]}
+  ],
+  "fork_chance": 0.9,
+  "shops": {
+    "general": 2, "market": 1, "curios": 1, "relics": 2, "ranged": 1, "summons": 1,
+    "undead": 1, "kingdom": 1, "warband": 1, "workshop": 1, "coven": 1
+  }
+}

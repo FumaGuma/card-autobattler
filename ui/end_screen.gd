@@ -18,7 +18,7 @@ func setup(run: RunState) -> EndScreen:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(UiKit.background(Rect2(230, 150, 820, 420)))
+	add_child(UiKit.background(Rect2(170, 120, 940, 480)))
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -27,16 +27,15 @@ func _ready() -> void:
 
 	var won := _run.is_victory()
 	column.add_child(Ribbon.new().setup("Victory" if won else "Defeat", 64, Palette.GOLD_CLOTH if won else Palette.WAX))
-	var detail := "%s falls. Your %d-card army holds the field with %d HP left." % [_run.encounters()[-1]["name"], _run.deck.size(), _run.hp]
+	var detail := "%s falls. Your %d-card army holds the field with %d HP left." % [_run.boss()["name"], _run.deck.size(), _run.hp]
 	if not won:
-		var floor_name: String = _run.encounters()[_run.floor_index - 1]["name"]
-		detail = "Your army was broken on floor %d (%s)." % [_run.floor_index, floor_name]
+		detail = "Your army was broken at its stop %d of %d: %s." % [_run.trail.size(), _run.columns.size(), _run.current_stop()["name"]]
 	var detail_label := UiKit.label(detail, 22, Palette.INK)
 	detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(detail_label)
 
-	var route := RouteMap.new().setup(_run, -1 if won else _run.floor_index - 1)
-	route.custom_minimum_size.x = 760
+	var route := RouteMap.new().setup(_run, true)
+	route.custom_minimum_size = Vector2(860, 200)
 	route.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(route)
 

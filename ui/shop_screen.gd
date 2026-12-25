@@ -44,13 +44,17 @@ func _show_page() -> void:
 	column.add_child(_header())
 	column.add_child(Ribbon.new().setup(_shop.kind["name"], 34, Palette.TEAL_CLOTH))
 
+	# Without cards, the relics get their place.
+	var only_relics := _shop.cards.is_empty()
 	var cards_row := _row(24)
 	for i in _shop.cards.size():
 		cards_row.add_child(_card_offer(i))
+	if only_relics:
+		cards_row.add_child(_relic_shelves())
 	column.add_child(cards_row)
 
 	var lower := _row(18)
-	for i in _shop.relics.size():
+	for i in 0 if only_relics else _shop.relics.size():
 		lower.add_child(_relic_offer(i))
 	lower.add_child(_services())
 	column.add_child(lower)
@@ -58,8 +62,7 @@ func _show_page() -> void:
 
 	# Side by side, which leaves room for the longest cards.
 	var footer := _row(24)
-	var next := _run.current_encounter()
-	var ahead := UiKit.label("Next battle: %s. %s" % [next["name"], next["hint"]], 18)
+	var ahead := UiKit.label(_run.ahead_text(), 18)
 	ahead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ahead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ahead.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -112,6 +115,16 @@ func _card_offer(index: int) -> Control:
 	offer.add_child(UiKit.spacer())
 	offer.add_child(_price_button("%d gold" % price, buy, affordable))
 	return offer
+
+
+func _relic_shelves() -> Control:
+	var shelves := GridContainer.new()
+	shelves.columns = 2
+	shelves.add_theme_constant_override("h_separation", 24)
+	shelves.add_theme_constant_override("v_separation", 18)
+	for i in _shop.relics.size():
+		shelves.add_child(_relic_offer(i))
+	return shelves
 
 
 func _relic_offer(index: int) -> Control:
