@@ -4,6 +4,10 @@ extends Node2D
 
 ## A blow worth a hit-stop just landed; `hold` is how long to freeze, in effect seconds.
 signal impact(hold: float)
+## Something hit the table hard enough to shake it. `strength` runs from 0 to 1 and fades to nothing at `reach`.
+signal thumped(at: Vector2, strength: float, reach: float)
+## A boss has just taken the field.
+signal boss_arrived(u: SimUnit)
 
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const SWING_TIME := 0.24
@@ -116,6 +120,8 @@ func _watch_attacks(hit_dirs: Dictionary) -> void:
 		if not _seen.has(u.uid):
 			_seen[u.uid] = {"attacks": 0, "hurts": 0, "hp": u.max_hp}
 			_add_arrival(u)
+			if u.def.has("boss") and not u.mirrored:
+				boss_arrived.emit(u)
 		var seen: Dictionary = _seen[u.uid]
 		if u.attack_count == int(seen["attacks"]):
 			continue
@@ -229,6 +235,8 @@ func _add_hit(u: SimUnit, dir: Vector2, damage: float) -> void:
 	if damage >= HOLD_HIT_DAMAGE:
 		_hold = maxf(_hold, HOLD_HIT)
 	if not u.is_alive():
+		if u.def.has("boss"):
+			thumped.emit(u.pos, 1.0, 900.0)
 		if not u.def.get("token", false):
 			_hold = maxf(_hold, HOLD_BIG if float(u.def.get("scale", 1.0)) >= HEAVY_SCALE else HOLD_KILL)
 		var color: Color = Palette.SIDE[u.side]
@@ -297,6 +305,7 @@ func _watch_blasts() -> void:
 				for i in 10:
 					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(60, 170), 0.45, randf_range(3.0, 5.0), DUST)
 				_hold = maxf(_hold, HOLD_BIG)
+				thumped.emit(at, 0.45, 170.0)
 				continue
 			"grow":
 				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.6, "color": HOLY, "age": 0.0, "time": 0.4})
@@ -320,6 +329,7 @@ func _watch_blasts() -> void:
 				continue
 			"lightning":
 				_add_lightning(at, radius)
+				thumped.emit(at, 0.6, 260.0)
 				continue
 			"rally":
 				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.8, "color": Color(Palette.ELITE, 0.5), "age": 0.0, "time": 0.4})
@@ -353,6 +363,7 @@ func _watch_blasts() -> void:
 				_add_breath(at, radius, effect["dir"], effect["angle"])
 				continue
 			"slam":
+				thumped.emit(at, 1.0, 700.0)
 				_hold = maxf(_hold, HOLD_BIG)
 				_add_wave(at, radius, Color.WHITE, 0.0)
 				for i in 30:
@@ -361,11 +372,22 @@ func _watch_blasts() -> void:
 				continue
 			"explosion":
 				_hold = maxf(_hold, HOLD_BIG)
+				thumped.emit(at, 0.75, radius * 3.5)
+			"splash":
+				thumped.emit(at, 0.25, radius * 2.0)
 		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
 		for i in 8:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
 		for i in 16:
 			_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(2.0, 5.0) * radius, randf_range(0.25, 0.5), 2.5, Palette.EXPLOSION.lightened(0.25), true, 200.0)
+
+
+## Dust thrown up all around something heavy that just landed.
+func add_landing(at: Vector2, radius: float) -> void:
+	_shots.append({"kind": "wave", "pos": at, "size": radius, "color": DUST, "age": 0.0, "time": 0.6})
+	for i in 34:
+		var out := Vector2.from_angle(randf() * TAU)
+		_emit(at + out * radius * 0.2, out * Vector2(1.0, 0.5) * randf_range(120, 380), randf_range(0.4, 0.85), randf_range(3.0, 7.0), DUST)
 
 
 func _add_tower_energy(from: Vector2, side: int, amount: float) -> void:
