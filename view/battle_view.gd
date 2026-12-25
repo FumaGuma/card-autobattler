@@ -225,4 +225,4 @@ func _sync_views(delta: float) -> void:
 		if not present.has(uid):
 			_views[uid].queue_free()
 			_views.erase(uid)
-	_radii.sync(_views, _sim, _hovered, delta)
+	_radii.sync(_views, _sim, _hovered, delta, delta * sqrt(_speed))
