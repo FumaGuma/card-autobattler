@@ -16,7 +16,7 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--screen=start|relic|run|battle|draft|deck|end`, `--hover=x,y` (puts the mouse there), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--screen=start|relic|run|battle|draft|deck|end`, `--hover=x,y` (puts the mouse there), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
 ## Layout
 
@@ -35,7 +35,7 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-
 ## Core rules
 
 - **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
-- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
+- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six floors (`floors` in the JSON), with an elite on floor 4 and a boss on floor 6. Each floor lists several encounters and the run's seed picks one of them, so the whole route, boss included, is on the map from the start. Hovering a battle on the map shows its hint. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
 - **Relics:** pick 1 of 3 at the start of a run, after the first card, and after winning an encounter marked `"relic": true` (floors 2 and 4). Relics can't be skipped and never repeat within a run.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
@@ -51,10 +51,16 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-
   - Deploy and death: `deploy_at: front`, `on_deploy.summon` / `.double_next` (next card deploys twice) / `.avenge` (grows per unit lost), `on_death.explode` / `.summon` / `.bless`, `raise_fallen` (summons when one of your cards dies; summoned units don't count).
   - Over time: `spawner`, `energy` (extra energy while alive), `pulse` with `fear` or `shield`.
   - Support: `aura` (`damage_bonus`, `fearless`, and `tag` to cover only units with that tag), `keywords` (`opener` / `reserve`), `tags` (only `undead` so far).
+  - Enemy tricks: `armor` (less damage from every hit, not from poison), `self_destruct` (dies when it reaches an enemy, for `on_death.explode`), `on_hit.steal` (takes energy), `hatch` (turns into another unit after `time`; eggs and bone piles), `raise_foes` (raises enemies that die), `targeting: crowd`, and `pulse` with `hex` (toad), `drum` (lasting damage for the whole side) or `mirror` (copies the priciest enemy). `first` in a pulse is the wait before it first goes off.
+  - Bosses: `boss` (immune to fear, pushing, hexes and mirrors), `breath` (a cone after a `windup`), and `phases`, a list that starts at HP share `below` and does one of `summon`, `ward` (untouchable until the summoned guards die) or `fly` (lands on the farthest enemy). `shout` is the text shown.
 - **Meta:** `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
 - **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
 
 Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. Stat symbols are listed in `ui/stat_line.gd`.
+
+## Encounter data fields
+
+`units.json` → `floors[]` has `kind` (`normal`, `elite`, `boss`), `relic` and `encounters`. Each encounter has a `name`, a `deck`, a `hint` for the player, and optionally `leader` (the unit shown on the map, by default the priciest), `regen`, `effects` (the same keys as relic effects, for the enemy side) and `copies` (also fields that many of the player's most expensive cards).
 
 ## Relic data fields
 
@@ -69,7 +75,7 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 
 ```powershell
 godot --headless --path . --script res://tools/sim_runner.gd -- --games=200 --enemy=orc_warband --player-cards=ballista --set="archer.range=150"
-godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity drafting bots, random relics; --relics=none or --relics=id,id
+godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity drafting bots, random relics; --relics=none or --relics=id,id; --from=N to split a batch over processes
 godot --headless --path . --script res://tools/trace.gd -- --seed=7 --enemy=orc_scouts   # one battle timeline
 ```
 
@@ -89,7 +95,7 @@ Current targets, from before relics were added (check them with `--relics=none`)
 
 ## Status and next ideas
 
-Working: the battle sim, 33 draftable cards, 5 tokens, 8 enemy units, the run loop, drafting, 16 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
+Working: the battle sim, 33 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 16 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 

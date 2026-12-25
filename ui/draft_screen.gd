@@ -64,6 +64,10 @@ func _ready() -> void:
 	column.add_child(offers_row)
 	column.add_child(UiKit.spacer())
 
+	var next := _run.current_encounter()
+	var ahead := UiKit.label("Next battle: %s. %s" % [next["name"], next["hint"]], 18)
+	ahead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(ahead)
 	if _is_start:
 		return
 	var skip := UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18)

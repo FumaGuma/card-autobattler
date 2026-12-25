@@ -27,7 +27,7 @@ func _ready() -> void:
 
 	var won := _run.is_victory()
 	column.add_child(Ribbon.new().setup("Victory" if won else "Defeat", 64, Palette.BRASS.darkened(0.35) if won else Palette.WAX))
-	var detail := "The Warlord falls. Your %d-card army holds the field with %d HP left." % [_run.deck.size(), _run.hp]
+	var detail := "%s falls. Your %d-card army holds the field with %d HP left." % [_run.encounters()[-1]["name"], _run.deck.size(), _run.hp]
 	if not won:
 		var floor_name: String = _run.encounters()[_run.floor_index - 1]["name"]
 		detail = "Your army was broken on floor %d (%s)." % [_run.floor_index, floor_name]

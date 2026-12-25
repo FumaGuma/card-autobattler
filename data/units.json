@@ -3,13 +3,36 @@
     "start_hp": 30,
     "start_deck": "player_starter"
   },
-  "encounters": [
-    {"name": "Orc Scouts", "deck": "orc_scouts", "kind": "normal"},
-    {"name": "Goblin Raid", "deck": "goblin_raid", "kind": "normal", "relic": true},
-    {"name": "Orc Warband", "deck": "orc_warband", "kind": "normal"},
-    {"name": "Troll Hunters", "deck": "troll_hunters", "kind": "elite", "relic": true},
-    {"name": "War Camp", "deck": "war_camp", "kind": "normal"},
-    {"name": "The Warlord", "deck": "warlord", "kind": "boss"}
+  "floors": [
+    {"kind": "normal", "encounters": [
+      {"name": "Orc Scouts", "deck": "orc_scouts", "hint": "A plain fight, evenly matched."},
+      {"name": "Wolf Hunt", "deck": "wolf_hunt", "hint": "Fast wolves run down whoever is weakest. Get bodies on the field early."}
+    ]},
+    {"kind": "normal", "relic": true, "encounters": [
+      {"name": "Goblin Raid", "deck": "goblin_raid", "hint": "A swarm of small bodies. Splash damage eats it up."},
+      {"name": "Powder Rats", "deck": "powder_rats", "leader": "powder_rat", "hint": "Goblins with powder kegs blow up in your ranks. Shoot them before they arrive, or send someone cheap ahead."}
+    ]},
+    {"kind": "normal", "encounters": [
+      {"name": "Orc Warband", "deck": "orc_warband", "hint": "A broad army with a Brute at its heart. Raw strength decides it."},
+      {"name": "The Iron Line", "deck": "iron_line", "hint": "Armor shrugs off small hits. Bring heavy blows or poison."},
+      {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "leader": "cutpurse", "hint": "Every hit from a thief steals your energy. Expensive hands get stuck."}
+    ]},
+    {"kind": "elite", "relic": true, "encounters": [
+      {"name": "Troll Hunters", "deck": "troll_hunters", "hint": "The Troll heals as it hits and speeds up when hurt. Bring it down in one go."},
+      {"name": "The Siege Line", "deck": "siege_line", "leader": "mortar", "hint": "Mortars behind a palisade shell your biggest crowd. Reach the back, or spread out."},
+      {"name": "Hex Coven", "deck": "hex_coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
+    ]},
+    {"kind": "normal", "encounters": [
+      {"name": "War Camp", "deck": "war_camp", "hint": "A bit of everything, and a lot of it."},
+      {"name": "The Restless Barrow", "deck": "restless_barrow", "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time."},
+      {"name": "War Drums", "deck": "war_drums", "leader": "war_drummer", "hint": "Every drumbeat makes the whole horde hit harder. Win quickly or not at all."}
+    ]},
+    {"kind": "boss", "encounters": [
+      {"name": "The Warlord", "deck": "warlord", "hint": "He arrives last and calls new grunts for as long as he stands."},
+      {"name": "The Barrow King", "deck": "barrow_king", "hint": "Your dead rise to serve him, and soul candles make him untouchable until they are snuffed out."},
+      {"name": "Ashwing", "deck": "ashwing", "effects": {"start_energy": 10}, "hint": "A dragon and its eggs. It burns crowds, then flies over your front line to land on your back row."},
+      {"name": "The Mirror Queen", "deck": "mirror_queen", "copies": 2, "effects": {"start_energy": 8}, "hint": "She fields copies of your 2 best cards and keeps mirroring your strongest unit in battle."}
+    ]}
   ],
   "units": {
     "swordsman": {
@@ -311,11 +334,141 @@
     },
     "orc_warlord": {
       "name": "Orc Warlord", "icon": "warlord-helmet", "cost": 8, "keywords": ["reserve"],
-      "hp": 450, "damage": 20, "attack_cooldown": 1.2, "range": 14, "speed": 42, "aggro": 260,
+      "boss": true, "hp": 450, "damage": 20, "attack_cooldown": 1.2, "range": 14, "speed": 42, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
       "aura": {"radius": 160, "damage_bonus": 0.25},
       "spawner": {"unit": "orc_grunt", "interval": 8.0, "max": 2},
       "shape": "hexagon", "glyph": "W", "accent": "#ffe27a", "scale": 1.9
+    },
+
+    "dire_wolf": {
+      "name": "Dire Wolf", "icon": "wolf-head", "plural": "Dire Wolves", "cost": 2,
+      "hp": 48, "damage": 8, "attack_cooldown": 0.7, "range": 8, "speed": 115, "aggro": 700,
+      "targeting": "weakest", "temperament": "aggressive",
+      "shape": "diamond", "glyph": "w", "accent": "#e6e0d2", "scale": 0.95
+    },
+    "alpha_wolf": {
+      "name": "Alpha Wolf", "icon": "wolf-howl", "plural": "Alpha Wolves", "cost": 4,
+      "hp": 100, "damage": 11, "attack_cooldown": 0.8, "range": 8, "speed": 100, "aggro": 500,
+      "targeting": "weakest", "temperament": "aggressive",
+      "aura": {"radius": 150, "damage_bonus": 0.3},
+      "shape": "diamond", "glyph": "A", "accent": "#ffe27a", "scale": 1.25
+    },
+    "powder_rat": {
+      "name": "Powder Rat", "icon": "barrel", "cost": 2,
+      "hp": 34, "damage": 30, "attack_cooldown": 1.0, "range": 6, "speed": 88, "aggro": 260,
+      "targeting": "nearest", "temperament": "aggressive", "self_destruct": true,
+      "on_death": {"explode": {"radius": 62, "damage": 30}},
+      "shape": "circle", "glyph": "b", "accent": "#ff9a4d", "scale": 0.9
+    },
+    "ironclad": {
+      "name": "Ironclad", "icon": "spiked-armor", "cost": 3,
+      "hp": 85, "damage": 11, "attack_cooldown": 1.1, "range": 8, "speed": 42, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive", "armor": 4,
+      "shape": "square", "glyph": "I", "accent": "#d5dbe8", "scale": 1.1
+    },
+    "cutpurse": {
+      "name": "Cutpurse", "icon": "shiny-purse", "cost": 2,
+      "hp": 65, "damage": 7, "attack_cooldown": 1.3, "range": 8, "speed": 100, "aggro": 320,
+      "targeting": "nearest", "temperament": "aggressive",
+      "on_hit": {"steal": 1},
+      "shape": "circle", "glyph": "$", "accent": "#d3a6ff", "scale": 0.9
+    },
+    "mortar": {
+      "name": "Goblin Mortar", "icon": "unlit-bomb", "cost": 4,
+      "hp": 60, "damage": 15, "attack_cooldown": 3.4, "range": 1200, "speed": 0, "aggro": 1200,
+      "targeting": "crowd", "temperament": "turret", "projectile": "bomb", "splash": 65,
+      "shape": "hexagon", "glyph": "M", "accent": "#ffe27a", "scale": 1.2
+    },
+    "palisade": {
+      "name": "Palisade", "icon": "roman-shield", "cost": 2, "keywords": ["opener"],
+      "hp": 130, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "temperament": "turret", "deploy_at": "front", "taunt": 120,
+      "shape": "square", "glyph": "#", "accent": "#e8c9a0", "scale": 1.3
+    },
+    "hex_witch": {
+      "name": "Hex Witch", "icon": "witch-hat", "plural": "Hex Witches", "cost": 4,
+      "hp": 60, "damage": 8, "attack_cooldown": 1.3, "range": 150, "speed": 50, "aggro": 300,
+      "targeting": "nearest", "temperament": "scared", "flee_radius": 80, "projectile": "poison",
+      "pulse": {"interval": 8, "radius": 330, "hex": 4.5},
+      "shape": "triangle", "glyph": "H", "accent": "#b8f07a", "scale": 1.1
+    },
+    "barrow_wight": {
+      "name": "Barrow Wight", "icon": "skeleton", "tags": ["undead"], "cost": 2,
+      "hp": 62, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "on_death": {"summon": {"unit": "bone_pile", "count": 1}},
+      "shape": "circle", "glyph": "w", "accent": "#bfe8d8", "scale": 1.0
+    },
+    "bone_pile": {
+      "name": "Bone Pile", "icon": "crossed-bones", "token": true, "tags": ["undead"], "cost": 0,
+      "hp": 30, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "temperament": "turret", "hatch": {"unit": "barrow_wight", "time": 4.5, "verb": "Rises again as"},
+      "shape": "circle", "glyph": "x", "accent": "#bfe8d8", "scale": 0.8
+    },
+    "war_drummer": {
+      "name": "War Drummer", "icon": "drum", "cost": 4, "keywords": ["opener"],
+      "hp": 120, "damage": 5, "attack_cooldown": 1.2, "range": 8, "speed": 35, "aggro": 160,
+      "targeting": "nearest", "temperament": "guardian", "guard_radius": 90,
+      "pulse": {"interval": 6, "first": 6, "radius": 0, "drum": 0.12},
+      "shape": "pentagon", "glyph": "D", "accent": "#ffb27a", "scale": 1.2
+    },
+
+    "barrow_king": {
+      "name": "The Barrow King", "icon": "crowned-skull", "boss": true, "tags": ["undead"], "cost": 9,
+      "hp": 420, "damage": 20, "attack_cooldown": 1.5, "range": 18, "speed": 38, "aggro": 260,
+      "targeting": "nearest", "temperament": "aggressive", "splash": 45,
+      "raise_foes": {"unit": "skeleton", "count": 1, "max": 5},
+      "phases": [
+        {"below": 0.66, "shout": "Candles, burn for me!", "ward": {"unit": "soul_candle", "count": 2}},
+        {"below": 0.33, "shout": "I do not die!", "ward": {"unit": "soul_candle", "count": 3}}
+      ],
+      "shape": "hexagon", "glyph": "K", "accent": "#8ff0d0", "scale": 1.9
+    },
+    "soul_candle": {
+      "name": "Soul Candle", "icon": "candle-skull", "token": true, "cost": 0,
+      "hp": 60, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "temperament": "turret",
+      "shape": "pentagon", "glyph": "c", "accent": "#8ff0d0", "scale": 1.05
+    },
+    "ashwing": {
+      "name": "Ashwing", "icon": "dragon", "boss": true, "cost": 10, "keywords": ["opener"],
+      "hp": 640, "damage": 24, "attack_cooldown": 1.5, "range": 20, "speed": 45, "aggro": 300,
+      "targeting": "nearest", "temperament": "aggressive",
+      "breath": {"interval": 7, "first": 3, "windup": 1.1, "range": 230, "angle": 50, "damage": 26},
+      "phases": [
+        {"below": 0.65, "shout": "Ashwing takes flight!", "fly": {"time": 1.7, "radius": 105, "damage": 24, "knockback": 50}},
+        {"below": 0.3, "shout": "Ashwing takes flight!", "fly": {"time": 1.7, "radius": 105, "damage": 24, "knockback": 50}}
+      ],
+      "shape": "hexagon", "glyph": "A", "accent": "#ffc04d", "scale": 2.5
+    },
+    "dragon_egg": {
+      "name": "Dragon Egg", "icon": "dragon-egg", "cost": 3,
+      "hp": 70, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "temperament": "turret", "hatch": {"unit": "whelp", "time": 9, "verb": "Hatches into"},
+      "shape": "circle", "glyph": "o", "accent": "#ffc04d", "scale": 1.0
+    },
+    "whelp": {
+      "name": "Whelp", "icon": "dragon", "token": true, "cost": 0,
+      "hp": 70, "damage": 9, "attack_cooldown": 1.3, "range": 110, "speed": 85, "aggro": 400,
+      "targeting": "weakest", "temperament": "aggressive", "projectile": "fire", "splash": 35,
+      "shape": "diamond", "glyph": "a", "accent": "#ffc04d", "scale": 0.95
+    },
+    "mirror_queen": {
+      "name": "The Mirror Queen", "icon": "mirror-mirror", "boss": true, "cost": 8, "keywords": ["opener"],
+      "hp": 280, "damage": 12, "attack_cooldown": 1.2, "range": 170, "speed": 38, "aggro": 300,
+      "targeting": "strongest", "temperament": "aggressive", "projectile": "frost",
+      "pulse": {"interval": 9, "first": 5, "radius": 2000, "mirror": 0.5, "max": 2},
+      "phases": [
+        {"below": 0.5, "shout": "Which one is real?", "summon": {"unit": "mirror_image", "count": 2}}
+      ],
+      "shape": "hexagon", "glyph": "Q", "accent": "#c8e6ff", "scale": 1.7
+    },
+    "mirror_image": {
+      "name": "The Mirror Queen", "card_name": "Mirror Image", "icon": "mirror-mirror", "plural": "Mirror Images", "cost": 0,
+      "hp": 60, "damage": 5, "attack_cooldown": 1.2, "range": 170, "speed": 38, "aggro": 300,
+      "targeting": "strongest", "temperament": "aggressive", "projectile": "frost",
+      "shape": "hexagon", "glyph": "Q", "accent": "#c8e6ff", "scale": 1.7
     }
   },
   "decks": {
@@ -325,6 +478,18 @@
     "orc_warband": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider", "orc_brute"],
     "troll_hunters": ["troll", "orc_shaman", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider"],
     "war_camp": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "goblin_pack", "orc_brute", "orc_shaman"],
-    "warlord": ["orc_warlord", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman", "goblin_pack"]
+    "warlord": ["orc_warlord", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman", "goblin_pack"],
+
+    "wolf_hunt": ["dire_wolf", "dire_wolf", "dire_wolf", "dire_wolf", "alpha_wolf"],
+    "powder_rats": ["powder_rat", "powder_rat", "powder_rat", "powder_rat", "orc_grunt", "orc_grunt", "orc_thrower"],
+    "iron_line": ["ironclad", "ironclad", "ironclad", "ironclad", "orc_thrower", "orc_thrower"],
+    "cutpurse_gang": ["cutpurse", "cutpurse", "cutpurse", "cutpurse", "orc_thrower", "orc_raider", "orc_brute"],
+    "siege_line": ["palisade", "palisade", "mortar", "mortar", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
+    "hex_coven": ["hex_witch", "hex_witch", "orc_brute", "orc_grunt", "orc_grunt", "orc_raider", "orc_shaman"],
+    "restless_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
+    "war_drums": ["war_drummer", "orc_brute", "orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman"],
+    "barrow_king": ["barrow_king", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
+    "ashwing": ["ashwing", "dragon_egg", "dragon_egg", "dragon_egg", "dragon_egg"],
+    "mirror_queen": ["mirror_queen", "ironclad", "ironclad"]
   }
 }

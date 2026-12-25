@@ -47,6 +47,9 @@ func _ready() -> void:
 	page.add_child(title_row)
 
 	var deck := _run.enemy_deck()
+	var hint := UiKit.label(encounter["hint"], 20, Palette.INK)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(hint)
 	var summary := UiKit.label("%d cards, %d energy total. Openers deploy first, Reserves last, the rest shuffled." % [deck.size(), _deck_cost(deck)], 18, Palette.INK_SOFT)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(summary)

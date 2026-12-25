@@ -6,6 +6,7 @@ extends SceneTree
 
 var _enemy_regen := 1.0
 var _relics := {}
+var _enemy_effects := {}
 
 
 func _init() -> void:
@@ -17,6 +18,11 @@ func _init() -> void:
 	for id in String(args.get("player-cards", "")).split(",", false):
 		player_deck.append(id)
 	var enemy_deck: Array = data["decks"][args.get("enemy", "orc_scouts")]
+	for stage: Dictionary in data["floors"]:
+		for encounter: Dictionary in stage["encounters"]:
+			if encounter["deck"] == args.get("enemy", ""):
+				enemy_deck = RunState.army_for(data, encounter, player_deck)
+				_enemy_effects = encounter.get("effects", {})
 	_enemy_regen = float(args.get("enemy-regen", "1.0"))
 
 	_relics = RunState.merge_effects(data["relics"], String(args.get("relics", "")).split(",", false))
@@ -59,7 +65,7 @@ func _init() -> void:
 
 func _run(data: Dictionary, player_deck: Array, enemy_deck: Array, seed_value: int) -> BattleSim:
 	var sim := BattleSim.new()
-	sim.setup(data["units"], player_deck, enemy_deck, seed_value, 1.0, _enemy_regen, _relics)
+	sim.setup(data["units"], player_deck, enemy_deck, seed_value, 1.0, _enemy_regen, _relics, _enemy_effects)
 	while not sim.is_finished():
 		sim.step()
 	return sim

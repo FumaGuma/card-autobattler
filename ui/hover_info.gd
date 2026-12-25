@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Shows details for whatever is under the mouse. A control takes part by having `hover_key()`, which changes
 ## whenever its details do and is empty for nothing to show, and `hover_panel()`, which builds them.
-## Where no control is in the way, the nodes in group "hover_field" are asked through `hover_at(point)`.
+## With `hover_rect()` the panel opens beside that part of it. Where no control is in the way, the nodes in group "hover_field" are asked through `hover_at(point)`.
 
 const FIELD_GROUP := "hover_field"
 ## The mouse has to rest this long before the first panel opens. Moving on to a neighbor then switches at once.
@@ -62,7 +62,7 @@ func _find() -> Dictionary:
 	while node is Control:
 		if node.has_method("hover_key"):
 			var key: String = node.hover_key()
-			return {} if key.is_empty() else {"key": key, "build": node.hover_panel, "rect": node.get_global_rect()}
+			return {} if key.is_empty() else {"key": key, "build": node.hover_panel, "rect": node.hover_rect() if node.has_method("hover_rect") else node.get_global_rect()}
 		node = node.get_parent()
 	return {}
 

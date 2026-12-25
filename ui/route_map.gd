@@ -1,6 +1,7 @@
 extends Control
 ## The run's floors as a route inked on the map: crossed-out battles behind, the next one ringed, the boss at the end.
 
+const InfoPanel := preload("res://ui/info_panel.gd")
 const NODE_RADIUS := 25.0
 const BOSS_RADIUS := 31.0
 ## Up and down steps that keep the route from looking like a straight progress bar.
@@ -10,6 +11,8 @@ const RED_INK := Color(0.60, 0.12, 0.08)
 var _run: RunState
 var _current := 0
 var _lost_at := -1
+## The floor under the mouse, or -1.
+var _hovered := -1
 
 
 ## `lost_at` marks the floor where the run ended, or -1.
@@ -18,7 +21,7 @@ func setup(run: RunState, lost_at := -1) -> Control:
 	_current = run.floor_index
 	_lost_at = lost_at
 	custom_minimum_size = Vector2(0, 124)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(queue_redraw)
 	return self
@@ -27,6 +30,24 @@ func setup(run: RunState, lost_at := -1) -> Control:
 func _point(i: int) -> Vector2:
 	var step := size.x / _run.floor_count()
 	return Vector2(step * (i + 0.5), 46.0 + WAVE[i % WAVE.size()])
+
+
+## Hovering a battle tells what it is about, so the deck can be built for what lies ahead.
+func hover_key() -> String:
+	_hovered = -1
+	for i in _run.floor_count():
+		if get_local_mouse_position().distance_to(_point(i)) <= BOSS_RADIUS + 6.0:
+			_hovered = i
+	return "" if _hovered < 0 else "floor %d" % _hovered
+
+
+func hover_panel() -> Control:
+	return InfoPanel.new().show_encounter(_run.encounters()[_hovered])
+
+
+func hover_rect() -> Rect2:
+	var reach := Vector2.ONE * BOSS_RADIUS
+	return Rect2(global_position + _point(_hovered) - reach, reach * 2.0)
 
 
 func _draw() -> void:
@@ -106,11 +127,13 @@ func _draw_relic_mark(at: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)]), Palette.WAX)
 
 
-## The costliest unit in the army stands for it on the map.
+## The costliest unit in the army stands for it on the map, unless the encounter names a "leader".
 func _leader(encounter: Dictionary) -> Dictionary:
 	var best := {}
 	for id in _run.data["decks"][encounter["deck"]]:
 		var def: Dictionary = _run.data["units"][id]
+		if encounter.get("leader", "") == id:
+			return def
 		if best.is_empty() or float(def.get("cost", 0)) > float(best.get("cost", 0)):
 			best = def
 	return best

@@ -1,6 +1,6 @@
 extends Node
 ## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --screen=start|relic|run|battle|draft|deck|end --screenshot=path.png --hover=x,y
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --screen=start|relic|run|battle|draft|deck|end --screenshot=path.png --hover=x,y
 
 const HoverInfo := preload("res://ui/hover_info.gd")
 const RelicScreen := preload("res://ui/relic_screen.gd")
@@ -50,6 +50,8 @@ func _start_run() -> void:
 	for id in String(_args.get("debug-relics", "")).split(",", false):
 		_run.take_relic(id)
 	_run.relic_due = true
+	if _args.has("encounter") and not _run.jump_to(_args["encounter"]):
+		push_warning("No encounter with deck %s" % _args["encounter"])
 	_show_start_pick()
 
 
@@ -95,7 +97,7 @@ func _show_run_screen() -> void:
 
 func _start_battle() -> void:
 	var encounter := _run.current_encounter()
-	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics)
+	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics, _run.enemy_effects())
 	battle.finished.connect(_on_battle_finished)
 	_set_screen(battle)
 
