@@ -1,5 +1,5 @@
 extends Control
-## Relic pick: one of three, kept for the whole run. It cannot be skipped.
+## Relic pick: one of three at the start of a run, or the one a battle brought. It cannot be skipped.
 
 signal picked(id: String)
 signal deck_pressed
@@ -44,7 +44,7 @@ func _ready() -> void:
 	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Choose a relic", 46, Palette.BRASS.darkened(0.45)))
+	column.add_child(Ribbon.new().setup("Choose a relic" if _offers.size() > 1 else "You found a relic", 46, Palette.BRASS.darkened(0.45)))
 	var subtitle := UiKit.label("It helps your army for the whole run", 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)

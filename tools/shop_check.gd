@@ -60,7 +60,13 @@ func _init() -> void:
 		holds.remove_at(3)
 		if holds.has(true):
 			with_relic = -1000
-	_check("only the elite can hold a relic, about half the time", with_relic > 70 and with_relic < 130)
+	_check("the elite always holds a relic, and nothing else does", with_relic == 200)
+	run = RunState.new()
+	run.start(data, 4)
+	_check("the first relic is a choice of three", run.make_relic_offers().size() == 3)
+	run.floor_index = 3
+	run.resolve_battle(BattleSim.Result.PLAYER, 0)
+	_check("and an elite's is a single one", run.relic_due and run.make_relic_offers().size() == 1)
 
 	var card_floors := [0, 0, 0, 0, 0, 0]
 	for i in 200:

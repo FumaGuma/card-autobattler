@@ -18,7 +18,7 @@ var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var deck: Array[String] = []
 var relics: Array[String] = []
-## True while a relic pick is waiting: at the start of a run and after winning an encounter that holds one.
+## True while a relic is waiting: at the start of a run and after winning an encounter that holds one.
 var relic_due := false
 ## True while the player may send a card away: after beating an elite.
 var dismissal_due := false
@@ -166,7 +166,7 @@ func reward_text(encounter: Dictionary) -> String:
 	if encounter["card"]:
 		parts.append("a pick of %s cards" % loot_name(encounter))
 	if encounter["relic"]:
-		parts.append("a relic")
+		parts.append("a random relic")
 	if parts.size() == 1:
 		return parts[0]
 	return ", ".join(parts.slice(0, -1)) + " and " + parts[-1]
@@ -327,8 +327,9 @@ func take_card(id: String) -> void:
 		deck.append(id)
 
 
+## A choice at the start of a run, and a single random relic after a battle.
 func make_relic_offers() -> Array[String]:
-	return draw_relics(RELIC_OFFER_SIZE)
+	return draw_relics(RELIC_OFFER_SIZE if floor_index == 0 else 1)
 
 
 ## Up to `count` random relics that the run doesn't have yet and that aren't in `exclude`.
