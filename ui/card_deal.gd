@@ -22,9 +22,6 @@ var _age := 0.0
 var _dealt := false
 var _busy := false
 var _sparks: Array[Dictionary] = []
-var _seal_card: Control
-var _seal_age := 0.0
-var _seal_shape := PackedVector2Array()
 
 
 ## The cards must already be on the screen. Add this after them, so that it draws on top.
@@ -36,14 +33,7 @@ func setup(cards: Array[Control], gleams: Array[Color]) -> Control:
 	z_index = 5
 	for card in _cards:
 		card.modulate.a = 0.0
-	for i in 40:
-		var angle := TAU * i / 40.0
-		_seal_shape.append(Vector2.from_angle(angle) * (1.0 + 0.045 * sin(angle * 5.0) + 0.035 * sin(angle * 8.0 + 1.0)))
 	return self
-
-
-func is_ready() -> bool:
-	return _dealt
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -57,8 +47,6 @@ func _process(delta: float) -> void:
 	_age += delta
 	if not _dealt:
 		_deal()
-	if _seal_card:
-		_seal_age += delta
 	for spark in _sparks:
 		spark["age"] += delta
 		spark["velocity"].y += SPARK_GRAVITY * delta
@@ -111,8 +99,8 @@ func pick(card: Control, id: String, home: Vector2) -> void:
 	_busy = true
 	# Nothing else can be pressed from here on.
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_seal_card = card
-	_seal_age = 0.0
+	var seal := Seal.new()
+	card.add_child(seal)
 	card.pivot_offset = card.size * 0.5
 	var others := create_tween().set_parallel()
 	others.tween_interval(0.01)
@@ -122,7 +110,7 @@ func pick(card: Control, id: String, home: Vector2) -> void:
 			others.tween_property(other, "position:y", other.position.y + 26.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var tween := create_tween()
 	tween.tween_interval(STAMP)
-	tween.tween_callback(_land_seal)
+	tween.tween_callback(_land_seal.bind(seal))
 	tween.tween_property(card, "scale", Vector2(0.96, 0.96), 0.05)
 	tween.tween_property(card, "scale", Vector2.ONE, 0.1)
 	tween.tween_interval(SHOW_SEAL)
@@ -132,13 +120,9 @@ func pick(card: Control, id: String, home: Vector2) -> void:
 	tween.tween_callback(func() -> void: done.emit(id))
 
 
-func _land_seal() -> void:
+func _land_seal(seal: Seal) -> void:
 	for i in 16:
-		_spark(_seal_point(), Vector2.from_angle(randf() * TAU) * randf_range(70, 210), randf_range(0.25, 0.5), randf_range(1.5, 3.5), Palette.WAX.lightened(0.15))
-
-
-func _seal_point() -> Vector2:
-	return _seal_card.get_global_transform() * Vector2(_seal_card.size.x * 0.5, _seal_card.size.y - 52.0)
+		_spark(seal.global_spot(), Vector2.from_angle(randf() * TAU) * randf_range(70, 210), randf_range(0.25, 0.5), randf_range(1.5, 3.5), Palette.WAX.lightened(0.15))
 
 
 func _draw() -> void:
@@ -148,10 +132,6 @@ func _draw() -> void:
 	for spark in _sparks:
 		var left: float = 1.0 - spark["age"] / spark["life"]
 		draw_circle(spark["pos"], spark["radius"] * left, Color(spark["color"], left), true, -1.0, true)
-	if _seal_card:
-		var press := minf(1.0, _seal_age / STAMP)
-		var grow := lerpf(2.4, 1.0, press * press) * _seal_card.scale.x
-		_draw_seal(_seal_point(), 34.0 * grow, _seal_card.rotation - 0.2, press)
 
 
 ## A card seen from behind, in flight or halfway through its flip.
@@ -181,25 +161,6 @@ func _draw_back(i: int) -> void:
 		var ray := Vector2.from_angle(TAU * k / 8.0)
 		var reach := 62.0 if k % 2 == 0 else 34.0
 		draw_colored_polygon(PackedVector2Array([ray * reach, ray.rotated(0.7) * 11.0, Vector2.ZERO, ray.rotated(-0.7) * 11.0]), brass)
-	draw_set_transform(Vector2.ZERO)
-
-
-func _draw_seal(at: Vector2, radius: float, turn: float, solid: float) -> void:
-	draw_set_transform(at + Vector2(2, 5), turn, Vector2.ONE * radius)
-	draw_colored_polygon(_seal_shape, Color(0, 0, 0, 0.35 * solid))
-	draw_set_transform(at, turn, Vector2.ONE * radius)
-	draw_colored_polygon(_seal_shape, Color(Palette.WAX.darkened(0.12), solid))
-	draw_set_transform(at, turn)
-	draw_circle(Vector2(-0.03, -0.04) * radius, radius * 0.82, Color(Palette.WAX.lightened(0.08), solid), true, -1.0, true)
-	draw_circle(Vector2.ZERO, radius * 0.7, Color(Palette.WAX.darkened(0.18), solid), true, -1.0, true)
-	var star := PackedVector2Array()
-	for k in 10:
-		star.append(Vector2.from_angle(-PI * 0.5 + TAU * k / 10.0) * radius * (0.52 if k % 2 == 0 else 0.23))
-	var shadow := PackedVector2Array()
-	for point in star:
-		shadow.append(point + Vector2(0, radius * 0.06))
-	draw_colored_polygon(shadow, Color(Palette.WAX.darkened(0.5), solid))
-	draw_colored_polygon(star, Color(Palette.WAX.lightened(0.22), solid))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -236,3 +197,52 @@ class Gleam:
 			draw_primitive(
 				PackedVector2Array([Vector2(x + SLANT * 0.5, 0), Vector2(x + SLANT * 0.5 + side * WIDTH, 0), Vector2(x - SLANT * 0.5 + side * WIDTH, size.y), Vector2(x - SLANT * 0.5, size.y)]),
 				PackedColorArray([bright, clear, clear, bright]), PackedVector2Array())
+
+
+## The wax seal, pressed onto the lower edge of a card. It belongs to the card and so moves with it.
+class Seal:
+	extends Control
+
+	const RADIUS := 34.0
+
+	var _age := 0.0
+	var _shape := PackedVector2Array()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for i in 40:
+			var angle := TAU * i / 40.0
+			_shape.append(Vector2.from_angle(angle) * (1.0 + 0.045 * sin(angle * 5.0) + 0.035 * sin(angle * 8.0 + 1.0)))
+
+	func _process(delta: float) -> void:
+		_age += delta
+		queue_redraw()
+
+	func _spot() -> Vector2:
+		return Vector2(size.x * 0.5, size.y - 24.0)
+
+	func global_spot() -> Vector2:
+		return get_global_transform() * _spot()
+
+	func _draw() -> void:
+		var press := minf(1.0, _age / STAMP)
+		var solid := press
+		var radius := RADIUS * lerpf(2.4, 1.0, press * press)
+		var at := _spot()
+		var turn := -0.2
+		draw_set_transform(at + Vector2(2, 5), turn, Vector2.ONE * radius)
+		draw_colored_polygon(_shape, Color(0, 0, 0, 0.35 * solid))
+		draw_set_transform(at, turn, Vector2.ONE * radius)
+		draw_colored_polygon(_shape, Color(Palette.WAX.darkened(0.12), solid))
+		draw_set_transform(at, turn)
+		draw_circle(Vector2(-0.03, -0.04) * radius, radius * 0.82, Color(Palette.WAX.lightened(0.08), solid), true, -1.0, true)
+		draw_circle(Vector2.ZERO, radius * 0.7, Color(Palette.WAX.darkened(0.18), solid), true, -1.0, true)
+		var star := PackedVector2Array()
+		for k in 10:
+			star.append(Vector2.from_angle(-PI * 0.5 + TAU * k / 10.0) * radius * (0.52 if k % 2 == 0 else 0.23))
+		var shadow := PackedVector2Array()
+		for point in star:
+			shadow.append(point + Vector2(0, radius * 0.06))
+		draw_colored_polygon(shadow, Color(Palette.WAX.darkened(0.5), solid))
+		draw_colored_polygon(star, Color(Palette.WAX.lightened(0.22), solid))
+		draw_set_transform(Vector2.ZERO)

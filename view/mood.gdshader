@@ -13,6 +13,9 @@ uniform vec4 creep_color : source_color = vec4(0.0);
 uniform vec4 rim_color : source_color = vec4(0.0);
 uniform float rim_pulse = 0.0;
 uniform vec4 mist_color : source_color = vec4(0.0);
+// With a reach, the mood only spreads that far from a point, as on the route map.
+uniform vec2 seep_from = vec2(0.0);
+uniform float seep_reach = 0.0;
 
 vec4 over(vec4 below, vec4 above) {
 	float a = above.a + below.a * (1.0 - above.a);
@@ -42,6 +45,10 @@ void fragment() {
 			+ texture(grain, p / vec2(520.0, 300.0) - vec2(TIME * 0.017, TIME * 0.004)).r * 0.4;
 		float veil = smoothstep(0.30, 0.85, m) * smoothstep(90.0, 230.0, p.y) * (0.35 + 0.65 * smoothstep(-30.0, 40.0, inside));
 		c = over(c, vec4(mist_color.rgb, mist_color.a * veil));
+	}
+	if (seep_reach > 0.0) {
+		float far = distance(p, seep_from) + (texture(grain, p / 700.0).r - 0.5) * seep_reach * 0.7;
+		c.a *= 1.0 - smoothstep(seep_reach * 0.5, seep_reach, far);
 	}
 	COLOR = c;
 }

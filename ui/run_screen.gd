@@ -8,8 +8,14 @@ signal deck_pressed
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
 const Badge := preload("res://ui/badge.gd")
+const BattleMood := preload("res://view/battle_mood.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const RouteMap := preload("res://ui/route_map.gd")
+const SHEET := Rect2(48, 70, 1184, 566)
+## Where the boss waits on the map, and how far its mood reaches from there: on the first floor, and more on each one after.
+const BOSS_AT := Vector2(1190, 140)
+const MOOD_REACH := 330.0
+const MOOD_STEP := 75.0
 
 var _run: RunState
 
@@ -21,7 +27,8 @@ func setup(run: RunState) -> RunScreen:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(UiKit.background(Rect2(48, 70, 1184, 566)))
+	add_child(UiKit.background(SHEET))
+	add_child(BattleMood.new().setup(_run.encounters()[-1]["name"], SHEET, BOSS_AT, MOOD_REACH + MOOD_STEP * _run.floor_index))
 	var margin := UiKit.margins(48, 12, 48, 12)
 	add_child(margin)
 	var column := VBoxContainer.new()
