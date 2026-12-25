@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Card Autobattler"
 config/quit_on_go_back=false
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://experiments/table3d/table_3d.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 
 [display]

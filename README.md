@@ -45,6 +45,10 @@ Copy the .apk to the phone and open it there, or with the phone plugged in and U
 godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --tower=1 --debug-relics=<any relic id>
 ```
 
+## 3D table test
+
+This branch (`feature/3d-table`) starts a test scene instead of the game: a battle on a 3D table with the units as paper cutouts, in `experiments/table3d`. The normal `BattleView` runs underneath, so Tab switches between 2D and 3D in the same fight. **Before merging any of it, set `run/main_scene` in `project.godot` back to `res://scenes/main.tscn`.** To play the game itself from here: `godot --path . res://scenes/main.tscn`.
+
 ## Layout
 
 | Path | Contents |
