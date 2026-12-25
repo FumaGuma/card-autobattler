@@ -24,6 +24,12 @@
       "weights": {"uncommon": 60, "rare": 40},
       "relics": 2
     },
+    "relics": {
+      "name": "Relic Hunter", "icon": "holy-symbol", "about": "Relics and nothing else.",
+      "slots": [],
+      "weights": {},
+      "relics": 4
+    },
     "ranged": {
       "name": "Archery Range", "icon": "quiver", "about": "Units that fight from a distance.",
       "slots": ["any", "any", "any", "any"],

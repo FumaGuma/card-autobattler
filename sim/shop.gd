@@ -104,7 +104,8 @@ func _restock() -> void:
 			id = run.draw_card(weights, cards, fits, _stocks)
 		if not id.is_empty():
 			cards.append(id)
-	run.note_offers(cards)
+	if not cards.is_empty():
+		run.note_offers(cards)
 
 	var old_relics := relics
 	relics = run.draw_relics(int(kind["relics"]), old_relics)
