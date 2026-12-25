@@ -1,7 +1,8 @@
 extends Node
-## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --screen=start|relic|run|battle|draft|deck|end --screenshot=path.png --hover=x,y
+## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) (-> card dismissal) -> run screen ... -> end screen.
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --screen=start|relic|run|battle|draft|dismiss|deck|end --screenshot=path.png --hover=x,y
 
+const DismissScreen := preload("res://ui/dismiss_screen.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const RelicScreen := preload("res://ui/relic_screen.gd")
 
@@ -61,18 +62,32 @@ func _set_screen(node: Node) -> void:
 
 
 func _show_start_pick() -> void:
-	var screen := DraftScreen.new().setup(_run, _run.make_offers(), true)
+	_show_card_pick(_run.make_offers(), true)
+
+
+func _show_draft() -> void:
+	_show_card_pick(_run.make_offers(), false)
+
+
+func _show_card_pick(offers: Array[String], is_start: bool) -> void:
+	var screen := DraftScreen.new().setup(_run, offers, is_start)
 	screen.picked.connect(func(id: String) -> void:
 		_run.take_card(id)
 		_continue_run())
+	screen.skipped.connect(func() -> void:
+		_run.skip_reward()
+		_continue_run())
+	screen.rerolled.connect(func() -> void: _show_card_pick(_run.reroll_offers(), is_start))
 	screen.deck_pressed.connect(_open_deck)
 	_set_screen(screen)
 
 
-## After a card pick: the relic pick if one is due, otherwise on to the map.
+## After a pick: the relic pick if one is due, then the chance to dismiss a card, otherwise on to the map.
 func _continue_run() -> void:
 	if _run.relic_due:
 		_show_relic_pick()
+	elif _run.dismissal_due:
+		_show_dismissal()
 	else:
 		_show_run_screen()
 
@@ -81,8 +96,19 @@ func _show_relic_pick() -> void:
 	var screen := RelicScreen.new().setup(_run, _run.make_relic_offers())
 	screen.picked.connect(func(id: String) -> void:
 		_run.take_relic(id)
-		_show_run_screen())
+		_continue_run())
 	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+func _show_dismissal() -> void:
+	var screen := DismissScreen.new().setup(_run)
+	screen.picked.connect(func(id: String) -> void:
+		_run.dismiss_card(id)
+		_continue_run())
+	screen.skipped.connect(func() -> void:
+		_run.keep_all_cards()
+		_continue_run())
 	_set_screen(screen)
 
 
@@ -110,18 +136,6 @@ func _on_battle_finished(winner: int, enemy_value: int) -> void:
 		_show_run_screen()
 
 
-func _show_draft() -> void:
-	var screen := DraftScreen.new().setup(_run, _run.make_offers())
-	screen.picked.connect(func(id: String) -> void:
-		_run.take_card(id)
-		_continue_run())
-	screen.skipped.connect(func() -> void:
-		_run.skip_reward()
-		_continue_run())
-	screen.deck_pressed.connect(_open_deck)
-	_set_screen(screen)
-
-
 func _show_end() -> void:
 	var screen := EndScreen.new().setup(_run)
 	screen.new_run_pressed.connect(_start_run)
@@ -144,6 +158,8 @@ func _apply_debug_args() -> void:
 			_start_battle()
 		"draft":
 			_show_draft()
+		"dismiss":
+			_show_dismissal()
 		"deck":
 			_open_deck()
 		"end":

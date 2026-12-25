@@ -536,8 +536,8 @@ func _is_ranged(u: SimUnit) -> bool:
 	return u.def.has("projectile") or u.def.has("heal")
 
 
-func _has_tag(u: SimUnit, tag: String) -> bool:
-	return u.def.get("tags", []).has(tag)
+func _in_faction(u: SimUnit, faction: String) -> bool:
+	return u.def.get("factions", []).has(faction)
 
 
 ## Decoys like the Scarecrow have no attack and nothing to heal with.
@@ -546,7 +546,7 @@ func _can_fight(u: SimUnit) -> bool:
 
 
 ## Strongest aura covering the unit: {"damage_bonus": float, "fearless": bool}. Auras do not stack.
-## An aura with a "tag" only covers units that have it.
+## An aura with a "faction" only covers units of that faction.
 func aura_at(u: SimUnit) -> Dictionary:
 	var bonus := 0.0
 	var fearless := false
@@ -556,7 +556,7 @@ func aura_at(u: SimUnit) -> Dictionary:
 		var aura: Dictionary = a.def["aura"]
 		if a.pos.distance_to(u.pos) > float(aura["radius"]):
 			continue
-		if aura.has("tag") and not _has_tag(u, aura["tag"]):
+		if aura.has("faction") and not _in_faction(u, aura["faction"]):
 			continue
 		bonus = maxf(bonus, float(aura.get("damage_bonus", 0.0)))
 		fearless = fearless or bool(aura.get("fearless", false))

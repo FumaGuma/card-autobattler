@@ -1,0 +1,24 @@
+{
+  "factions": {
+    "undead": {
+      "name": "Undead", "icon": "faction-undead", "color": "#5d3f7d",
+      "motto": "Death is a resource. Your fallen come back, and every loss feeds the rest."
+    },
+    "kingdom": {
+      "name": "Kingdom", "icon": "faction-kingdom", "color": "#2f4f86",
+      "motto": "Hold formation. Shields, banners and a well-planned order of march."
+    },
+    "warband": {
+      "name": "Warband", "icon": "faction-warband", "color": "#9c451c",
+      "motto": "Speed and momentum. Raid for energy, grow with every kill and never slow down."
+    },
+    "workshop": {
+      "name": "Workshop", "icon": "faction-workshop", "color": "#7d5a17",
+      "motto": "Build and defend. Turrets, explosives and siege engines that need time."
+    },
+    "coven": {
+      "name": "Coven", "icon": "faction-coven", "color": "#2c6647",
+      "motto": "Wear them down. Poison, frost, fear and a knife from behind."
+    }
+  }
+}

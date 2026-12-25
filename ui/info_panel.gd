@@ -1,6 +1,7 @@
 extends PanelContainer
 ## The parchment slip that hovering shows: everything about a unit, or what a relic does.
 
+const Factions := preload("res://data/factions.gd")
 const StatLine := preload("res://ui/stat_line.gd")
 const WIDTH := 264.0
 const RAISED := Color(0.13, 0.42, 0.13)
@@ -22,7 +23,11 @@ func _init() -> void:
 
 
 func show_relic(def: Dictionary, text: String) -> PanelContainer:
-	_column.add_child(UiKit.heading(def["name"], 20, Palette.INK))
+	return show_note(def["name"], text)
+
+
+func show_note(title: String, text: String) -> PanelContainer:
+	_column.add_child(UiKit.heading(title, 20, Palette.INK))
 	_text(text)
 	return self
 
@@ -133,6 +138,8 @@ func _stat(grid: GridContainer, kind: String, title: String, value: String, chan
 
 
 func _rules(def: Dictionary, defs: Dictionary) -> void:
+	for id: String in Factions.of(def):
+		_text(Factions.all()[id]["name"], Factions.color(id))
 	for line in CardText.ability_lines(def, defs):
 		_text(line)
 

@@ -1,12 +1,15 @@
 class_name DraftScreen
 extends Control
-## Card pick: one of the offers. After a win it can be skipped to heal; at the start of a run it cannot.
+## Card pick: one of the offers, which can be swapped once for a little HP. After a win it can be skipped to heal; at the start of a run it cannot.
 
 signal picked(id: String)
 signal skipped
+signal rerolled
 signal deck_pressed
 
 const Badge := preload("res://ui/badge.gd")
+const FactionRow := preload("res://ui/faction_row.gd")
+const Factions := preload("res://data/factions.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
 
@@ -40,6 +43,8 @@ func _ready() -> void:
 	header.add_child(UiKit.gap(14))
 	header.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	header.add_child(UiKit.spacer(false))
+	header.add_child(FactionRow.new().setup(_run.deck, _run.data["units"]))
+	header.add_child(UiKit.gap(6))
 	header.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
@@ -57,15 +62,44 @@ func _ready() -> void:
 	offers_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	offers_row.add_theme_constant_override("separation", 24)
 	var defs: Dictionary = _run.data["units"]
-	for id in _offers:
+	for i in _offers.size():
+		var id := _offers[i]
+		var offer := VBoxContainer.new()
+		offer.add_theme_constant_override("separation", 8)
+		offers_row.add_child(offer)
+		if not _is_start:
+			offer.add_child(_slot_label(id, _run.offer_slots[i]))
 		var card := CardView.new().setup(id, defs, 0, 1, "large", true)
 		card.pressed.connect(func(card_id: String) -> void: picked.emit(card_id))
-		offers_row.add_child(card)
+		offer.add_child(card)
 	column.add_child(offers_row)
 	column.add_child(UiKit.spacer())
 
-	if _is_start:
-		return
-	var skip := UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18)
-	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(skip)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 20)
+	column.add_child(buttons)
+	if _run.can_reroll():
+		buttons.add_child(UiKit.button("Other cards for %d HP" % RunState.REROLL_COST, func() -> void: rerolled.emit(), 18))
+	if not _is_start:
+		buttons.add_child(UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18))
+
+
+## Says why a card is on offer.
+func _slot_label(id: String, slot: String) -> Label:
+	var text := "Wild card"
+	var color := Palette.INK_SOFT
+	if slot == "flexible":
+		text = "Flexible"
+	elif slot == "faction":
+		var factions := Factions.of(_run.data["units"][id])
+		var leading := _run.leading_factions()
+		var match_id: String = factions[0]
+		for faction: String in factions:
+			if leading.has(faction):
+				match_id = faction
+		text = "For your %s" % Factions.all()[match_id]["name"] if not leading.is_empty() else "A faction to follow"
+		color = Factions.color(match_id)
+	var label := UiKit.heading(text, 20, color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return label

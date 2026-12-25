@@ -1,10 +1,11 @@
 class_name CardView
 extends PanelContainer
-## A unit card: token beside the name on a darker strip, energy gem on the corner, then stats and generated rules text.
+## A unit card: token beside the name on a darker strip, energy gem on the corner, a band for its faction, then stats and generated rules text.
 
 signal pressed(id: String)
 
 const Badge := preload("res://ui/badge.gd")
+const FactionStrip := preload("res://ui/faction_strip.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
 const StatLine := preload("res://ui/stat_line.gd")
 const SIZES := {"large": Vector2(244, 310), "small": Vector2(180, 226)}
@@ -14,11 +15,13 @@ const GEM_SIZE := {"large": 50.0, "small": 38.0}
 var unit_id := ""
 var _style: StyleBoxFlat
 var _defs: Dictionary = {}
+var _clickable := false
 
 
 func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "small", clickable := false) -> CardView:
 	unit_id = id
 	_defs = defs
+	_clickable = clickable
 	var def: Dictionary = defs[id]
 	var large := size_name == "large"
 	custom_minimum_size = SIZES[size_name]
@@ -38,6 +41,8 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 	box.add_theme_constant_override("separation", 0)
 	add_child(box)
 	box.add_child(_header(def, side, color, count, size_name))
+	if side == 0:
+		box.add_child(FactionStrip.new().setup(def, 16 if large else 13))
 
 	var body := MarginContainer.new()
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,7 +120,7 @@ func _header(def: Dictionary, side: int, color: Color, count: int, size_name: St
 
 func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and mouse_filter == Control.MOUSE_FILTER_STOP:
+	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and _clickable:
 		pressed.emit(unit_id)
 		accept_event()
 

@@ -2,6 +2,7 @@ class_name CardText
 extends RefCounted
 ## Card rules text generated from unit data, so the roster always matches what the sim does.
 
+const Factions := preload("res://data/factions.gd")
 ## Units at or below this speed are called out as slow on their card.
 const SLOW_SPEED := 30.0
 const TARGETING := {
@@ -48,8 +49,6 @@ static func summon_ids(def: Dictionary) -> Array[String]:
 
 static func ability_lines(def: Dictionary, defs: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
-	for tag: String in def.get("tags", []):
-		lines.append(tag.capitalize())
 	var keywords: Array = def.get("keywords", [])
 	if keywords.has("opener"):
 		lines.append("Opener: always deployed first")
@@ -123,7 +122,7 @@ static func ability_lines(def: Dictionary, defs: Dictionary) -> PackedStringArra
 		lines.append("%s a %s every %ds (max %d)" % [spawner.get("verb", "Raises"), defs[spawner["unit"]]["name"], int(spawner["interval"]), int(spawner["max"])])
 	var aura: Dictionary = def.get("aura", {})
 	if not aura.is_empty():
-		var text := "Aura: nearby %s deal +%d%% damage" % [aura.get("tag", "allies"), _percent(aura.get("damage_bonus", 0.0))]
+		var text := "Aura: nearby %s deal +%d%% damage" % [Factions.all()[aura["faction"]]["name"] if aura.has("faction") else "allies", _percent(aura.get("damage_bonus", 0.0))]
 		if aura.get("fearless", false):
 			text += " and never flee"
 		lines.append(text)

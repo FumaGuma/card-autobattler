@@ -16,13 +16,14 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--screen=start|relic|run|battle|draft|deck|end`, `--hover=x,y` (puts the mouse there), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--screen=start|relic|run|battle|draft|dismiss|deck|end`, `--hover=x,y` (puts the mouse there), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `data/units.json` | All content: units, decks, encounters, run settings |
+| `data/factions.json` | The five factions: name, icon, color and motto. `factions.gd` reads them |
 | `data/relics.json` | Relics: name, icon, text and effect numbers |
 | `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, relics, offers), `card_text.gd` (rules text generated from data) |
 | `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
@@ -35,7 +36,8 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-
 ## Core rules
 
 - **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
-- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
+- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity: one from the deck's strongest faction, one flexible and one wild. Once per pick, 2 HP swaps them for others; elite rewards are uncommon or better. Skipping heals 5 HP. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
+- **Factions:** every card is neutral, in one faction, or a bridge between two. The design, the card list and ideas for new cards are in [docs/factions.md](docs/factions.md).
 - **Relics:** pick 1 of 3 at the start of a run, after the first card, and after winning an encounter marked `"relic": true` (floors 2 and 4). Relics can't be skipped and never repeat within a run.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
@@ -50,8 +52,8 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-
   - Defense: `shield_wall` (less damage per nearby ally), `taunt` (radius in which enemies must attack it).
   - Deploy and death: `deploy_at: front`, `on_deploy.summon` / `.double_next` (next card deploys twice) / `.avenge` (grows per unit lost), `on_death.explode` / `.summon` / `.bless`, `raise_fallen` (summons when one of your cards dies; summoned units don't count).
   - Over time: `spawner`, `energy` (extra energy while alive), `pulse` with `fear` or `shield`.
-  - Support: `aura` (`damage_bonus`, `fearless`, and `tag` to cover only units with that tag), `keywords` (`opener` / `reserve`), `tags` (only `undead` so far).
-- **Meta:** `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
+  - Support: `aura` (`damage_bonus`, `fearless`, and `faction` to cover only that faction), `keywords` (`opener` / `reserve`).
+- **Meta:** `factions` (none for neutral, two for a bridge card), `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
 - **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
 
 Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. If it has a radius, add its ring in `unit_radii.gd` too: `zones` for ones that always show, `_draw_details` for ones that show on hover. Stat symbols are listed in `ui/stat_line.gd`.
@@ -69,7 +71,7 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 
 ```powershell
 godot --headless --path . --script res://tools/sim_runner.gd -- --games=200 --enemy=orc_warband --player-cards=ballista --set="archer.range=150"
-godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity drafting bots, random relics; --relics=none or --relics=id,id
+godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity/focus drafting bots, random relics; --relics=none or --relics=id,id
 godot --headless --path . --script res://tools/trace.gd -- --seed=7 --enemy=orc_scouts   # one battle timeline
 ```
 
@@ -94,8 +96,9 @@ Working: the battle sim, 33 draftable cards, 5 tokens, 8 enemy units, the run lo
 Next candidates:
 
 - Battle effects: deploy slide-in.
+- New faction cards, see [docs/factions.md](docs/factions.md).
 - New card themes:
   - Deploy order and energy: Quartermaster, Scout, Trumpeter.
   - Fear: Drummer, Skirmisher.
   - Snowballing: Mercenary.
-- Run features: draft bias by unit tag, a pre-battle peek at the first cards, a branching map, upgrades and card removal, and an in-game credits screen.
+- Run features: a pre-battle peek at the first cards, a branching map, card upgrades, and an in-game credits screen.

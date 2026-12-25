@@ -3,9 +3,11 @@ extends SceneTree
 ## Usage: godot --headless --path . --script res://tools/run_sim.gd -- --runs=100 --policy=random
 ## Every run opens with the starting card pick, which cannot be skipped: the skip bot takes the first offer.
 ## Relics are picked at random. --relics=none plays without them; --relics=id,id starts with those and picks no others.
-## Policies: skip (takes no rewards), random, rarity (highest rarity offered), favorite (always takes --card=id if offered, else rarity).
+## --first=N skips the first N runs, so that several processes can share a long check.
+## Policies: skip (takes no rewards), random, rarity (highest rarity offered), focus (the strongest faction, and dismisses a Swordsman after elites), favorite (always takes --card=id if offered, else rarity).
 
-const POLICIES := ["skip", "random", "rarity"]
+const POLICIES := ["skip", "random", "rarity", "focus"]
+const Factions := preload("res://data/factions.gd")
 const RARITY_RANK := {"common": 0, "uncommon": 1, "rare": 2}
 
 
@@ -15,11 +17,11 @@ func _init() -> void:
 	var data := GameData.load_data()
 	var policies: Array = [args["policy"]] if args.has("policy") else POLICIES
 	for policy: String in policies:
-		_simulate(data, policy, runs, args.get("card", ""), args.get("relics", ""))
+		_simulate(data, policy, runs, int(args.get("first", "0")), args.get("card", ""), args.get("relics", ""))
 	quit()
 
 
-func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, relics: String) -> void:
+func _simulate(data: Dictionary, policy: String, runs: int, first: int, favorite: String, relics: String) -> void:
 	var floors: Array = data["encounters"]
 	var fought: Array[int] = []
 	var won: Array[int] = []
@@ -28,10 +30,11 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 	var victories := 0
 	var floors_cleared := 0
 	var hp_left := 0
+	var faction_cards := 0
 	var picks := {}
 	## Relic id -> [runs that held it, how many of those were won].
 	var relic_runs := {}
-	for r in runs:
+	for r in range(first, first + runs):
 		var run := RunState.new()
 		run.start(data, r + 1)
 		var picker := RandomNumberGenerator.new()
@@ -65,6 +68,9 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 					picks[choice] = int(picks.get(choice, 0)) + 1
 				if run.relic_due and relics.is_empty():
 					_pick_relic(run, picker)
+				if run.dismissal_due and policy == "focus" and run.deck.has("swordsman"):
+					run.dismiss_card("swordsman")
+		faction_cards += int(Factions.count(run.deck, data["units"]).values().max())
 		for id in run.relics:
 			var record: Array = relic_runs.get_or_add(id, [0, 0])
 			record[0] += 1
@@ -73,8 +79,8 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 			victories += 1
 			hp_left += run.hp
 
-	print("policy=%-8s victory=%5.1f%%  fights won per run=%.2f  avg hp left on victory=%.1f" % [
-		policy, 100.0 * victories / runs, float(floors_cleared) / runs, float(hp_left) / maxf(1.0, victories)])
+	print("policy=%-8s victory=%5.1f%%  fights won per run=%.2f  avg hp left on victory=%.1f  cards in top faction=%.1f" % [
+		policy, 100.0 * victories / runs, float(floors_cleared) / runs, float(hp_left) / maxf(1.0, victories), float(faction_cards) / runs])
 	for i in floors.size():
 		print("   %d. %-14s fought=%4d  won=%5.1f%%" % [i + 1, floors[i]["name"], fought[i], 100.0 * won[i] / maxf(1.0, fought[i])])
 	if not picks.is_empty():
@@ -106,8 +112,16 @@ func _choose(run: RunState, policy: String, picker: RandomNumberGenerator, defs:
 		return offers[picker.randi_range(0, offers.size() - 1)]
 	if policy == "favorite" and offers.has(favorite):
 		return favorite
-	var best := offers[0]
+	var leading: Array[String] = []
+	if policy == "focus":
+		leading = run.leading_factions()
+	var best := ""
+	var best_score := -1
 	for id in offers:
-		if RARITY_RANK[defs[id]["rarity"]] > RARITY_RANK[defs[best]["rarity"]]:
+		var score: int = RARITY_RANK[defs[id]["rarity"]]
+		if Factions.of(defs[id]).any(func(faction: String) -> bool: return leading.has(faction)):
+			score += 10
+		if score > best_score:
 			best = id
+			best_score = score
 	return best
