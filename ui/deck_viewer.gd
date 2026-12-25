@@ -34,7 +34,8 @@ func _ready() -> void:
 	column.add_child(header)
 	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 16, Palette.MUTED))
 	var space := Control.new()
-	space.custom_minimum_size.y = 8
+	# Keeps the cards and their gems below the line drawn along the edge of the map.
+	space.custom_minimum_size.y = 26
 	column.add_child(space)
 
 	var scroll := ScrollContainer.new()
