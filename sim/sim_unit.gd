@@ -43,6 +43,9 @@ var stepped := false
 var slips := false
 ## The edge a raider or flanker rides along: -1 for the upper one, 1 for the lower one, 0 before it has chosen.
 var wing := 0
+## Which way the unit is walking around a turret or the tower (-1 or 1), and when it last touched one.
+var detour_side := 0
+var detour_tick := 0
 ## A thief only steals with its first hit, or a few of them would take all the energy a side makes.
 var has_stolen := false
 var state: State = State.IDLE
