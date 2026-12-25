@@ -4,6 +4,7 @@ extends SceneTree
 ## --mode=lean    good decks against the same decks with weak cards added, in the late battles of the testing ground
 ## --mode=combos  combos next to their plain rivals. --only=id,id picks some.
 ## --mode=floors  the starter deck plus --cards=id,id in every encounter of the run
+## --mode=fast    three of a fast unit against three of a plain one of the same cost
 ## --mode=sweep   swarms, archers and champions against the wave-clearing enemies
 ## --rules=old plays each card once, without camps. --set="camp_hp=900;energy_rate=0.8" changes the siege.
 ## --part=0/8 fights an eighth of the games; "behind" is who held less ground at 30 seconds.
@@ -18,6 +19,9 @@ const SWEEP_DECKS := {
 	"shooters": ["hunter", "hunter", "archer", "frost_mage", "poisoner", "shieldbearer", "ballista", "bombardier"],
 	"champions": ["veteran", "veteran", "dread_knight", "vampire_lord", "shieldbearer", "cleric", "oathkeeper", "berserker"],
 }
+
+## Each fast unit next to a plain one of the same cost.
+const FAST_PAIRS := [["cavalry", "packmaster"], ["outrider", "berserker"], ["shadow_blade", "bombardier"]]
 
 var _data: Dictionary
 var _siege := {}
@@ -60,6 +64,11 @@ func _init() -> void:
 						_report("%s %s" % [id, kind], Trial.deck_of(_data, combos[id], kind, 1), Trial.relics_of(combos[id], kind, 1), _all)
 		"floors":
 			_report("starter", starter + Array(String(args.get("cards", "")).split(",", false)), [], _floors)
+		"fast":
+			for pair: Array in FAST_PAIRS:
+				for id: String in pair:
+					if only.is_empty() or id in only:
+						_report(id, starter + ["veteran", "hunter", id, id, id], [], _all)
 		"sweep":
 			for id: String in SWEEP_DECKS:
 				_report(id, SWEEP_DECKS[id], [], _tests)

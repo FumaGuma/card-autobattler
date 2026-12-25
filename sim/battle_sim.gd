@@ -55,6 +55,8 @@ const CUT_IN := 150.0
 ## Raiders also hunt shooters this near who have no fighter within RAID_GUARD of them.
 const RAID_HUNT := 220.0
 const RAID_GUARD := 110.0
+## Gap to an enemy fighter at which a shadowstep goes off.
+const STEP_CONTACT := 14.0
 
 enum Result { ONGOING = -1, PLAYER = 0, ENEMY = 1, DRAW = 2 }
 
@@ -77,6 +79,10 @@ var defs: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var sides: Array[SideState] = []
 var units: Array[SimUnit] = []
+## The units of each side, and those of them with an aura. Kept up to date in every step, because most questions are
+## only about one side. Units that died in this step are still in them.
+var _armies: Array = [[], []]
+var _aura_bearers: Array = [[], []]
 var projectiles: Array[Projectile] = []
 ## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
 ## shield, fear, plague, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
@@ -145,6 +151,7 @@ func step() -> void:
 	_update_tower()
 	_flush_spawns()
 	_any_haste_aura = units.any(func(u: SimUnit) -> bool: return u.is_alive() and u.def.get("aura", {}).has("haste"))
+	_sort_units()
 	for u in units:
 		u.prev_pos = u.pos
 	for u in units:
@@ -155,9 +162,20 @@ func step() -> void:
 	_update_projectiles()
 	_flush_spawns()
 	_cleanup()
+	_sort_units()
 	if not siege.is_empty():
 		_update_ground()
 	_check_end()
+
+
+func _sort_units() -> void:
+	_armies = [[], []]
+	_aura_bearers = [[], []]
+	for u in units:
+		if u.is_alive():
+			_armies[u.side].append(u)
+			if u.def.has("aura"):
+				_aura_bearers[u.side].append(u)
 
 
 func is_finished() -> bool:
@@ -259,6 +277,8 @@ func dispose() -> void:
 		p.target = null
 		p.source = null
 	units.clear()
+	_armies = [[], []]
+	_aura_bearers = [[], []]
 	projectiles.clear()
 	effects.clear()
 	camps.clear()
@@ -529,6 +549,8 @@ func _think(u: SimUnit) -> void:
 			return
 		if u.def.get("flanker", false) and _flank(u, speed):
 			return
+	if u.def.get("shadowstep", false) and _think_shadow(u, speed):
+		return
 	var target := _pick_target(u)
 	if target == null:
 		u.target = null
@@ -566,6 +588,11 @@ func _storm_camp(u: SimUnit, speed: float) -> void:
 	if u.cooldown > 0.0:
 		return
 	u.cooldown = _attack_cooldown(u)
+	var charge: Dictionary = u.def.get("charge", {})
+	var rush := 1.0
+	if not charge.is_empty() and u.run_up >= float(charge["distance"]):
+		rush = float(charge["multiplier"])
+		_add_effect("charge", u.pos, 30.0)
 	u.run_up = 0.0
 	u.attack_count += 1
 	if u.def.get("self_destruct", false):
@@ -575,7 +602,7 @@ func _storm_camp(u: SimUnit, speed: float) -> void:
 		_shoot(u, camp, _camp_damage(u))
 		projectiles[-1].spot = Vector2(camp.pos.x, u.pos.y)
 	else:
-		_hurt_camp(camp, _camp_damage(u), u.def_id)
+		_hurt_camp(camp, _camp_damage(u) * rush, u.def_id)
 
 
 ## Whom a raider or flanker stops for: a taunt, or whoever is in its face.
@@ -603,7 +630,7 @@ func _raid(u: SimUnit, speed: float) -> void:
 func _lone_shooter(u: SimUnit) -> SimUnit:
 	var best: SimUnit = null
 	var best_dist := RAID_HUNT
-	for e in units:
+	for e: SimUnit in _armies[1 - u.side]:
 		if e.side == u.side or not e.is_exposed() or not _is_ranged(e) or e.pos.distance_to(u.pos) >= best_dist:
 			continue
 		if not units.any(func(g: SimUnit) -> bool: return g.side == e.side and _is_fighter(g) and g.pos.distance_to(e.pos) <= RAID_GUARD):
@@ -619,7 +646,7 @@ func _flank(u: SimUnit, speed: float) -> bool:
 		u.quarry = null
 	if u.quarry == null:
 		var best_dist := INF
-		for e in units:
+		for e: SimUnit in _armies[1 - u.side]:
 			if e.side != u.side and e.is_exposed() and _is_ranged(e) and e.pos.distance_to(u.pos) < best_dist:
 				best_dist = e.pos.distance_to(u.pos)
 				u.quarry = e
@@ -648,6 +675,38 @@ func _flank(u: SimUnit, speed: float) -> bool:
 	return true
 
 
+## Vanishes the first time an enemy fighter is in its face, and comes out behind the nearest ranged unit. From then on
+## it only goes for those. Returns false when it should fight like any other unit.
+func _think_shadow(u: SimUnit, speed: float) -> bool:
+	if u.quarry and not u.quarry.is_exposed():
+		u.quarry = null
+	if u.quarry == null:
+		var best_dist := INF
+		for e: SimUnit in _armies[1 - u.side]:
+			if e.side != u.side and e.is_exposed() and _is_ranged(e) and e.pos.distance_to(u.pos) < best_dist:
+				best_dist = e.pos.distance_to(u.pos)
+				u.quarry = e
+	if u.quarry == null:
+		return false
+	if u.stepped:
+		_engage(u, u.quarry, speed)
+		return true
+	var met := units.any(func(e: SimUnit) -> bool:
+		return e.side != u.side and _is_fighter(e) and e.pos.distance_to(u.pos) - e.radius - u.radius <= STEP_CONTACT)
+	if not met:
+		return false
+	u.stepped = true
+	_add_effect("smoke", u.pos, u.radius)
+	var prey := u.quarry
+	u.pos = _clamp_to_field(prey.pos + Vector2(_forward(u.side) * (prey.radius + u.radius + 4.0), 0.0), u.radius)
+	# Without this it would be drawn sliding across the field.
+	u.prev_pos = u.pos
+	u.cooldown = minf(u.cooldown, 0.25)
+	_add_effect("smoke", u.pos, u.radius)
+	_engage(u, prey, speed)
+	return true
+
+
 ## Out to the edge of the field with fewer enemy fighters on that half, and then along it.
 func _ride_wing(u: SimUnit, speed: float) -> void:
 	if u.wing == 0:
@@ -666,7 +725,7 @@ func _ride_wing(u: SimUnit, speed: float) -> void:
 ## Bends a step away from enemy fighters nearby, more the closer they are.
 func _around_fighters(u: SimUnit, dir: Vector2) -> Vector2:
 	var push := Vector2.ZERO
-	for e in units:
+	for e: SimUnit in _armies[1 - u.side]:
 		if e.side == u.side or not _is_fighter(e):
 			continue
 		var offset := u.pos - e.pos
@@ -910,7 +969,7 @@ func _pick_target(u: SimUnit) -> SimUnit:
 	var rule: String = u.def.get("targeting", "nearest")
 	var best: SimUnit = null
 	var best_score := INF
-	for e in units:
+	for e: SimUnit in _armies[1 - u.side]:
 		if e.side == u.side or not e.is_exposed():
 			continue
 		var dist := u.pos.distance_to(e.pos)
@@ -937,7 +996,7 @@ func _pick_target(u: SimUnit) -> SimUnit:
 ## How many of a unit's own side stand within `radius` of it.
 func _crowd_around(u: SimUnit, radius: float) -> int:
 	var count := 0
-	for a in units:
+	for a: SimUnit in _armies[u.side]:
 		if a != u and a.side == u.side and a.is_exposed() and a.pos.distance_to(u.pos) <= radius:
 			count += 1
 	return count
@@ -946,7 +1005,7 @@ func _crowd_around(u: SimUnit, radius: float) -> int:
 func _nearest_enemy_to(point: Vector2, side: int, radius: float) -> SimUnit:
 	var best: SimUnit = null
 	var best_dist := radius
-	for e in units:
+	for e: SimUnit in _armies[1 - side]:
 		if e.side == side or not e.is_exposed():
 			continue
 		var dist := point.distance_to(e.pos)
@@ -959,7 +1018,7 @@ func _nearest_enemy_to(point: Vector2, side: int, radius: float) -> SimUnit:
 func _taunter_near(u: SimUnit) -> SimUnit:
 	var best: SimUnit = null
 	var best_dist := INF
-	for e in units:
+	for e: SimUnit in _armies[1 - u.side]:
 		if e.side == u.side or not e.is_exposed() or not e.def.has("taunt") or e.hex_left > 0.0:
 			continue
 		var dist := u.pos.distance_to(e.pos)
@@ -982,7 +1041,7 @@ func _healthiest_enemy(side: int) -> SimUnit:
 func _nearest_ally(u: SimUnit) -> SimUnit:
 	var best: SimUnit = null
 	var best_dist := INF
-	for a in units:
+	for a: SimUnit in _armies[u.side]:
 		if a == u or a.side != u.side or not a.is_alive():
 			continue
 		var dist := u.pos.distance_to(a.pos)
@@ -996,7 +1055,7 @@ func _nearest_ally(u: SimUnit) -> SimUnit:
 func _thickest_ally(u: SimUnit, radius: float) -> SimUnit:
 	var best: SimUnit = null
 	var best_score := -INF
-	for a in units:
+	for a: SimUnit in _armies[u.side]:
 		if a == u or a.side != u.side or not a.is_alive() or a.def.get("temperament", "") == "escort":
 			continue
 		var score := _crowd_around(a, radius) * 10000.0 - u.pos.distance_to(a.pos)
@@ -1009,7 +1068,7 @@ func _thickest_ally(u: SimUnit, radius: float) -> SimUnit:
 func _most_injured_ally(u: SimUnit, radius: float) -> SimUnit:
 	var best: SimUnit = null
 	var best_ratio := 0.999
-	for a in units:
+	for a: SimUnit in _armies[u.side]:
 		if a == u or a.side != u.side or not a.is_alive():
 			continue
 		if u.pos.distance_to(a.pos) > radius:
@@ -1043,7 +1102,7 @@ func aura_at(u: SimUnit) -> Dictionary:
 	var twin := 0.0
 	var reflect := 0.0
 	var crew := 0
-	for a in units:
+	for a: SimUnit in _aura_bearers[u.side]:
 		if a.side != u.side or not a.is_alive() or not a.def.has("aura") or a.hex_left > 0.0:
 			continue
 		var aura: Dictionary = a.def["aura"]
@@ -1467,7 +1526,7 @@ func _shoot(u: SimUnit, target: SimUnit, damage: float) -> void:
 func _second_target(u: SimUnit, first: SimUnit) -> SimUnit:
 	var best: SimUnit = null
 	var best_gap := float(u.def["range"])
-	for e in units:
+	for e: SimUnit in _armies[1 - u.side]:
 		if e == first or e.side == u.side or not e.is_alive():
 			continue
 		var gap := u.pos.distance_to(e.pos) - e.radius - u.radius
@@ -1549,7 +1608,7 @@ func _block_of(u: SimUnit) -> float:
 	if cfg.is_empty():
 		return 0.0
 	var neighbors := 0
-	for a in units:
+	for a: SimUnit in _armies[u.side]:
 		if a != u and a.side == u.side and a.is_alive() and a.pos.distance_to(u.pos) <= float(cfg["radius"]):
 			neighbors += 1
 	return minf(float(cfg["max"]), neighbors * float(cfg["per_ally"]))

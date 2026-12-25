@@ -30,6 +30,7 @@ const LIGHTNING := Color(0.62, 0.86, 1.0)
 const BOLT := Color(0.72, 0.45, 1.0)
 const FROST := Color(0.6, 0.9, 1.0)
 const POISON := Color(0.55, 0.9, 0.3)
+const SMOKE := Color(0.20, 0.13, 0.30, 0.85)
 const HOLY := Color(1.0, 0.92, 0.55)
 const TERROR := Color(0.5, 0.2, 0.65)
 const WARD := Color(0.55, 0.8, 1.0)
@@ -383,6 +384,12 @@ func _watch_blasts() -> void:
 			"sweep":
 				_shots.append({"kind": "sweep", "pos": at, "dir": effect["dir"], "angle": effect["angle"], "size": radius + 14.0, "color": Palette.STEEL, "age": 0.0, "time": 0.4})
 				thumped.emit(at, 0.2, 140.0)
+				continue
+			"smoke":
+				_add_burst(Burst.Kind.WAVE, at, 70.0, SMOKE, 0.6)
+				for i in 26:
+					var out := Vector2.from_angle(randf() * TAU)
+					_emit(at + out * randf_range(2.0, 14.0), out * randf_range(20.0, 130.0) + Vector2(0, -35), randf_range(0.6, 1.2), randf_range(7.0, 14.0), SMOKE.lightened(randf() * 0.2))
 				continue
 			"alarm":
 				_add_wave(at, radius, Palette.SIDE[effect["side"]], -40.0)

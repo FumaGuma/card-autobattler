@@ -18,7 +18,7 @@
     "undead": {"name": "Undead", "factions": ["undead"]},
     "workshop": {"name": "Workshop", "factions": ["workshop"]},
     "coven": {"name": "Coven", "factions": ["coven"]},
-    "hunter": {"name": "Hunter", "cards": ["hunter", "archer", "packmaster", "cavalry", "shadow_blade"]},
+    "hunter": {"name": "Hunter", "cards": ["hunter", "archer", "packmaster", "cavalry", "outrider", "shadow_blade"]},
     "swarm": {"name": "Swarm", "cards": ["militia", "grave_digger", "packmaster", "engineer", "bone_rattler", "necromancer", "gravelord", "demolitionist"]},
     "cheap": {"name": "Cheap", "cards": ["swordsman", "pikeman", "squire", "martyr", "phalanx", "plague_zombie", "scarecrow", "plunderer", "ringleader"]},
     "ranged": {"name": "Ranged", "cards": ["archer", "poisoner", "hunter", "bombardier", "frost_mage", "necromancer", "ballista", "lich", "coven_mother", "spotter"]},
@@ -34,7 +34,7 @@
       {"name": "Powder Rats", "deck": "powder_rats", "loot": "workshop", "leader": "powder_rat", "hint": "Goblins with powder kegs blow up in your ranks. Shoot them before they arrive, or send someone cheap ahead."}
     ]},
     {"kind": "normal", "card_chance": 0.3, "encounters": [
-      {"name": "Orc Warband", "deck": "orc_warband", "loot": "warband", "hint": "A broad army with a Brute at its heart. Raw strength decides it."},
+      {"name": "Orc Warband", "deck": "orc_warband", "loot": "warband", "hint": "A broad army with a Reaper, whose scythe cuts through crowds. Shoot it before it arrives."},
       {"name": "The Iron Line", "deck": "iron_line", "loot": "kingdom", "hint": "Armor shrugs off small hits. Bring heavy blows or poison."},
       {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "loot": "cheap", "leader": "cutpurse", "hint": "Every hit from a thief steals your energy. Expensive hands get stuck."}
     ]},
@@ -44,7 +44,7 @@
       {"name": "Hex Coven", "deck": "hex_coven", "loot": "coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
     ]},
     {"kind": "normal", "might": 0.1, "card_chance": 0.3, "encounters": [
-      {"name": "War Camp", "deck": "war_camp", "loot": "warband", "hint": "A bit of everything, and a lot of it."},
+      {"name": "War Camp", "deck": "war_camp", "loot": "warband", "hint": "A Chain Wrecker and a Reaper mow down whoever stands close together. Bring bows or a few sturdy units."},
       {"name": "The Restless Barrow", "deck": "restless_barrow", "loot": "undead", "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time."},
       {"name": "War Drums", "deck": "war_drums", "loot": "support", "leader": "war_drummer", "hint": "Every drumbeat makes the whole horde hit harder. Win quickly or not at all."}
     ]},
@@ -135,8 +135,14 @@
     "shadow_blade": {
       "name": "Shadow Blade", "icon": "hooded-assassin", "factions": ["coven", "warband"], "rarity": "rare", "cost": 4,
       "hp": 75, "damage": 22, "attack_cooldown": 0.9, "range": 8, "speed": 95, "aggro": 700,
-      "targeting": "backline", "temperament": "aggressive", "flanker": true,
+      "targeting": "nearest", "temperament": "aggressive", "shadowstep": true,
       "shape": "diamond", "glyph": "K", "accent": "#ffe27a", "scale": 0.95
+    },
+    "outrider": {
+      "name": "Outrider", "icon": "broadsword", "factions": ["warband"], "rarity": "uncommon", "cost": 3,
+      "hp": 70, "damage": 15, "attack_cooldown": 0.8, "range": 10, "speed": 110, "aggro": 320,
+      "targeting": "nearest", "temperament": "aggressive", "flanker": true,
+      "shape": "diamond", "glyph": "O", "accent": "#ffe27a", "scale": 0.95
     },
     "banner_bearer": {
       "name": "Banner Bearer", "icon": "flying-flag", "factions": ["kingdom"], "rarity": "rare", "cost": 3,
@@ -612,9 +618,9 @@
     "player_starter": ["swordsman", "swordsman", "swordsman", "archer", "archer", "pikeman"],
     "orc_scouts": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
     "goblin_raid": ["goblin_pack", "goblin_pack", "orc_grunt", "orc_thrower"],
-    "orc_warband": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider", "orc_brute"],
+    "orc_warband": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider", "reaper"],
     "troll_hunters": ["troll", "orc_shaman", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider"],
-    "war_camp": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "goblin_pack", "orc_brute", "orc_shaman"],
+    "war_camp": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "goblin_pack", "chain_wrecker", "reaper"],
     "warlord": ["orc_warlord", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman", "goblin_pack"],
 
     "wolf_hunt": ["dire_wolf", "dire_wolf", "dire_wolf", "dire_wolf", "alpha_wolf"],
@@ -624,7 +630,7 @@
     "siege_line": ["palisade", "palisade", "mortar", "mortar", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
     "hex_coven": ["hex_witch", "hex_witch", "orc_brute", "orc_grunt", "orc_grunt", "orc_raider", "orc_shaman"],
     "restless_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
-    "war_drums": ["war_drummer", "orc_brute", "orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman"],
+    "war_drums": ["war_drummer", "orc_brute", "reaper", "fire_breather", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman"],
     "barrow_king": ["barrow_king", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
     "ashwing": ["ashwing", "dragon_egg", "dragon_egg", "dragon_egg", "dragon_egg"],
     "mirror_queen": ["mirror_queen", "ironclad", "ironclad"],

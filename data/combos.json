@@ -40,6 +40,11 @@
       "about": "Every kill speeds up the whole army, which brings the next kill sooner.",
       "cards": ["berserker", "berserker", "cavalry", "packmaster", "plunderer", "squire"], "relics": ["vampire_fang"]
     },
+    "fast_riders": {
+      "name": "Fast Riders", "key": "shadow_blade",
+      "about": "One steps through the line, two ride around it for the archers, and two run for the camp.",
+      "cards": ["outrider", "outrider", "cavalry", "cavalry", "shadow_blade", "shieldbearer"], "relics": ["vampire_fang"]
+    },
     "blood_for_power": {
       "name": "Blood for Power", "key": "blood_priest",
       "about": "The Priest turns small units into energy. That pays for giants long before the enemy expects them.",

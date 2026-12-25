@@ -74,6 +74,8 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "Stays with its allies")
 	elif def.get("flanker", false):
 		_keyword(out, "Flanker", "runs around the fight to attack ranged units")
+	elif def.get("shadowstep", false):
+		_keyword(out, "Shadowstep", "teleports behind the enemy the first time it meets a melee unit, then attacks ranged units")
 	elif def.get("raider", false):
 		_keyword(out, "Raider", "runs around the fight to attack the enemy camp")
 	elif float(def.get("damage", 0.0)) > 0.0:

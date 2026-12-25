@@ -2,7 +2,7 @@
 
 A roguelike deck-building autobattler prototype in Godot 4.4 (GDScript, Compatibility renderer).
 
-The player drafts unit cards Slay the Spire–style (pick 1 of 3 at the start of a run and after each win) and collects relics, bonuses that last the whole run. In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
+The player drafts unit cards Slay the Spire–style (pick 1 of 3 at the start of a run and after each win) and collects relics, bonuses that last the whole run. In battle, each deck is shuffled again and again and cards deploy automatically as energy regenerates, until one side's camp falls. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
 
 ## Running
 
@@ -73,7 +73,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 
 ## Core rules
 
-- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 180 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
+- **Battle (prototype):** both decks are shuffled and played over and over; only bosses come once. Each side has a camp along its edge of the field that never heals, and the side whose camp falls loses. Units with nobody near walk straight at the enemy's camp. At half health a camp sounds its alarm once: attackers are thrown back and its side gains energy. The line between the armies follows their foremost fighters. Late in the battle the camp with less ground in front of it burns, faster and faster. At the time limit the healthier camp wins, and a tie goes to the enemy. Losing costs more run HP the better the enemy's camp still stands. A side has a limit on units on the field: cards wait for room, and summons that find none don't come. All numbers are in `units.json` under `siege`. The sim still plays the old rules when it gets no siege, for `--rules=old` in `tools/siege_check.gd`.
 - **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped), then leads over a map to the boss. Some wins also bring a card, a pick of 3 by rarity weight with rare pity, all from the fight's theme (`loot`). A floor's `card_chance` sets how often, rolled from the run's seed, and the map shows it beforehand. An elite's cards are uncommon or better, as far as the theme has them. The card can be skipped. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
 - **Map:** ten columns of up to three stops, drawn from the run's seed, with roads that never cross. Each step goes to a stop in the next column that a road leads to. A stop is a battle, an elite, a shop, an event or the boss, and all of them are visible from the start. `floors` in the JSON holds the pools of encounters, from easy to hard, that the battles are drawn from.
 - **Events:** a short text and a choice with a trade-off: gold, HP, weak cards that fatten the deck, a gamble, or an ambush for a bigger reward. No event makes a clean deck cheap: dismissing a unit always costs something.
@@ -98,6 +98,8 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
   - Support: `aura` (`damage_bonus`, `fearless`, and `faction` to cover only that faction), `keywords` (`opener` / `reserve`).
   - Combo cards: `volatile` (your units explode when they die), `contagion` (your poison is `power` times as strong and also gets on everyone in `radius` of the target), `double_cheap` (your cards up to this cost deploy twice, the second with `double_health` of its HP), `rampage` (every enemy death makes your army attack faster), `shatter` (damage factor against chilled enemies), `pulse` with `sacrifice` (kills a cheap ally for energy), `aura` with `twin` (ranged allies shoot twice), `haste` and `crew` (faster attacks and building, more builds) or `reflect` (blocked damage goes back) and `pulse` with `devour` (eats an ally of that kind and grows).
   - Enemy tricks: `armor` (less damage from every hit, not from poison), `self_destruct` (dies when it reaches an enemy, for `on_death.explode`), `on_hit.steal` (takes energy), `hatch` (turns into another unit after `time`; eggs and bone piles), `raise_foes` (raises enemies that die), `targeting: crowd`, and `pulse` with `hex` (toad), `drum` (lasting damage for the whole side) or `mirror` (copies the priciest enemy). `first` in a pulse is the wait before it first goes off.
+  - Ways past a front line: `raider` (rides around the fight to the enemy's camp, stopping only for whoever blocks it and for unprotected shooters), `flanker` (rides around the fight to a ranged unit and stays on it), `shadowstep` (the first time an enemy fighter is in its face, it teleports behind the nearest ranged unit).
+  - Crowd cutters: `sweep` (every blow hits all enemies within `angle` degrees at full damage, with an optional `knockback`).
   - Bosses: `boss` (immune to fear, pushing, hexes and mirrors), `breath` (a cone after a `windup`), and `phases`, a list that starts at HP share `below` and does one of `summon`, `ward` (untouchable until the summoned guards die) or `fly` (lands on the farthest enemy). `shout` is the text shown.
 - **Meta:** `factions` (none for neutral, two for a bridge card), `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
 - **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
@@ -108,7 +110,7 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 
 `units.json` → `run` has `start_hp`, `start_deck`, `tower_chance`, `health` (a factor on the HP of every unit but bosses, applied on loading, so cards show the result) and optionally `field_cards`: how many random cards of the deck are drawn for each battle. Without it, or at 0, the whole deck fights.
 
-Energy comes in at `ENERGY_RATE` in `sim/battle_sim.gd`, half a point per second. It is slow on purpose: what a deck plays first matters, and a pile of weak cards takes too long to deploy.
+Energy comes in at `siege.energy_rate` points per second, so that a deck comes around a few times in a battle. Weak cards cost tempo every time around.
 
 ## Encounter data fields
 
@@ -151,6 +153,8 @@ The first card pick has a "Testing ground" button. There you pick a ready-made c
 ## Balance tools
 
 `tools/build_lab.gd` compares whole decks, single cards or relics against a set of battles; the builds it knows are in `tools/builds.json` and its options are at the top of the script. Split it over processes with `--part=0/8`.
+
+`tools/siege_check.gd` checks the battle rules: whether a lean deck beats the same deck with weak cards added, how long battles last and how often the side with less ground comes back. Its options are at the top of the script.
 
 `tools/shop_check.gd` checks the shop's rules and `tools/map_check.gd` the map and its events, each in a few seconds. `tools/play_check.gd` plays 12 runs through the real screens, with made-up battle results. Run them like this: `godot --headless --path . --script res://tools/shop_check.gd`.
 

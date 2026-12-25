@@ -36,8 +36,9 @@ var poisons: Array[Dictionary] = []
 var poison_timer := 0.0
 ## Distance walked since the last attack, for charges.
 var run_up := 0.0
-## The ranged unit a flanker is after.
+## The ranged unit that a flanker or shadowstepper is after, and whether the latter has used its step.
 var quarry: SimUnit
+var stepped := false
 ## The edge a raider or flanker rides along: -1 for the upper one, 1 for the lower one, 0 before it has chosen.
 var wing := 0
 var state: State = State.IDLE

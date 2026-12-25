@@ -25,7 +25,7 @@ Rules for new cards:
 |---|---|---|---|
 | Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord |
 | Kingdom | Militia Band, Phalanx | Shieldbearer, Shield Priest, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
-| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Spotter | Warchief |
+| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter | Warchief |
 | Workshop | | Bombardier, Engineer | Ballista, Demolitionist, Overseer |
 | Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother |
 | Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | Ringleader |
@@ -38,7 +38,7 @@ Rules for new cards:
 | Plague Zombie | Undead, Workshop | A walking bomb |
 | Dread Knight | Undead, Coven | Fear |
 | Scarecrow | Workshop, Coven | Buys time for turrets and casters |
-| Shadow Blade | Coven, Warband | Fast, and hunts the back line |
+| Shadow Blade | Coven, Warband | Teleports past the front line to hunt archers |
 
 Pairs still without a bridge: Undead and Warband, Kingdom and Workshop, Kingdom and Coven, Warband and Workshop.
 
