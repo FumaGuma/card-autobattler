@@ -5,6 +5,7 @@ extends CanvasLayer
 signal result_closed
 signal speed_changed(value: float)
 
+const VictoryPopup := preload("res://ui/victory_popup.gd")
 const EnergyBar := preload("res://ui/energy_bar.gd")
 const QueueCard := preload("res://ui/queue_card.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
@@ -15,9 +16,7 @@ const PLAYED_SLIDE := 58.0
 const CARD_SIZE := Vector2((PANEL_WIDTH - 16) / PREVIEW_SIZE, 46)
 const CARD_STEP := CARD_SIZE.x + 4.0
 const SPEEDS := [1.0, 2.0, 4.0]
-## How long the victory popup stays before the game moves on by itself.
-const VICTORY_TIME := 1.4
-const RESULT_TEXT := {0: "Victory", 1: "Defeat", 2: "Draw"}
+const RESULT_TEXT := {1: "Defeat", 2: "Draw"}
 
 var titles: Array = ["Your army", "Enemy"]
 
@@ -38,11 +37,10 @@ var _root: Control
 var _relic_row: RelicRow
 var _timer_label: Label
 var _seed_label: Label
+var _result_shown := false
 var _result_box: ColorRect
-var _result_sheet: PanelContainer
 var _result_ribbon: Ribbon
 var _result_detail: Label
-var _continue_button: Button
 
 
 func _ready() -> void:
@@ -92,28 +90,16 @@ func refresh(sim: BattleSim) -> void:
 	var remaining := maxf(0.0, BattleSim.TIME_LIMIT - sim.elapsed())
 	_timer_label.text = "%d:%02d" % [floori(remaining / 60.0), int(remaining) % 60]
 	_seed_label.text = "seed %d" % sim.seed_value
-	if sim.is_finished() and not _result_box.visible:
+	if sim.is_finished() and not _result_shown:
+		_result_shown = true
+		if sim.winner == BattleSim.Result.PLAYER:
+			var popup := VictoryPopup.new()
+			popup.closed.connect(result_closed.emit)
+			_root.add_child(popup)
+			return
 		_result_box.visible = true
 		_result_ribbon.setup(RESULT_TEXT[sim.winner], 60)
-		if sim.winner == BattleSim.Result.PLAYER:
-			_pop_victory()
-		else:
-			_result_detail.text = _result_line(sim)
-
-
-## Just the word, with no button: pops in, stays a moment and moves on.
-func _pop_victory() -> void:
-	_result_detail.visible = false
-	_continue_button.visible = false
-	_result_box.modulate.a = 0.0
-	var tween := create_tween()
-	# The sheet gets its final size on the next frame, and it should grow from its middle.
-	tween.tween_interval(0.02)
-	tween.tween_callback(func() -> void: _result_sheet.pivot_offset = _result_sheet.size * 0.5)
-	tween.tween_property(_result_box, "modulate:a", 1.0, 0.15)
-	tween.parallel().tween_property(_result_sheet, "scale", Vector2.ONE, 0.3).from(Vector2.ONE * 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_interval(VICTORY_TIME - 0.3)
-	tween.tween_callback(result_closed.emit)
+		_result_detail.text = _result_line(sim)
 
 
 ## The played card pops out of its preview slot, absorbs the energy it cost and drops toward the field.
@@ -259,7 +245,6 @@ func _build_result() -> Control:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_result_box.add_child(center)
 	var sheet := PanelContainer.new()
-	_result_sheet = sheet
 	var style := UiKit.panel_style(Palette.PAPER, Palette.INK_SOFT, 2, 4)
 	style.set_content_margin_all(28)
 	style.shadow_color = Color(0, 0, 0, 0.5)
@@ -277,7 +262,7 @@ func _build_result() -> Control:
 	_result_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_result_detail)
 
-	_continue_button = UiKit.button("Continue", func() -> void: result_closed.emit(), 22, true)
-	_continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(_continue_button)
+	var continue_button := UiKit.button("Continue", func() -> void: result_closed.emit(), 22, true)
+	continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(continue_button)
 	return _result_box
