@@ -1,7 +1,8 @@
 extends Node
 ## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --screen=start|relic|run|battle|draft|deck|end --screenshot=path.png
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --screen=start|relic|run|battle|draft|deck|end --screenshot=path.png --hover=x,y
 
+const HoverInfo := preload("res://ui/hover_info.gd")
 const RelicScreen := preload("res://ui/relic_screen.gd")
 
 var _data: Dictionary
@@ -21,8 +22,12 @@ func _ready() -> void:
 	_data = GameData.load_data()
 	_deck_viewer = DeckViewer.new().setup(_data["units"])
 	add_child(_deck_viewer)
+	add_child(HoverInfo.new())
 	_start_run()
 	_apply_debug_args()
+	if _args.has("hover"):
+		var at := String(_args["hover"]).split(",")
+		get_viewport().warp_mouse(Vector2(float(at[0]), float(at[1])))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -150,7 +155,7 @@ func _apply_debug_args() -> void:
 
 
 func _save_screenshot(path: String) -> void:
-	for i in 10:
+	for i in 30:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)

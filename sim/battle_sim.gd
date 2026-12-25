@@ -127,6 +127,23 @@ func card_cost(side: int, id: String) -> float:
 	return cost
 
 
+## Damage of the unit's next normal hit, with everything it has gained and the aura it stands in.
+func attack_damage(u: SimUnit) -> float:
+	return (float(u.def.get("damage", 0.0)) + u.bonus_damage) * u.power * (1.0 + float(_aura_at(u)["damage_bonus"]) + u.bless)
+
+
+## Seconds between the unit's attacks at its current pace.
+func attack_interval(u: SimUnit) -> float:
+	var pace := u.slow_factor if u.slow_left > 0.0 else 1.0
+	if is_hasted(u):
+		pace *= 1.0 + sides[u.side].relic("haste_bonus")
+	return _attack_cooldown(u) / pace
+
+
+func is_hasted(u: SimUnit) -> bool:
+	return sides[u.side].haste_left > 0.0
+
+
 func dispose() -> void:
 	for u in units:
 		u.target = null
@@ -288,7 +305,7 @@ func _think(u: SimUnit) -> void:
 		return
 	var pace := _tick_slow(u)
 	var state := sides[u.side]
-	var tempo := 1.0 + state.relic("haste_bonus") if state.haste_left > 0.0 else 1.0
+	var tempo := 1.0 + state.relic("haste_bonus") if is_hasted(u) else 1.0
 	u.cooldown = maxf(0.0, u.cooldown - DT * pace * tempo)
 	_tick_spawner(u)
 	_tick_pulse(u)
@@ -668,7 +685,7 @@ func _count_summons(owner: SimUnit) -> int:
 
 func _attack(u: SimUnit, target: SimUnit) -> void:
 	u.attack_count += 1
-	var damage := (float(u.def["damage"]) + u.bonus_damage) * u.power * (1.0 + float(_aura_at(u)["damage_bonus"]) + u.bless)
+	var damage := attack_damage(u)
 	var charge: Dictionary = u.def.get("charge", {})
 	if not charge.is_empty() and u.run_up >= float(charge["distance"]):
 		damage *= float(charge["multiplier"])

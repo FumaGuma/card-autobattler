@@ -1,6 +1,6 @@
 # Icon credits
 
-Unit and relic icons are from [game-icons.net](https://game-icons.net), licensed under
+Unit, relic and stat icons are from [game-icons.net](https://game-icons.net), licensed under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The black background was removed;
 icons are tinted in-game.
 
@@ -68,3 +68,9 @@ icons are tinted in-game.
 | open-book.svg | Lorc |
 | mirror-mirror.svg | Lorc |
 | hourglass.svg | Lorc |
+| hearts.svg | Skoll |
+| heart-plus.svg | Zeromancer |
+| broadsword.svg | Lorc |
+| high-shot.svg | Lorc |
+| stopwatch.svg | Lorc |
+| run.svg | Lorc |

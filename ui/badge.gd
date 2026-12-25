@@ -39,7 +39,25 @@ func _draw() -> void:
 			draw_circle(c + Vector2(-0.48, -0.38) * r, r * 0.15, Color(1, 1, 1, 0.5), true, -1.0, true)
 	if _text.is_empty():
 		return
-	var font := UiKit.heading_font
-	var font_size := int(r * (1.35 if _text.length() < 2 else 1.1))
-	var baseline := c.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
-	draw_string(font, Vector2(0, baseline), _text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, Palette.CREAM)
+	var font_size := int(r * (1.2 if _text.length() < 2 else 1.0))
+	var ink := _ink_rect(_text, font_size)
+	draw_string(UiKit.heading_digits, c - ink.get_center(), _text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Palette.CREAM)
+
+
+## Where the text's strokes really lie when it is drawn at the origin. The font's own line metrics leave
+## room for letters that reach higher or lower, which puts a number off center.
+static func _ink_rect(text: String, font_size: int) -> Rect2:
+	var line := TextLine.new()
+	line.add_string(text, UiKit.heading_digits, font_size)
+	var server := TextServerManager.get_primary_interface()
+	var low := Vector2.INF
+	var high := -Vector2.INF
+	var pen := Vector2.ZERO
+	for glyph: Dictionary in server.shaped_text_get_glyphs(line.get_rid()):
+		var outline: Dictionary = server.font_get_glyph_contours(glyph["font_rid"], glyph["font_size"], glyph["index"])
+		for point: Vector3 in outline.get("points", PackedVector3Array()):
+			var at: Vector2 = pen + glyph["offset"] + Vector2(point.x, point.y)
+			low = low.min(at)
+			high = high.max(at)
+		pen.x += glyph["advance"]
+	return Rect2(low, high - low) if low.x < high.x else Rect2()

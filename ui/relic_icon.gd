@@ -1,16 +1,18 @@
 extends Control
 ## A relic as a brass medallion. Hovering shows its name and text; `flash` marks it going off in battle.
 
+const InfoPanel := preload("res://ui/info_panel.gd")
 const FLASH_TIME := 0.45
 
 var _def: Dictionary = {}
 var _accent := Color.WHITE
+var _with_details := true
 var _glow := 0.0
 var _flash: Tween
 
 
-## `with_tooltip` is off where the relic's text is already on screen.
-func setup(def: Dictionary, diameter: float, with_tooltip := true) -> Control:
+## `with_details` is off where the relic's text is already on screen.
+func setup(def: Dictionary, diameter: float, with_details := true) -> Control:
 	_def = def
 	_accent = Color(String(def["accent"]))
 	custom_minimum_size = Vector2.ONE * diameter
@@ -18,9 +20,9 @@ func setup(def: Dictionary, diameter: float, with_tooltip := true) -> Control:
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if with_tooltip:
+	_with_details = with_details
+	if with_details:
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		tooltip_text = text_of(def)
 	return self
 
 
@@ -64,16 +66,9 @@ func _draw() -> void:
 		draw_texture_rect(icon, Rect2(c - Vector2.ONE * half, Vector2.ONE * half * 2.0), false, _accent)
 
 
-func _make_custom_tooltip(for_text: String) -> Object:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.panel_style(Palette.PAPER, Palette.BRASS.darkened(0.3), 2, 6))
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 0)
-	panel.add_child(column)
-	column.add_child(UiKit.heading(_def["name"], 20, Palette.INK))
-	var body := UiKit.label(for_text, 17, Palette.INK_SOFT)
-	body.add_theme_font_override("font", UiKit.text_font)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.x = 280
-	column.add_child(body)
-	return panel
+func hover_key() -> String:
+	return _def["name"] if _with_details else ""
+
+
+func hover_panel() -> Control:
+	return InfoPanel.new().show_relic(_def, text_of(_def))

@@ -2,6 +2,13 @@ extends Control
 ## One slot of the battle's card queue: token, name and energy gem on a slip of parchment.
 
 const Badge := preload("res://ui/badge.gd")
+const InfoPanel := preload("res://ui/info_panel.gd")
+
+## All units, for the details shown on hover. Without it the slot ignores the mouse.
+var defs: Dictionary = {}:
+	set(value):
+		defs = value
+		mouse_filter = Control.MOUSE_FILTER_PASS
 
 var _def: Dictionary = {}
 var _note := ""
@@ -63,6 +70,14 @@ func show_note(text: String) -> void:
 	_note = text
 	_gem.visible = false
 	queue_redraw()
+
+
+func hover_key() -> String:
+	return "" if defs.is_empty() or _def.is_empty() else String(_def["name"])
+
+
+func hover_panel() -> Control:
+	return InfoPanel.new().show_card(_def, defs)
 
 
 func _draw() -> void:

@@ -20,6 +20,8 @@ const VENOM := Color(0.5, 0.85, 0.25)
 const WARD := Color(0.6, 0.85, 1.0)
 
 var unit: SimUnit
+## Set while the unit's details are on screen, to show whose they are.
+var hovered := false
 var _shape := "circle"
 var _accent := Color.WHITE
 var _ranged := false
@@ -115,6 +117,8 @@ func _draw() -> void:
 
 	if not alive or _arrive < ARRIVE_TIME:
 		return
+	if hovered:
+		draw_arc(center, r * 1.3, 0.0, TAU, 32, Palette.CREAM, 2.0, true)
 	if unit.shield > 0.0:
 		draw_circle(center, r * 1.35, Color(WARD, 0.16), true, -1.0, true)
 		draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(WARD, 0.85), 2.0, true)

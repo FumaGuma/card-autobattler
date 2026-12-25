@@ -63,6 +63,13 @@ func show_relics(relic_defs: Dictionary, ids: Array) -> void:
 	_root.move_child(_relic_row, 0)
 
 
+## Lets the queued cards show their details on hover.
+func set_defs(defs: Dictionary) -> void:
+	for row: Array in _cards:
+		for card: QueueCard in row:
+			card.defs = defs
+
+
 func refresh(sim: BattleSim) -> void:
 	for side in 2:
 		var state := sim.sides[side]

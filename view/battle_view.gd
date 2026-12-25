@@ -6,6 +6,8 @@ signal finished(winner: int, enemy_value: int)
 
 const BattleFx := preload("res://view/battle_fx.gd")
 const Battlefield := preload("res://view/battlefield.gd")
+const HoverInfo := preload("res://ui/hover_info.gd")
+const InfoPanel := preload("res://ui/info_panel.gd")
 ## Hit-stop waits this long after a blow, so it freezes on a visible swing or blast instead of the frame before it.
 const HIT_STOP_DELAY := 0.05
 ## Shortest real time between hit-stops, so big melees don't stutter.
@@ -26,6 +28,10 @@ var _speed := 1.0
 var _stop_delay := 0.0
 var _stop_left := 0.0
 var _stop_gap := 0.0
+## The unit whose details are showing, by uid. 0 for none.
+var _hovered := 0
+## False again in every frame in which nobody asks for a unit, for example with the mouse on a card.
+var _hover_asked := false
 var _unit_layer: Node2D
 var _fx: BattleFx
 var _hud: BattleHud
@@ -65,6 +71,8 @@ func _ready() -> void:
 	_hud.show_relics(_data["relics"], _relics)
 	_hud.speed_changed.connect(func(value: float) -> void: _speed = value)
 	_hud.result_closed.connect(func() -> void: finished.emit(_sim.winner, _sim.army_value(1)))
+	_hud.set_defs(_data["units"])
+	add_to_group(HoverInfo.FIELD_GROUP)
 	_sim = BattleSim.new()
 	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.merge_effects(_data["relics"], _relics))
 
@@ -118,12 +126,40 @@ func _save_screenshot() -> void:
 	get_tree().quit()
 
 
+## Details of the unit under the mouse, with live numbers, for the hover panel.
+func hover_at(point: Vector2) -> Dictionary:
+	var best: UnitView = null
+	var best_dist := INF
+	for uid: int in _views:
+		var view: UnitView = _views[uid]
+		var dist := view.position.distance_to(point)
+		# The unit already showing keeps a wider reach, so it is easier to follow as it walks.
+		var reach := view.unit.radius * UnitView.DRAW_SCALE * (1.6 if uid == _hovered else 1.1)
+		if view.unit.is_alive() and dist <= reach and dist < best_dist:
+			best = view
+			best_dist = dist
+	_hovered = best.unit.uid if best else 0
+	_hover_asked = true
+	if best == null:
+		return {}
+	var unit := best.unit
+	var half := Vector2(1.0, 1.6) * unit.radius * UnitView.DRAW_SCALE
+	return {
+		"key": "%d %s %s" % [unit.uid, InfoPanel.shown_stats(unit, _sim), InfoPanel.status_line(unit, _sim)],
+		"build": func() -> Control: return InfoPanel.new().show_unit(unit, _sim),
+		"rect": Rect2(best.position - half, half * 2.0),
+	}
+
+
 func _alpha() -> float:
 	return clampf(_accumulator / BattleSim.DT, 0.0, 1.0)
 
 
 func _sync_views(delta: float) -> void:
 	var alpha := _alpha()
+	if not _hover_asked:
+		_hovered = 0
+	_hover_asked = false
 	var present := {}
 	for u in _sim.units:
 		present[u.uid] = true
@@ -133,6 +169,7 @@ func _sync_views(delta: float) -> void:
 			_unit_layer.add_child(view)
 			view.setup(u)
 			_views[u.uid] = view
+		view.hovered = u.uid == _hovered
 		view.sync(alpha, delta)
 	for uid: int in _views.keys():
 		if not present.has(uid):

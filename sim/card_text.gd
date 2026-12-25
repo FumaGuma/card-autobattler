@@ -17,16 +17,33 @@ const RARITY_COLORS := {
 }
 
 
-static func stat_line(def: Dictionary) -> String:
-	var parts := PackedStringArray()
-	parts.append("HP %d" % int(def["hp"]))
-	if def.has("heal"):
-		parts.append("HEAL %d" % int(def["heal"]))
-	else:
-		parts.append("DMG %d" % int(def["damage"]))
-	var reach := float(def["range"])
-	parts.append("Melee" if reach < 40.0 else "Range %d" % int(reach))
-	return "  ·  ".join(parts)
+static func is_melee(def: Dictionary) -> bool:
+	return float(def["range"]) < 40.0
+
+
+## `speed` is how fast the unit moves right now.
+static func speed_text(def: Dictionary, speed: float) -> String:
+	if float(def["speed"]) <= 0.0:
+		return "Never moves"
+	var word := "Normal"
+	if speed < 45.0:
+		word = "Slow"
+	elif speed >= 80.0:
+		word = "Fast"
+	return "%d (%s)" % [roundi(speed), word]
+
+
+## Units that this one brings into play, in card text order.
+static func summon_ids(def: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var sources: Array = [
+		def.get("on_kill", {}).get("raise", {}), def.get("raise_fallen", {}), def.get("on_deploy", {}).get("summon", {}),
+		def.get("on_death", {}).get("summon", {}), def.get("spawner", {}),
+	]
+	for cfg: Dictionary in sources:
+		if cfg.has("unit") and not out.has(cfg["unit"]):
+			out.append(cfg["unit"])
+	return out
 
 
 static func ability_lines(def: Dictionary, defs: Dictionary) -> PackedStringArray:

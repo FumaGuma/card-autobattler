@@ -7,6 +7,9 @@ const Battlefield := preload("res://view/battlefield.gd")
 
 static var heading_font := _load_font("AlegreyaSC-Bold")
 static var text_font := _load_font("AlegreyaSans-Medium")
+## For numbers that stand alone: digits of equal height, where the default ones hang below the line or stay low.
+static var heading_digits := _even_digits(heading_font)
+static var stat_digits := _even_digits(_load_font("AlegreyaSans-Bold"))
 
 
 ## Text without a font of its own, on screens and on the battlefield, gets this one. Call once at startup.
@@ -25,11 +28,25 @@ static func _load_font(font_name: String) -> Font:
 	return font
 
 
+static func _even_digits(font: Font) -> Font:
+	var out := FontVariation.new()
+	out.base_font = font
+	out.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+	return out
+
+
 static func label(text: String, font_size := 16, color := Palette.CREAM) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
+	return l
+
+
+## A stat's value, in digits of equal height.
+static func number(text: String, font_size := 16, color := Palette.INK) -> Label:
+	var l := label(text, font_size, color)
+	l.add_theme_font_override("font", stat_digits)
 	return l
 
 

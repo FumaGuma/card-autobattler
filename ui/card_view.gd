@@ -5,16 +5,20 @@ extends PanelContainer
 signal pressed(id: String)
 
 const Badge := preload("res://ui/badge.gd")
+const InfoPanel := preload("res://ui/info_panel.gd")
+const StatLine := preload("res://ui/stat_line.gd")
 const SIZES := {"large": Vector2(244, 310), "small": Vector2(180, 226)}
 const HEADER_HEIGHT := {"large": 100.0, "small": 74.0}
 const GEM_SIZE := {"large": 50.0, "small": 38.0}
 
 var unit_id := ""
 var _style: StyleBoxFlat
+var _defs: Dictionary = {}
 
 
 func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "small", clickable := false) -> CardView:
 	unit_id = id
+	_defs = defs
 	var def: Dictionary = defs[id]
 	var large := size_name == "large"
 	custom_minimum_size = SIZES[size_name]
@@ -45,7 +49,7 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text.add_theme_constant_override("separation", 3 if large else 1)
 	body.add_child(text)
-	text.add_child(UiKit.label(CardText.stat_line(def), 18 if large else 14, Palette.INK))
+	text.add_child(StatLine.new().setup(def, 20 if large else 16))
 	for line in CardText.ability_lines(def, defs):
 		text.add_child(_wrapped(line, 18 if large else 14))
 
@@ -114,6 +118,14 @@ func _gui_input(event: InputEvent) -> void:
 	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and mouse_filter == Control.MOUSE_FILTER_STOP:
 		pressed.emit(unit_id)
 		accept_event()
+
+
+func hover_key() -> String:
+	return unit_id
+
+
+func hover_panel() -> Control:
+	return InfoPanel.new().show_card(_defs[unit_id], _defs, false)
 
 
 func _wrapped(text: String, font_size: int) -> Label:
