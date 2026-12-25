@@ -44,7 +44,7 @@ func can_afford(price: int) -> bool:
 
 
 func can_dismiss() -> bool:
-	return run.deck.size() > 1 and can_afford(dismiss_price())
+	return run.can_dismiss() and can_afford(dismiss_price())
 
 
 ## The buying functions return false, and change nothing, when it is sold out or too expensive.

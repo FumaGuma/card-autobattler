@@ -84,6 +84,21 @@
       "name": "Swift Hourglass", "icon": "hourglass", "accent": "#c79bff",
       "text": "Start every battle with {start_energy} energy instead of 4.",
       "effect": {"start_energy": 5}
+    },
+    "grinning_mask": {
+      "name": "Grinning Mask", "icon": "totem-mask", "accent": "#ff6f8d", "cursed": true,
+      "text": "Your units have +{glass_power_pct}% damage and healing. They also have {glass_frailty_pct}% less HP.",
+      "effect": {"glass_power": 0.4, "glass_frailty": 0.2}
+    },
+    "ink_contract": {
+      "name": "Contract in Red Ink", "icon": "open-book", "accent": "#ff6f8d", "cursed": true,
+      "text": "Start every battle with {early_energy} energy. After that, energy comes {slow_regen_pct}% slower.",
+      "effect": {"early_energy": 10, "slow_regen": 0.15}
+    },
+    "gluttons_crown": {
+      "name": "Glutton's Crown", "icon": "crowned-skull", "accent": "#ff6f8d", "cursed": true,
+      "text": "Your units have +{crowd_bonus_pct}% HP, damage and healing for each card in your deck. You can never dismiss a unit again.",
+      "effect": {"crowd_bonus": 0.02, "no_dismissal": 1}
     }
   }
 }

@@ -62,19 +62,19 @@ func _army(stop: Dictionary) -> Control:
 	return row
 
 
-## A kind of enemy and how many of them there are. Hovering shows its card.
+## A kind of unit and how many of them there are, on the enemy's side or yours. Hovering shows its card.
 class Troop:
 	extends HBoxContainer
 
 	var _id := ""
 	var _defs: Dictionary = {}
 
-	func setup(id: String, count: int, defs: Dictionary) -> HBoxContainer:
+	func setup(id: String, count: int, defs: Dictionary, side := 1) -> HBoxContainer:
 		_id = id
 		_defs = defs
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		add_theme_constant_override("separation", -4)
-		var icon := UnitIcon.new().setup(defs[id], 1)
+		var icon := UnitIcon.new().setup(defs[id], side)
 		icon.custom_minimum_size = Vector2(56, 50)
 		add_child(icon)
 		var number := UiKit.number("×%d" % count, 19, Palette.INK)

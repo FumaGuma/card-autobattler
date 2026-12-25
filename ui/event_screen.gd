@@ -1,5 +1,5 @@
 extends Control
-## An event on the map: a short scene and a choice. A bet shows how it went before moving on.
+## An event on the map: a short scene and a choice. What chance brings is shown before moving on.
 
 signal done
 signal deck_pressed
@@ -9,16 +9,20 @@ const Event := preload("res://sim/event.gd")
 const FactionRow := preload("res://ui/faction_row.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
+const StopPreview := preload("res://ui/stop_preview.gd")
 const TEXT_WIDTH := 640.0
 
 var _run: RunState
 var _event: Dictionary = {}
 var _id := ""
+var _outcome := ""
 var _page: Control
 
 
-func setup(run: RunState, id: String) -> Control:
+## With an `outcome`, the choice was already made and this is what came of it.
+func setup(run: RunState, id: String, outcome := "") -> Control:
 	_run = run
+	_outcome = outcome
 	_id = id
 	_event = run.data["events"][id]
 	return self
@@ -26,8 +30,8 @@ func setup(run: RunState, id: String) -> Control:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(UiKit.background(Rect2(210, 100, 860, 410)))
-	_show_page(_event["text"], "")
+	add_child(UiKit.background(Rect2(180, 92, 920, 500)))
+	_show_page(_event["text"], _outcome)
 
 
 ## With an `outcome` the choices are over and only the way onward is left.
@@ -44,7 +48,7 @@ func _show_page(text: String, outcome: String) -> void:
 	var icon := TextureRect.new()
 	icon.texture = IconLibrary.get_icon(_event["icon"])
 	icon.modulate = Palette.INK
-	icon.custom_minimum_size = Vector2.ONE * 104.0
+	icon.custom_minimum_size = Vector2.ONE * 92.0
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -70,11 +74,35 @@ func _choice(choice: Dictionary) -> Control:
 	row.add_child(button)
 	var what := Event.text_of(choice)
 	var label := UiKit.label(what if obstacle.is_empty() else "%s (%s)" % [what, obstacle], 19, Palette.INK)
-	label.custom_minimum_size.x = TEXT_WIDTH - 260.0
+	label.custom_minimum_size.x = TEXT_WIDTH - 200.0
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(label)
+	var what_column := VBoxContainer.new()
+	what_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	what_column.add_theme_constant_override("separation", 0)
+	what_column.add_child(label)
+	var units := _units_of(choice["effect"])
+	if units:
+		what_column.add_child(units)
+	row.add_child(what_column)
 	return row
+
+
+## The units a choice brings into the deck, or the army it is a fight with. Hovering shows their cards.
+func _units_of(effect: Dictionary) -> Control:
+	var ids: Array = effect.get("add", [])
+	var side := 0
+	if effect.has("fight"):
+		ids = _run.data["decks"][_run.ambush_deck(effect["fight"])]
+		side = 1
+	if ids.is_empty():
+		return null
+	var defs: Dictionary = _run.data["units"]
+	var troops := HBoxContainer.new()
+	troops.add_theme_constant_override("separation", 4)
+	for entry in UiKit.group_cards(ids, defs):
+		troops.add_child(StopPreview.Troop.new().setup(entry["id"], entry["count"], defs, side))
+	return troops
 
 
 func _pick(choice: Dictionary) -> void:

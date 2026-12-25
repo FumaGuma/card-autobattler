@@ -58,7 +58,10 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 					_visit_event(run, policy, picker, data["units"], favorite)
 				elif policy != "skip":
 					_visit_shop(run, policy, picker, data["units"], favorite, picks)
-				continue
+				# Some events turn into a battle.
+				if not run.fight_due:
+					continue
+				run.fight_due = false
 			var index: String = run.current_encounter()["deck"]
 			var sim := BattleSim.new()
 			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen(), run.relic_effects(), run.enemy_effects(), run.tower_config())
@@ -110,11 +113,12 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 func _visit_event(run: RunState, policy: String, picker: RandomNumberGenerator, defs: Dictionary, favorite: String) -> void:
 	var options := Event.choices(run, run.event_due).filter(func(choice: Dictionary) -> bool: return Event.obstacle(run, choice).is_empty())
 	Event.choose(run, options[picker.randi_range(0, options.size() - 1)])
+	if not run.gift_due.is_empty():
+		var fitting := Event.givable(run, run.gift_due)
+		Event.give(run, fitting[picker.randi_range(0, fitting.size() - 1)])
 	if run.relic_due:
 		_pick_relic(run, picker)
-	if run.dismissal_due:
-		run.dismiss_card(run.deck[picker.randi_range(0, run.deck.size() - 1)])
-	if run.copy_due:
+	if run.copies_due > 0:
 		run.copy_card(run.deck[picker.randi_range(0, run.deck.size() - 1)])
 	if not run.card_due.is_empty():
 		var offers := run.make_event_offers()

@@ -1,5 +1,5 @@
 extends Control
-## Picks one card out of the deck: to send it away for good after an elite or in a shop, or to train a double at an event.
+## Picks one card out of the deck: to send it away for good after an elite or in a shop, or to give it up or copy it at an event.
 
 signal picked(id: String)
 signal skipped
@@ -14,11 +14,15 @@ var _skip_text := ""
 var _title := ""
 var _subtitle := ""
 var _burns := true
+## The cards to pick from.
+var _offers: Array[String] = []
 
 
-## `burns` is off when the picked card stays in the deck.
-func setup(run: RunState, skip_text := "Keep them all", title := "Dismiss a unit", subtitle := "One copy leaves your deck for good, and a smaller deck focuses your strategy", burns := true) -> Control:
+## `burns` is off when the picked card stays in the deck. Without `offers` it is any card in the deck, and with an
+## empty `skip_text` there is no way back.
+func setup(run: RunState, skip_text := "Keep them all", title := "Dismiss a unit", subtitle := "One copy leaves your deck for good, and a smaller deck focuses your strategy", burns := true, offers: Array[String] = []) -> Control:
 	_run = run
+	_offers = run.deck if offers.is_empty() else offers
 	_skip_text = skip_text
 	_title = title
 	_subtitle = subtitle
@@ -42,7 +46,8 @@ func _ready() -> void:
 	header.add_child(UiKit.gap(14))
 	header.add_child(FactionRow.new().setup(_run.deck, defs))
 	header.add_child(UiKit.spacer(false))
-	header.add_child(UiKit.button(_skip_text, func() -> void: skipped.emit(), 18))
+	if not _skip_text.is_empty():
+		header.add_child(UiKit.button(_skip_text, func() -> void: skipped.emit(), 18))
 	column.add_child(header)
 
 	column.add_child(Ribbon.new().setup(_title, 40, Palette.TEAL_CLOTH))
@@ -51,7 +56,7 @@ func _ready() -> void:
 	column.add_child(subtitle)
 	var grid := CardGrid.new()
 	column.add_child(grid)
-	grid.show_cards(_run.deck, defs, true)
+	grid.show_cards(_offers, defs, true)
 	grid.pressed.connect(func(id: String) -> void:
 		if _burns:
 			_burn(grid.card_of(id), id)

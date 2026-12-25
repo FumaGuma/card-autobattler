@@ -303,6 +303,31 @@
       "shape": "circle", "glyph": "g", "accent": "#ffffff", "scale": 0.75
     },
 
+    "refugee": {
+      "name": "Refugee", "icon": "farmer", "cost": 2,
+      "hp": 32, "damage": 3, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "R", "accent": "#d9c7a0", "scale": 0.9
+    },
+    "deserter": {
+      "name": "Deserter", "icon": "run", "cost": 3,
+      "hp": 55, "damage": 6, "attack_cooldown": 1.2, "range": 60, "speed": 75, "aggro": 220,
+      "targeting": "nearest", "temperament": "scared", "flee_radius": 150, "projectile": "spear",
+      "shape": "circle", "glyph": "D", "accent": "#c9b18a", "scale": 0.95
+    },
+    "restless_bones": {
+      "name": "Restless Bones", "icon": "crossed-bones", "plural": "Restless Bones", "factions": ["undead"], "cost": 2,
+      "hp": 28, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "r", "accent": "#c79bff", "scale": 0.85
+    },
+    "kettle_toad": {
+      "name": "Toad", "icon": "toad", "cost": 1,
+      "hp": 20, "damage": 2, "attack_cooldown": 0.8, "range": 8, "speed": 70, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "t", "accent": "#9be36b", "scale": 0.8
+    },
+
     "orc_grunt": {
       "name": "Orc Grunt", "icon": "orc-head", "cost": 2,
       "hp": 80, "damage": 9, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
@@ -504,6 +529,12 @@
     "war_drums": ["war_drummer", "orc_brute", "orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman"],
     "barrow_king": ["barrow_king", "barrow_wight", "barrow_wight", "barrow_wight", "orc_shaman"],
     "ashwing": ["ashwing", "dragon_egg", "dragon_egg", "dragon_egg", "dragon_egg"],
-    "mirror_queen": ["mirror_queen", "ironclad", "ironclad"]
+    "mirror_queen": ["mirror_queen", "ironclad", "ironclad"],
+    "toll_takers": ["cutpurse", "cutpurse", "orc_grunt", "orc_grunt", "orc_thrower"],
+    "toll_takers_late": ["troll", "cutpurse", "cutpurse", "cutpurse", "orc_grunt", "orc_thrower", "orc_shaman"],
+    "wagon_ambush": ["powder_rat", "powder_rat", "powder_rat", "orc_grunt", "orc_grunt", "orc_thrower"],
+    "wagon_ambush_late": ["powder_rat", "powder_rat", "powder_rat", "powder_rat", "orc_brute", "orc_grunt", "orc_grunt", "mortar", "orc_thrower"],
+    "opened_barrow": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight"],
+    "opened_barrow_late": ["barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "barrow_wight", "hex_witch", "orc_shaman"]
   }
 }
