@@ -19,12 +19,10 @@ var relics: Dictionary = {}
 var relic_triggers: Dictionary = {}
 var haste_left := 0.0
 var storm_timer := 0.0
+var moon_timer := 0.0
+## Damage of the Witching Moon, set by the deck.
+var moon_damage := 0.0
 var risen := 0
-var mustered := 0
-## Cards played that are cheap enough for the Echo Horn.
-var cheap_played := 0
-## Cards in the deck of the Bottled Storm's faction.
-var storm_cards := 0
 var revived := 0
 var deck_size := 0
 

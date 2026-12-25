@@ -85,7 +85,7 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 
 `relics.json` → `relics.<id>`: `name`, `icon`, `accent` (icon color), `text` and `effect`.
 
-- `effect` holds numbers under keys that no other relic uses. A relic can also name a faction there (`"thorns_faction": "kingdom"`), which the sim checks with `SideState.relic_covers("key", def)`. A run merges them into one dictionary (`RunState.relic_effects`). Battle effects are read in `battle_sim.gd` through `SideState.relic("key")`, which is 0 without the relic; card reward effects are read in `run_state.gd`.
+- `effect` holds numbers under keys that no other relic uses. A relic can also name a faction there (`"fang_faction": "warband"`), which the sim checks with `SideState.relic_covers("key", def)`. A run merges them into one dictionary (`RunState.relic_effects`). Battle effects are read in `battle_sim.gd` through `SideState.relic("key")`, which is 0 without the relic; card reward effects are read in `run_state.gd`.
 - `text` fills in effect numbers from `{key}`, or `{key_pct}` for a share shown as a percentage.
 - Call `state.note_relic("key")` when an effect goes off, and its icon flashes in battle.
 - The sim takes effects for either side, so enemies could carry relics too.
@@ -116,7 +116,7 @@ Current targets, from before relics were added (check them with `--relics=none`)
 
 ## Status and next ideas
 
-Working: the battle sim, 33 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 16 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
+Working: the battle sim, 33 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 17 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 

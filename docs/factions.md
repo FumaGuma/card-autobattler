@@ -53,7 +53,7 @@ The Archer is neutral because the starter deck has two of them. It still serves 
   2. **Flexible:** a neutral or bridge card.
   3. **Wild card:** a card from any faction.
 - **After an elite:** dismiss one card from the deck, or keep them all.
-- Rarity is rolled first, as before. If a faction has no card left of that rarity, another rarity that fits takes its place. Recruiter's Ledger adds a second card from your strongest faction.
+- Rarity is rolled first, as before. If a faction has no card left of that rarity, another rarity that fits takes its place. Recruiter's Ledger adds a second wild card.
 
 The rules are in `sim/run_state.gd`. In a check of 3000 runs, a player who sticks with the faction of their first card was offered it in 97% of later picks, against 57% when all three offers are random.
 
@@ -96,4 +96,4 @@ Warband, Workshop and Coven come first, since they have the fewest cards or no c
 
 - Rerolling an offer. A version that cost 2 HP was taken out, because the role of health in a run is still open.
 - A branching map could show which faction a battle rewards, so the path itself becomes a way to focus.
-- A relic for Workshop, and one for having many different factions. The other four factions have one each (Grave Candle, Thornmail, Vampire Fang, Bottled Storm).
+- Relics for Undead, Kingdom and Workshop, and one for having many different factions. Warband has Vampire Fang and Coven has the Witching Moon.

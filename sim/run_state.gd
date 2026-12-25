@@ -9,7 +9,7 @@ const RARITY_WEIGHTS := {"common": 60.0, "uncommon": 30.0, "rare": 10.0}
 const RARE_PITY_STEP := 5.0
 const OFFER_SIZE := 3
 const RELIC_OFFER_SIZE := 3
-## What each offer of a pick is for. A bigger pick adds ones from the leading faction.
+## What each offer of a pick is for. A bigger pick adds wild ones.
 const OFFER_SLOTS := ["faction", "flexible", "wild"]
 const DRAW_DAMAGE := 3
 
@@ -177,7 +177,7 @@ func make_offers() -> Array[String]:
 	var first_pick := floor_index == 0 and added_cards().is_empty()
 	offer_slots.clear()
 	for i in int(effects.get("draft_size", OFFER_SIZE)):
-		var slot: String = OFFER_SLOTS[i] if i < OFFER_SLOTS.size() else "faction"
+		var slot: String = OFFER_SLOTS[mini(i, OFFER_SLOTS.size() - 1)]
 		var fits := _fits_slot.bind(slot, leading)
 		if first_pick:
 			slot = ""

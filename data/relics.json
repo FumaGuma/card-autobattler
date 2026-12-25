@@ -2,23 +2,23 @@
   "relics": {
     "echo_horn": {
       "name": "Echo Horn", "icon": "hunting-horn", "accent": "#ffd27a",
-      "text": "Every third card costing {echo_cost} or less you play in a battle deploys twice.",
-      "effect": {"echo_cost": 2, "echo_every": 3}
+      "text": "The first card you play each battle deploys twice.",
+      "effect": {"echo_cards": 1}
     },
     "muster_drum": {
       "name": "Muster Drum", "icon": "drum", "accent": "#ffb27a",
-      "text": "The first {muster_times} times your units summon each battle, one extra unit joins them.",
-      "effect": {"muster_times": 2}
+      "text": "Whenever your units summon, one extra unit joins them.",
+      "effect": {"extra_summons": 1}
     },
     "grave_candle": {
       "name": "Grave Candle", "icon": "candle-skull", "accent": "#c79bff",
-      "text": "The first {risen_dead} Undead card units you lose each battle rise again as Skeletons.",
-      "effect": {"risen_dead": 3, "risen_faction": "undead"}
+      "text": "The first {risen_dead} card units you lose each battle rise again as Skeletons.",
+      "effect": {"risen_dead": 3}
     },
     "powder_keg": {
       "name": "Powder Keg", "icon": "barrel", "accent": "#ff9a4d",
-      "text": "Your summoned units explode when they die, dealing {keg_damage} damage around them.",
-      "effect": {"keg_damage": 8, "keg_radius": 60}
+      "text": "Your units explode when they die, dealing {keg_damage} damage around them. Summons too.",
+      "effect": {"keg_damage": 6, "keg_radius": 60}
     },
     "split_quiver": {
       "name": "Split Quiver", "icon": "quiver", "accent": "#b8e08a",
@@ -37,8 +37,8 @@
     },
     "thornmail": {
       "name": "Thornmail", "icon": "spiked-armor", "accent": "#d5dbe8",
-      "text": "Melee attackers take {thorns} damage each time they hit your Kingdom units.",
-      "effect": {"thorns": 3, "thorns_faction": "kingdom"}
+      "text": "Melee attackers take {thorns} damage each time they hit your units.",
+      "effect": {"thorns": 3}
     },
     "vampire_fang": {
       "name": "Vampire Fang", "icon": "pretty-fangs", "accent": "#ff7a7a",
@@ -47,8 +47,13 @@
     },
     "bottled_storm": {
       "name": "Bottled Storm", "icon": "bottled-bolt", "accent": "#8fd4ff",
-      "text": "Every {storm_interval} seconds, lightning strikes the healthiest enemy for {storm_damage} damage, plus {storm_per_card} for each Coven card in your deck.",
-      "effect": {"storm_interval": 6, "storm_damage": 5, "storm_per_card": 5, "storm_faction": "coven"}
+      "text": "Every {storm_interval} seconds, lightning strikes the healthiest enemy for {storm_damage} damage.",
+      "effect": {"storm_interval": 6, "storm_damage": 35}
+    },
+    "witching_moon": {
+      "name": "Witching Moon", "icon": "faction-coven", "accent": "#7fe0a8",
+      "text": "Every {moon_interval} seconds, lightning strikes the healthiest enemy for {moon_damage} damage, plus {moon_per_card} for each Coven card in your deck.",
+      "effect": {"moon_interval": 6, "moon_damage": 5, "moon_per_card": 5, "moon_faction": "coven"}
     },
     "battle_hymn": {
       "name": "Battle Hymn", "icon": "lightning-shout", "accent": "#ffd27a",
@@ -63,11 +68,11 @@
     "lean_oath": {
       "name": "Oath of the Few", "icon": "mailed-fist", "accent": "#ffe27a",
       "text": "With {lean_deck} cards or fewer in your deck, your units have +{lean_bonus_pct}% HP, damage and healing.",
-      "effect": {"lean_deck": 9, "lean_bonus": 0.1}
+      "effect": {"lean_deck": 9, "lean_bonus": 0.35}
     },
     "recruiters_ledger": {
       "name": "Recruiter's Ledger", "icon": "open-book", "accent": "#e8c9a0",
-      "text": "Card rewards show {draft_size} cards. The extra one comes from your strongest faction.",
+      "text": "Card rewards show {draft_size} cards.",
       "effect": {"draft_size": 4}
     },
     "silver_mirror": {

@@ -81,8 +81,11 @@ func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_
 		state.relics = relics[side]
 		state.energy = maxf(state.energy, state.relic("start_energy"))
 		state.storm_timer = state.relic("storm_interval")
+		state.moon_timer = state.relic("moon_interval")
+		state.moon_damage = state.relic("moon_damage")
 		for id in state.draw_pile:
-			state.storm_cards += int(state.relic_covers("storm_faction", defs[id]))
+			if state.relic_covers("moon_faction", defs[id]):
+				state.moon_damage += state.relic("moon_per_card")
 		_order_by_keywords(state)
 		sides.append(state)
 
@@ -207,11 +210,9 @@ func _update_side(state: SideState) -> void:
 	if state.double_next > 0:
 		state.double_next -= 1
 		copies = 2
-	if float(defs[id]["cost"]) <= state.relic("echo_cost"):
-		state.cheap_played += 1
-		if state.cheap_played % int(state.relic("echo_every")) == 0:
-			copies += 1
-			state.note_relic("echo_cost")
+	if state.discard.size() <= int(state.relic("echo_cards")):
+		copies += 1
+		state.note_relic("echo_cards")
 	for i in copies:
 		_spawn(id, state.side)
 	if state.relic("haste_time") > 0.0:
@@ -221,18 +222,24 @@ func _update_side(state: SideState) -> void:
 ## Relic effects that run on a clock.
 func _update_relics(state: SideState) -> void:
 	state.haste_left = maxf(0.0, state.haste_left - DT)
-	if state.relic("storm_interval") <= 0.0:
-		return
-	state.storm_timer -= DT
-	if state.storm_timer > 0.0:
-		return
+	state.storm_timer = _tick_lightning(state, "storm_interval", state.storm_timer, state.relic("storm_damage"), "bottled_storm")
+	state.moon_timer = _tick_lightning(state, "moon_interval", state.moon_timer, state.moon_damage, "witching_moon")
+
+
+## Counts down to a relic's next lightning strike on the healthiest enemy. Returns the time left.
+func _tick_lightning(state: SideState, key: String, left: float, damage: float, source_id: String) -> float:
+	if state.relic(key) <= 0.0:
+		return left
+	left -= DT
+	if left > 0.0:
+		return left
 	var target := _healthiest_enemy(state.side)
 	if target == null:
-		return
-	state.storm_timer = state.relic("storm_interval")
-	state.note_relic("storm_interval")
+		return left
+	state.note_relic(key)
 	_add_effect("lightning", target.pos, target.radius)
-	_damage(target, state.relic("storm_damage") + state.relic("storm_per_card") * state.storm_cards, "bottled_storm")
+	_damage(target, damage, source_id)
+	return state.relic(key)
 
 
 ## The whole side attacks faster for a moment.
@@ -307,12 +314,7 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 
 func _summon(source: SimUnit, cfg: Dictionary, at := Vector2.INF) -> void:
 	var center := source.pos if at == Vector2.INF else at
-	var count := int(cfg.get("count", 1))
-	var state := sides[source.side]
-	if state.mustered < int(state.relic("muster_times")):
-		state.mustered += 1
-		state.note_relic("muster_times")
-		count += 1
+	var count := int(cfg.get("count", 1)) + int(sides[source.side].relic("extra_summons"))
 	for i in count:
 		var angle := TAU * i / count + 0.5
 		_pending_spawns.append({
@@ -1081,7 +1083,7 @@ func _hit(source: SimUnit, target: SimUnit, amount: float) -> void:
 	if lifesteal > 0.0 and source.is_alive():
 		source.hp = minf(source.max_hp, source.hp + dealt * lifesteal)
 	var thorns := sides[target_side].relic("thorns")
-	if thorns > 0.0 and sides[target_side].relic_covers("thorns_faction", target.def) and not source.def.has("projectile"):
+	if thorns > 0.0 and not source.def.has("projectile"):
 		_damage(source, thorns, target.def_id)
 
 
@@ -1243,13 +1245,13 @@ func _shove(u: SimUnit, push: Vector2) -> Vector2:
 func _relics_on_death(u: SimUnit) -> void:
 	var state := sides[u.side]
 	var radius := state.relic("keg_radius")
-	if radius > 0.0 and u.owner_uid != 0:
+	if radius > 0.0:
 		state.note_relic("keg_radius")
 		_add_effect("explosion", u.pos, radius)
 		for e in units:
 			if e.side != u.side and e.is_alive() and e.pos.distance_to(u.pos) <= radius:
 				_damage(e, state.relic("keg_damage"), "powder_keg")
-	if u.owner_uid == 0 and state.risen < int(state.relic("risen_dead")) and state.relic_covers("risen_faction", u.def):
+	if u.owner_uid == 0 and state.risen < int(state.relic("risen_dead")):
 		state.risen += 1
 		state.note_relic("risen_dead")
 		_pending_spawns.append({"id": "skeleton", "side": u.side, "pos": u.pos, "owner": u.uid})
