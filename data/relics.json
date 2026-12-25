@@ -57,7 +57,7 @@
     },
     "phoenix_feather": {
       "name": "Phoenix Feather", "icon": "feather", "accent": "#ff9a4d",
-      "text": "The first time your highest-cost unit would die each battle, it returns to full HP.",
+      "text": "The first card unit you would lose each battle returns to full HP instead.",
       "effect": {"revives": 1}
     },
     "lean_oath": {
@@ -78,7 +78,7 @@
     "swift_hourglass": {
       "name": "Swift Hourglass", "icon": "hourglass", "accent": "#c79bff",
       "text": "Start every battle with {start_energy} energy instead of 4.",
-      "effect": {"start_energy": 10}
+      "effect": {"start_energy": 5}
     }
   }
 }
