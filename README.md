@@ -102,6 +102,10 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 
 Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. A card shows only the names of its keywords (such as "Armor 4"), and hovering, tapping or holding it explains them; `CardText.rules()` holds both. If it has a radius, add its ring in `unit_radii.gd` too: `zones` for ones that always show (or, with `flash`, only when they go off), `_draw_details` for ones that show on hover. Stat symbols are listed in `ui/stat_line.gd`.
 
+## Run data fields
+
+`units.json` → `run` has `start_hp`, `start_deck`, `tower_chance` and optionally `field_cards`: how many random cards of the deck are drawn for each battle. Without it, or at 0, the whole deck fights.
+
 ## Encounter data fields
 
 `units.json` → `floors[]` has `kind` (`normal`, `elite`, `boss`), `relic_chance` and `card_chance` (optional) and `encounters`. Each encounter has a `name`, a `deck`, a `hint` for the player, a `loot` theme (not for bosses), and optionally `leader` (the unit shown on the map, by default the priciest), `regen`, `effects` (the same keys as relic effects, for the enemy side) and `copies` (also fields that many of the player's most expensive cards).
@@ -135,6 +139,8 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 - The sim takes effects for either side, so enemies could carry relics too.
 
 ## Balance tools
+
+`tools/build_lab.gd` compares whole decks, single cards or relics against a set of battles; the builds it knows are in `tools/builds.json` and its options are at the top of the script. Split it over processes with `--part=0/8`.
 
 `tools/shop_check.gd` checks the shop's rules and `tools/map_check.gd` the map and its events, each in a few seconds. `tools/play_check.gd` plays 12 runs through the real screens, with made-up battle results. Run them like this: `godot --headless --path . --script res://tools/shop_check.gd`.
 

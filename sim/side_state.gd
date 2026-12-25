@@ -6,6 +6,8 @@ const Factions := preload("res://data/factions.gd")
 var side := 0
 var draw_pile: Array[String] = []
 var discard: Array[String] = []
+## Cards of the deck that were not drawn for this battle.
+var benched: Array[String] = []
 var energy := 0.0
 var max_energy := 10.0
 var regen := 1.0

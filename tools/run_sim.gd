@@ -7,6 +7,7 @@ extends SceneTree
 ## --tower-chance=0 plays without energy towers, 1 puts one in every battle.
 ## Every bot but skip spends its gold in shops, on the card its policy likes best until nothing is affordable.
 ## Every bot takes roads and makes choices at events at random.
+## --field=N changes how many cards of the deck are drawn for a battle, 0 for all.
 ## Policies: skip (takes no rewards), random, rarity (highest rarity offered), focus (the strongest faction, and dismisses a Swordsman after elites), favorite (always takes --card=id if offered, else rarity).
 
 const POLICIES := ["skip", "random", "rarity", "focus"]
@@ -21,6 +22,7 @@ func _init() -> void:
 	var runs := int(args.get("runs", "100"))
 	var data := GameData.load_data()
 	data["run"]["tower_chance"] = float(args.get("tower-chance", data["run"]["tower_chance"]))
+	data["run"]["field_cards"] = int(args.get("field", data["run"].get("field_cards", 0)))
 	var policies: Array = [args["policy"]] if args.has("policy") else POLICIES
 	for policy: String in policies:
 		_simulate(data, policy, runs, args.get("card", ""), args.get("relics", ""), int(args.get("from", "1")))
@@ -61,7 +63,7 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 				continue
 			var index: String = run.current_encounter()["deck"]
 			var sim := BattleSim.new()
-			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen(), run.relic_effects(), run.enemy_effects(), run.tower_config())
+			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen(), run.battle_effects(), run.enemy_effects(), run.tower_config())
 			while not sim.is_finished():
 				sim.step()
 			fought[index] = int(fought.get(index, 0)) + 1

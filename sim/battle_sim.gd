@@ -86,6 +86,7 @@ func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_
 		for id in state.draw_pile:
 			if state.relic_covers("moon_faction", defs[id]):
 				state.moon_damage += state.relic("moon_per_card")
+		_draw_army(state)
 		_order_by_keywords(state)
 		sides.append(state)
 
@@ -175,6 +176,15 @@ func dispose() -> void:
 	units.clear()
 	projectiles.clear()
 	effects.clear()
+
+
+## With a limit on cards per battle, the pile is already shuffled, so its end stays home.
+func _draw_army(state: SideState) -> void:
+	var limit := int(state.relic("field_cards"))
+	if limit <= 0:
+		return
+	state.benched = state.draw_pile.slice(limit)
+	state.draw_pile = state.draw_pile.slice(0, limit)
 
 
 func _order_by_keywords(state: SideState) -> void:

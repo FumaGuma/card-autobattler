@@ -404,6 +404,17 @@ func relic_effects() -> Dictionary:
 	return merge_effects(data["relics"], relics)
 
 
+## What the player's side fights with: the relics, and how many cards of the deck are drawn for a battle.
+func battle_effects() -> Dictionary:
+	return army_effects(data, relics)
+
+
+static func army_effects(p_data: Dictionary, ids: Array) -> Dictionary:
+	var effects := merge_effects(p_data["relics"], ids)
+	effects["field_cards"] = int(p_data["run"].get("field_cards", 0))
+	return effects
+
+
 static func merge_effects(relic_defs: Dictionary, ids: Array) -> Dictionary:
 	var effects := {}
 	for id in ids:

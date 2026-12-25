@@ -105,7 +105,7 @@ func _ready() -> void:
 	_entrance.landed.connect(_on_boss_landed)
 	add_child(_entrance)
 	_sim = BattleSim.new()
-	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.merge_effects(_data["relics"], _relics), _enemy_effects, _tower_config)
+	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.army_effects(_data, _relics), _enemy_effects, _tower_config)
 	if _sim.tower:
 		_tower_view = TowerView.new().setup(_sim.tower)
 		add_child(_tower_view)

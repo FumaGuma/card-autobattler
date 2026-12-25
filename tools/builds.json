@@ -1,0 +1,14 @@
+{
+  "starter": {"cards": [], "relics": []},
+  "grave_tide": {"cards": ["grave_digger", "grave_digger", "bone_rattler", "bone_rattler", "martyr", "plague_zombie", "necromancer"], "relics": ["muster_drum"]},
+  "shield_wall": {"cards": ["phalanx", "phalanx", "phalanx", "shield_priest", "shield_priest", "banner_bearer", "martyr"], "relics": ["battle_hymn"]},
+  "champion": {"cards": ["vampire_lord", "herald", "cleric", "shield_priest", "squire", "banner_bearer", "veteran"], "relics": ["giants_belt"]},
+  "raid": {"cards": ["plunderer", "plunderer", "cavalry", "cavalry", "berserker", "berserker", "packmaster"], "relics": ["vampire_fang"]},
+  "siege": {"cards": ["scarecrow", "scarecrow", "engineer", "engineer", "bombardier", "bombardier", "ballista"], "relics": ["muster_drum"]},
+  "wither": {"cards": ["poisoner", "poisoner", "poisoner", "frost_mage", "frost_mage", "scarecrow", "dread_knight"], "relics": ["witching_moon"]},
+  "firing_line": {"cards": ["hunter", "hunter", "hunter", "archer", "frost_mage", "shieldbearer", "ballista"], "relics": ["split_quiver"]},
+  "last_stand": {"cards": ["rearguard_captain", "rearguard_captain", "militia", "militia", "squire", "martyr", "herald"], "relics": ["echo_horn"]},
+  "bombs": {"cards": ["plague_zombie", "plague_zombie", "plague_zombie", "bombardier", "militia", "packmaster", "grave_digger"], "relics": ["powder_keg"]},
+  "cheap_crowd": {"cards": ["squire", "squire", "pikeman", "pikeman", "phalanx", "martyr", "plunderer"], "relics": ["paupers_purse"]},
+  "goodstuff": {"cards": ["veteran", "hunter", "berserker", "cleric", "shieldbearer", "pikeman", "frost_mage"], "relics": []}
+}
