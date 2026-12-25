@@ -61,9 +61,7 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 			sim.dispose()
 			if earned:
 				var choice := _choose(run, policy, picker, data["units"], favorite)
-				if choice.is_empty():
-					run.skip_reward()
-				else:
+				if not choice.is_empty():
 					run.take_card(choice)
 					picks[choice] = int(picks.get(choice, 0)) + 1
 				if run.relic_due and relics.is_empty():

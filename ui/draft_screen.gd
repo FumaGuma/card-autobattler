@@ -1,6 +1,6 @@
 class_name DraftScreen
 extends Control
-## Card pick: one of the offers. After a win it can be skipped to heal; at the start of a run it cannot.
+## Card pick: one of the offers. After a win it can be skipped; at the start of a run it cannot.
 
 signal picked(id: String)
 signal skipped
@@ -80,7 +80,7 @@ func _ready() -> void:
 	column.add_child(ahead)
 	if _is_start:
 		return
-	var skip := UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18)
+	var skip := UiKit.button("Skip", func() -> void: skipped.emit(), 18)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(skip)
 

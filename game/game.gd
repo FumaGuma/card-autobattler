@@ -76,9 +76,7 @@ func _show_card_pick(is_start: bool) -> void:
 	screen.picked.connect(func(id: String) -> void:
 		_run.take_card(id)
 		_continue_run())
-	screen.skipped.connect(func() -> void:
-		_run.skip_reward()
-		_continue_run())
+	screen.skipped.connect(_continue_run)
 	screen.deck_pressed.connect(_open_deck)
 	_set_screen(screen)
 

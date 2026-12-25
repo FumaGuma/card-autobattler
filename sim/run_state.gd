@@ -9,7 +9,6 @@ const RARITY_WEIGHTS := {"common": 60.0, "uncommon": 30.0, "rare": 10.0}
 const RARE_PITY_STEP := 5.0
 const OFFER_SIZE := 3
 const RELIC_OFFER_SIZE := 3
-const SKIP_HEAL := 5
 ## What each offer of a pick is for. A bigger pick adds wild ones.
 const OFFER_SLOTS := ["faction", "flexible", "wild"]
 const DRAW_DAMAGE := 3
@@ -292,10 +291,6 @@ static func merge_effects(relic_defs: Dictionary, ids: Array) -> Dictionary:
 	for id in ids:
 		effects.merge(relic_defs[id]["effect"])
 	return effects
-
-
-func skip_reward() -> void:
-	hp = mini(max_hp, hp + SKIP_HEAL)
 
 
 func _roll_rarity() -> String:
