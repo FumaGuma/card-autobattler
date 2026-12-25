@@ -44,7 +44,7 @@ func _ready() -> void:
 	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Choose a relic" if _offers.size() > 1 else "You found a relic", 46, Palette.BRASS.darkened(0.45)))
+	column.add_child(Ribbon.new().setup("Choose a relic" if _offers.size() > 1 else "You found a relic", 46, Palette.TEAL_CLOTH))
 	var subtitle := UiKit.label("It helps your army for the whole run", 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)

@@ -42,7 +42,7 @@ func _show_page() -> void:
 	column.add_theme_constant_override("separation", 8)
 	_page.add_child(column)
 	column.add_child(_header())
-	column.add_child(Ribbon.new().setup(_shop.kind["name"], 34, Palette.BRASS.darkened(0.45)))
+	column.add_child(Ribbon.new().setup(_shop.kind["name"], 34, Palette.TEAL_CLOTH))
 
 	var cards_row := _row(24)
 	for i in _shop.cards.size():

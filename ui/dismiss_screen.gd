@@ -38,7 +38,7 @@ func _ready() -> void:
 	header.add_child(UiKit.button(_skip_text, func() -> void: skipped.emit(), 18))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Dismiss a unit", 40, Palette.BRASS.darkened(0.45)))
+	column.add_child(Ribbon.new().setup("Dismiss a unit", 40, Palette.TEAL_CLOTH))
 	var subtitle := UiKit.label("One copy leaves your deck for good, and a smaller deck focuses your strategy", 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
