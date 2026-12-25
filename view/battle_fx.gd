@@ -11,9 +11,10 @@ signal lit(at: Vector2, reach: float, color: Color, time: float)
 ## A boss has just taken the field.
 signal boss_arrived(u: SimUnit)
 
+const Burst := preload("res://view/burst.gd")
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const SWING_TIME := 0.24
-const BLAST_TIME := 0.45
+const BLAST_TIME := 0.7
 const HEAL_TIME := 0.4
 const DEPLOY_TIME := 0.55
 const SUMMON_TIME := 0.5
@@ -73,6 +74,8 @@ class Particle:
 ## A short animation: {"kind", "pos", "dir", "size", "color", "age", "time", ...}.
 var _shots: Array[Dictionary] = []
 var _particles: Array[Particle] = []
+## Effects painted by shaders. They lie below everything drawn here.
+var _bursts: Array[Burst] = []
 ## Floating damage: {"text", "pos", "drift", "scale", "color", "age"}.
 var _numbers: Array[Dictionary] = []
 ## uid -> {"attacks", "hurts", "hp"} as last seen.
@@ -102,7 +105,18 @@ func sync(sim: BattleSim, alpha: float, delta: float) -> void:
 	queue_redraw()
 
 
+func _add_burst(kind: Burst.Kind, at: Vector2, radius: float, tint: Color, time: float) -> void:
+	var burst: Burst = Burst.new().setup(kind, at, radius, tint, time)
+	burst.show_behind_parent = true
+	add_child(burst)
+	_bursts.append(burst)
+
+
 func _advance(delta: float) -> void:
+	for burst: Burst in _bursts.duplicate():
+		if not burst.advance(delta):
+			_bursts.erase(burst)
+			burst.queue_free()
 	for shot in _shots:
 		shot["age"] += delta
 	_shots = _shots.filter(func(s: Dictionary) -> bool: return s["age"] < s["time"])
@@ -378,7 +392,7 @@ func _watch_blasts() -> void:
 			"splash":
 				thumped.emit(at, 0.25, radius * 2.0)
 		lit.emit(at, maxf(110.0, radius * 2.6), Palette.EXPLOSION, 0.55)
-		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
+		_add_burst(Burst.Kind.FIRE, at, radius, Palette.EXPLOSION, BLAST_TIME)
 		for i in 8:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
 		for i in 16:
@@ -387,7 +401,7 @@ func _watch_blasts() -> void:
 
 ## Dust thrown up all around something heavy that just landed.
 func add_landing(at: Vector2, radius: float) -> void:
-	_shots.append({"kind": "wave", "pos": at, "size": radius, "color": DUST, "age": 0.0, "time": 0.6})
+	_add_burst(Burst.Kind.WAVE, at, radius, DUST, 0.75)
 	for i in 34:
 		var out := Vector2.from_angle(randf() * TAU)
 		_emit(at + out * radius * 0.2, out * Vector2(1.0, 0.5) * randf_range(120, 380), randf_range(0.4, 0.85), randf_range(3.0, 7.0), DUST)
@@ -412,7 +426,7 @@ func _add_tower_energy(from: Vector2, side: int, amount: float) -> void:
 ## A ground wave out to `radius`, with sparks that rise at `lift`.
 func _add_wave(at: Vector2, radius: float, color: Color, lift: float) -> void:
 	lit.emit(at, radius * 1.4, color, 0.6)
-	_shots.append({"kind": "wave", "pos": at, "size": radius, "color": color, "age": 0.0, "time": 0.6})
+	_add_burst(Burst.Kind.WAVE, at, radius, color, 0.75)
 	for i in 18:
 		var spot := Vector2.from_angle(TAU * i / 18.0) * radius
 		_emit(at + spot * 0.5, spot * 1.4 + Vector2(0, lift), randf_range(0.4, 0.7), randf_range(2.0, 3.5), color)
@@ -549,10 +563,6 @@ func _draw_shot(shot: Dictionary) -> void:
 			_draw_taper(neck, pos + dir * size * 0.5, size * 0.24, Color(color, 0.6 * fade))
 		"ring":
 			draw_arc(pos, size * (0.4 + 0.6 * ease(t, 0.4)), 0.0, TAU, 32, Color(color, color.a * fade), 1.0 + 2.5 * fade, true)
-		"wave":
-			var reach := size * ease(t, 0.35)
-			draw_circle(pos, reach, Color(color, 0.22 * fade), true, -1.0, true)
-			draw_arc(pos, reach, 0.0, TAU, 48, Color(color, fade), 1.5 + 4.0 * fade, true)
 		"mote":
 			if t > 0.0:
 				var path := pos.lerp(shot["end"], ease(t, 1.8)) - Vector2(0, 30.0 * sin(PI * t))
@@ -577,11 +587,6 @@ func _draw_shot(shot: Dictionary) -> void:
 			var solid := minf(1.0, fade * 4.0)
 			draw_string_outline(font, from, line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), 7, Color(0, 0, 0, 0.8 * solid))
 			draw_string(font, from, line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), Color(color, solid))
-		"blast":
-			var spread := ease(t, 0.3)
-			draw_circle(pos, size * spread, Color(color, 0.35 * fade), true, -1.0, true)
-			draw_circle(pos, size * 0.6 * spread, Color(1.0, 0.9, 0.6, 0.8 * fade * fade), true, -1.0, true)
-			draw_arc(pos, size * spread, 0.0, TAU, 40, Color(color.lightened(0.3), fade), 1.0 + 4.0 * fade, true)
 		"lightning":
 			draw_polyline(shot["points"], Color(color, 0.35 * fade), 12.0, true)
 			draw_polyline(shot["points"], Color(1, 1, 1, fade), 1.0 + 3.0 * fade, true)

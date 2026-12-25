@@ -15,6 +15,7 @@ const InfoPanel := preload("res://ui/info_panel.gd")
 const MapLight := preload("res://view/map_light.gd")
 const MapMarks := preload("res://view/map_marks.gd")
 const TableLayer := preload("res://view/table_layer.gd")
+const Burst := preload("res://view/burst.gd")
 const TableLife := preload("res://view/table_life.gd")
 const TowerView := preload("res://view/tower_view.gd")
 const UnitRadii := preload("res://view/unit_radii.gd")
@@ -23,6 +24,8 @@ const HIT_STOP_DELAY := 0.05
 ## Shortest real time between hit-stops, so big melees don't stutter.
 const HIT_STOP_GAP := 0.5
 ## Longest time one frame may cover. A phone coming back to the game reports its whole absence as one frame.
+## Weaker blows than this only make the pieces hop.
+const RIPPLE_STRENGTH := 0.4
 const MAX_FRAME := 0.25
 
 var _data: Dictionary
@@ -50,6 +53,9 @@ var _hover_asked := false
 var _tower_hover_asked := false
 var _radii: UnitRadii
 var _table: TableLife
+## Ripples running through the map, below the pieces.
+var _ripples: Array[Burst] = []
+var _ripple_layer := Node2D.new()
 var _marks: MapMarks
 var _light: MapLight
 var _entrance: BossEntrance
@@ -94,6 +100,7 @@ func _ready() -> void:
 	add_child(BattleMood.new().setup(_enemy_name))
 	_light = MapLight.new()
 	add_child(_light)
+	add_child(_ripple_layer)
 	_entrance = BossEntrance.new()
 	_entrance.landed.connect(_on_boss_landed)
 	add_child(_entrance)
@@ -142,6 +149,10 @@ func _process(delta: float) -> void:
 	_light.sync(_fx.carried_lights(), delta * sqrt(_speed))
 	_marks.sync(_sim, delta * sqrt(_speed))
 	_entrance.sync(delta * sqrt(_speed))
+	for ripple: Burst in _ripples.duplicate():
+		if not ripple.advance(delta * sqrt(_speed)):
+			_ripples.erase(ripple)
+			ripple.queue_free()
 	_hud.refresh(_sim)
 	if _screenshot_at >= 0.0 and (_sim.elapsed() >= _screenshot_at or _sim.is_finished()):
 		_screenshot_at = -1.0
@@ -151,6 +162,10 @@ func _process(delta: float) -> void:
 ## Pieces near the blow hop, and so do the things around the map.
 func _on_thump(at: Vector2, strength: float, reach: float) -> void:
 	_table.thump(strength)
+	if strength >= RIPPLE_STRENGTH:
+		var ripple: Burst = Burst.new().setup_ripple(at, clampf(reach * 0.6, 110.0, 340.0), strength)
+		_ripple_layer.add_child(ripple)
+		_ripples.append(ripple)
 	for uid: int in _views:
 		var view: UnitView = _views[uid]
 		view.jolt(strength * (1.0 - view.position.distance_to(at) / reach))

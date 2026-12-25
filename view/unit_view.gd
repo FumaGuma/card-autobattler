@@ -3,7 +3,9 @@ extends Node2D
 ## Draws a unit procedurally: shape = role, color = side, glyph = unit type.
 ## It moves like a wooden piece on a table: it rocks as it walks, lands with weight and topples over when it falls.
 
+const Burst := preload("res://view/burst.gd")
 const NameTag := preload("res://view/name_tag.gd")
+const PIECE := preload("res://view/piece.gdshader")
 
 const LUNGE_TIME := 0.18
 const LUNGE_DIST := 8.0
@@ -40,8 +42,8 @@ const JOLT_HEIGHT := 15.0
 const TOPPLE_ANGLE := 1.75
 const TOPPLE_DIST := 24.0
 const TOPPLE_HEIGHT := 20.0
-## Share of the death after which the fallen piece fades.
-const TOPPLE_FADE := 0.6
+## Share of the death after which the fallen piece burns to ash.
+const TOPPLE_FADE := 0.4
 const CHEER_HEIGHT := 11.0
 const CHEER_SPEED := 9.0
 
@@ -51,6 +53,12 @@ var hovered := false
 ## Set for the winners once the battle is over.
 var cheering := false
 var _body := Node2D.new()
+var _paint := ShaderMaterial.new()
+## The bubble around a unit with a shield.
+var _ward: Burst
+## How much frost and poison show, from 0 to 1.
+var _frost := 0.0
+var _venom := 0.0
 ## Rings and bars, which stay level while the body tilts.
 var _marks := Node2D.new()
 var _tilt := 0.0
@@ -84,6 +92,10 @@ func setup(u: SimUnit) -> void:
 	_time = float(u.uid) * 0.37
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	position = u.pos
+	_paint.shader = PIECE
+	_paint.set_shader_parameter("radius", u.radius * DRAW_SCALE)
+	_paint.set_shader_parameter("seed", fmod(u.uid * 0.37, 10.0))
+	_body.material = _paint
 	_body.draw.connect(_draw_body)
 	add_child(_body)
 	_marks.draw.connect(_draw_marks)
@@ -130,10 +142,32 @@ func sync(alpha: float, delta: float, effect_delta: float) -> void:
 		_name_tag.sync(effect_delta if _arrive >= ARRIVE_TIME else 0.0)
 		if not unit.is_alive() or unit.air_left > 0.0:
 			_name_tag.hide()
+	_sync_paint(effect_delta)
 	_pose_body()
 	queue_redraw()
 	_body.queue_redraw()
 	_marks.queue_redraw()
+
+
+func _sync_paint(delta: float) -> void:
+	var alive := unit.is_alive()
+	var frost := move_toward(_frost, 1.0 if alive and unit.slow_left > 0.0 else 0.0, delta * 5.0)
+	var venom := move_toward(_venom, 1.0 if alive and not unit.poisons.is_empty() else 0.0, delta * 4.0)
+	if frost != _frost:
+		_paint.set_shader_parameter("frost", frost)
+	if venom != _venom:
+		_paint.set_shader_parameter("venom", venom)
+	_frost = frost
+	_venom = venom
+	if not alive:
+		_paint.set_shader_parameter("burnt", _burnt())
+	var shielded := alive and unit.shield > 0.0
+	if shielded and _ward == null:
+		_ward = Burst.new().setup(Burst.Kind.WARD, Vector2.ZERO, unit.radius * DRAW_SCALE * 1.4, WARD)
+		add_child(_ward)
+	if _ward:
+		_ward.visible = shielded
+		_ward.position = _body.position - _ward.size * 0.5
 
 
 ## A blow shook the table under this piece. `strength` runs from 0 to 1.
@@ -170,9 +204,14 @@ func _pose_body() -> void:
 	_body.transform = Transform2D(Vector2(stretch.x, 0.0), Vector2(0.0, stretch.y), offset) * Transform2D(turn, Vector2.ZERO)
 
 
+## 0 until the piece has fallen over, 1 once nothing but ash is left.
+func _burnt() -> float:
+	return clampf((_death / DEATH_TIME - TOPPLE_FADE) / (1.0 - TOPPLE_FADE), 0.0, 1.0)
+
+
+## For the shadow, which goes as the piece burns.
 func _fade() -> float:
-	var alpha := clampf((1.0 - _death / DEATH_TIME) / (1.0 - TOPPLE_FADE), 0.0, 1.0)
-	return alpha * MIRROR_ALPHA if unit.mirrored else alpha
+	return (1.0 - _burnt()) * (MIRROR_ALPHA if unit.mirrored else 1.0)
 
 
 func _draw() -> void:
@@ -185,15 +224,15 @@ func _draw() -> void:
 
 func _draw_body() -> void:
 	var alive := unit.is_alive()
-	var alpha := _fade()
+	var alpha := MIRROR_ALPHA if unit.mirrored else 1.0
 	var r := unit.radius * DRAW_SCALE * _arrive_scale()
 
 	var side_color: Color = Palette.SIDE[unit.side]
 	var fill := side_color
 	if unit.slow_left > 0.0:
-		fill = fill.lerp(CHILL, 0.55)
+		fill = fill.lerp(CHILL, 0.3)
 	if not unit.poisons.is_empty():
-		fill = fill.lerp(VENOM, 0.55)
+		fill = fill.lerp(VENOM, 0.25)
 	if unit.hex_left > 0.0:
 		fill = TOAD
 	if _flash > 0.0:
@@ -241,9 +280,6 @@ func _draw_marks() -> void:
 		_draw_charge(center, r * 1.2)
 	if hovered:
 		_marks.draw_arc(center, r * 1.3, 0.0, TAU, 32, Palette.CREAM, 2.0, true)
-	if unit.shield > 0.0:
-		_marks.draw_circle(center, r * 1.35, Color(WARD, 0.16), true, -1.0, true)
-		_marks.draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(WARD, 0.85), 2.0, true)
 	var top := -size * 1.45 - 6.0
 	var width := 26.0 * size / 12.0
 	# Only damaged units have a health bar, to keep the field readable.
