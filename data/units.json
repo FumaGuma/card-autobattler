@@ -84,7 +84,7 @@
     "shieldbearer": {
       "name": "Shieldbearer", "icon": "checked-shield", "factions": ["kingdom"], "rarity": "uncommon", "cost": 3,
       "hp": 200, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
-      "targeting": "nearest", "temperament": "guardian", "guard_radius": 120,
+      "targeting": "nearest", "temperament": "aggressive",
       "shape": "square", "glyph": "D", "accent": "#ffffff", "scale": 1.15
     },
     "cleric": {
@@ -122,7 +122,7 @@
     "banner_bearer": {
       "name": "Banner Bearer", "icon": "flying-flag", "factions": ["kingdom"], "rarity": "rare", "cost": 3,
       "hp": 90, "damage": 4, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
-      "targeting": "nearest", "temperament": "guardian", "guard_radius": 100,
+      "targeting": "nearest", "temperament": "escort",
       "aura": {"radius": 170, "damage_bonus": 0.4, "fearless": true},
       "shape": "pentagon", "glyph": "F", "accent": "#ffe27a", "scale": 1.05
     },
@@ -199,7 +199,7 @@
     "cavalry": {
       "name": "Cavalry", "icon": "mounted-knight", "factions": ["warband"], "rarity": "uncommon", "cost": 4,
       "hp": 100, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 125, "aggro": 320,
-      "targeting": "strongest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "charge": {"distance": 120, "multiplier": 4, "knockback": 45},
       "shape": "diamond", "glyph": "C", "accent": "#ffe27a", "scale": 1.2
     },
@@ -411,7 +411,7 @@
     "war_drummer": {
       "name": "War Drummer", "icon": "drum", "cost": 4, "keywords": ["opener"],
       "hp": 120, "damage": 5, "attack_cooldown": 1.2, "range": 8, "speed": 35, "aggro": 160,
-      "targeting": "nearest", "temperament": "guardian", "guard_radius": 90,
+      "targeting": "nearest", "temperament": "escort",
       "pulse": {"interval": 6, "first": 6, "radius": 0, "drum": 0.12},
       "shape": "pentagon", "glyph": "D", "accent": "#ffb27a", "scale": 1.2
     },

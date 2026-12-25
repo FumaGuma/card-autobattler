@@ -144,10 +144,6 @@ func _draw_details(view: UnitView, fade: float) -> void:
 			_place_label(at, reach, "Healing range" if def.has("heal") else "Range", REACH, unit.facing, fade)
 	if def.get("temperament", "") == "scared" and not _sim.aura_at(unit)["fearless"]:
 		_draw_detail(at, float(def.get("flee_radius", 0.0)), "Flees", FLEE, -unit.facing, fade)
-	if def.get("temperament", "") == "guardian":
-		var ward := _sim.ward_of(unit)
-		if ward and _views.has(ward.uid):
-			_draw_detail(_views[ward.uid].position, float(def.get("guard_radius", 120.0)), "Guards", GUARD, unit.facing, fade)
 	if def.has("splash") and unit.target and unit.state == SimUnit.State.ATTACK and _views.has(unit.target.uid):
 		_draw_detail(_views[unit.target.uid].position, float(def["splash"]), "Splash", BLAST, unit.facing, fade)
 	if def.has("breath"):

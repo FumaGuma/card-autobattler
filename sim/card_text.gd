@@ -77,8 +77,6 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	match def.get("temperament", "aggressive"):
 		"scared":
 			_keyword(out, "Scared", "flees enemies within %d" % int(def.get("flee_radius", 0)))
-		"guardian":
-			_keyword(out, "Guardian", "stays beside its army's priciest unit and fights enemies that come near")
 		"berserker":
 			_keyword(out, "Berserker", "attacks faster as HP drops")
 		"turret":

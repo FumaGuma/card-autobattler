@@ -376,8 +376,6 @@ func _think(u: SimUnit) -> void:
 	if u.def.has("heal"):
 		_think_healer(u, speed)
 		return
-	if temperament == "guardian" and _think_guardian(u, speed):
-		return
 	if temperament == "escort" and _think_escort(u, speed):
 		return
 	if not _can_fight(u):
@@ -445,7 +443,7 @@ func _count_at_tower(side: int) -> int:
 
 
 ## Melee fighters go and take a tower their side doesn't hold, unless there is somebody to fight first.
-## Archers, bosses, guardians, escorts and those who hunt the back row keep to their own plans.
+## Archers, bosses, escorts and those who hunt the back row keep to their own plans.
 func _wants_tower(u: SimUnit) -> bool:
 	if tower == null or tower.owner == u.side or not u.def.get("temperament", "aggressive") in ["aggressive", "berserker"]:
 		return false
@@ -474,26 +472,10 @@ func _around_tower(u: SimUnit, dir: Vector2) -> Vector2:
 	return along if dir.dot(along) >= 0.0 else -along
 
 
-## Stays beside the side's most expensive unit and attacks whatever comes near it.
-## Returns false when there is nothing to guard, so the unit fights normally.
-func _think_guardian(u: SimUnit, speed: float) -> bool:
-	var ward := ward_of(u)
-	if ward == null:
-		return false
-	var threat := _nearest_enemy_to(ward.pos, u.side, float(u.def.get("guard_radius", 120.0)))
-	if threat:
-		_engage(u, threat, speed)
-		return true
-	u.target = null
-	var spot := ward.pos + Vector2(_forward(u.side) * (ward.radius + u.radius + 6.0), 0.0)
-	_walk_to(u, spot, speed)
-	return true
-
-
-## Walks in the thick of its army, so its pulse reaches as many allies as it can. It never goes looking
+## Walks in the thick of its army, so its aura or pulse reaches as many allies as it can. It never goes looking
 ## for a fight, but hits back at enemies in its reach. Returns false when it is on its own, so it fights normally.
 func _think_escort(u: SimUnit, speed: float) -> bool:
-	var leader := _thickest_ally(u, float(u.def.get("pulse", {}).get("radius", ESCORT_CROWD)))
+	var leader := _thickest_ally(u, _escort_reach(u))
 	if leader == null:
 		return false
 	var foe := _nearest_enemy_to(u.pos, u.side, INF)
@@ -503,6 +485,13 @@ func _think_escort(u: SimUnit, speed: float) -> bool:
 	u.target = null
 	_walk_to(u, leader.pos + Vector2(_forward(u.side) * ESCORT_LEAD, 0.0), speed)
 	return true
+
+
+## How far an escort's aura or pulse carries. Drums reach the whole field (radius 0), so they just follow the crowd.
+func _escort_reach(u: SimUnit) -> float:
+	var source: Dictionary = u.def.get("aura", u.def.get("pulse", {}))
+	var radius := float(source.get("radius", 0.0))
+	return radius if radius > 0.0 else ESCORT_CROWD
 
 
 func _think_healer(u: SimUnit, speed: float) -> void:
@@ -661,22 +650,6 @@ func _most_injured_ally(u: SimUnit, radius: float) -> SimUnit:
 		var ratio := a.hp / a.max_hp
 		if ratio < best_ratio:
 			best_ratio = ratio
-			best = a
-	return best
-
-
-## The ally a guardian stays with: the most expensive one that is no guardian itself.
-func ward_of(u: SimUnit) -> SimUnit:
-	var best: SimUnit = null
-	var best_cost := -1.0
-	for a in units:
-		if a == u or a.side != u.side or not a.is_alive():
-			continue
-		if a.def.get("temperament", "") == "guardian":
-			continue
-		var cost := float(a.def.get("cost", 0))
-		if cost > best_cost:
-			best_cost = cost
 			best = a
 	return best
 

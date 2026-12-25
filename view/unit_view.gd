@@ -160,14 +160,16 @@ func _draw() -> void:
 		draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(WARD, 0.85), 2.0, true)
 	var top := -size * 1.45 - 6.0
 	var width := 26.0 * size / 12.0
-	var bar := Rect2(-width * 0.5, top, width, 4.0)
-	draw_rect(bar, Palette.BAR_BG)
-	bar.size.x = width * unit.hp / unit.max_hp
-	draw_rect(bar, side_color)
-	for i in range(unit.phase, unit.def.get("phases", []).size()):
-		# Marks where the next phases begin.
-		var mark := -width * 0.5 + width * float(unit.def["phases"][i]["below"])
-		draw_line(Vector2(mark, top - 2.0), Vector2(mark, top + 6.0), Palette.CREAM, 2.0)
+	# Only damaged units have a health bar, to keep the field readable.
+	if unit.hp < unit.max_hp:
+		var bar := Rect2(-width * 0.5, top, width, 4.0)
+		draw_rect(bar, Palette.BAR_BG)
+		bar.size.x = width * unit.hp / unit.max_hp
+		draw_rect(bar, side_color)
+		for i in range(unit.phase, unit.def.get("phases", []).size()):
+			# Marks where the next phases begin.
+			var mark := -width * 0.5 + width * float(unit.def["phases"][i]["below"])
+			draw_line(Vector2(mark, top - 2.0), Vector2(mark, top + 6.0), Palette.CREAM, 2.0)
 	var font := ThemeDB.fallback_font
 	if unit.state == SimUnit.State.FLEE:
 		draw_string(font, Vector2(-10, top - 4.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.FLEE_MARK)
