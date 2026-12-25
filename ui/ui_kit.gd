@@ -171,6 +171,7 @@ static func margins(left: int, top: int, right: int, bottom: int) -> MarginConta
 
 static func spacer(vertical := true) -> Control:
 	var c := Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if vertical:
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	else:
@@ -180,6 +181,8 @@ static func spacer(vertical := true) -> Control:
 
 static func gap(width: float) -> Control:
 	var c := Control.new()
+	# Otherwise a gap inside a card would swallow clicks on the card.
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.custom_minimum_size.x = width
 	return c
 

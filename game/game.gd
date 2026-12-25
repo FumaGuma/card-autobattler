@@ -204,6 +204,7 @@ func _apply_debug_args() -> void:
 		"battle":
 			_start_battle()
 		"draft":
+			_run.loot_due = _run.current_encounter().get("loot", "warband")
 			_show_draft()
 		"dismiss":
 			_show_dismissal()

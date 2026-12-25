@@ -33,13 +33,16 @@ func show_note(title: String, text: String) -> PanelContainer:
 	return self
 
 
-## A battle on the route map. `tower` is what its energy tower does, if it has one.
-func show_encounter(encounter: Dictionary, tower := "") -> PanelContainer:
+## A battle on the route map. `tower` is what its energy tower does and `reward` what winning brings, if there is any.
+func show_encounter(encounter: Dictionary, tower := "", reward := "") -> PanelContainer:
 	_column.add_child(UiKit.heading(encounter["name"], 20, Palette.INK))
 	_text(encounter["hint"])
 	if not tower.is_empty():
 		_column.add_child(UiKit.heading("Energy Tower", 16, TOWER))
 		_text(tower)
+	if not reward.is_empty():
+		_column.add_child(UiKit.heading("Reward", 16, Palette.BRASS.darkened(0.45)))
+		_text(reward[0].to_upper() + reward.substr(1))
 	return self
 
 

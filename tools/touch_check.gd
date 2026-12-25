@@ -145,6 +145,7 @@ func _check_card_removal(hover: Node) -> void:
 
 func _check_shop(hover: Node) -> void:
 	var run: RunState = _game._run
+	run.current_encounter()["card"] = true
 	_game._on_battle_finished(BattleSim.Result.PLAYER, 0)
 	await _wait(DEAL_TIME)
 	await _tap(_center(_find(CardView)))
@@ -184,8 +185,12 @@ func _check_shop(hover: Node) -> void:
 	if DisplayServer.get_name() != "headless":
 		screen._shop.cards = _tallest_cards(5)
 		screen._shop.relics.assign(["witching_moon", "grave_candle"])
-		screen._show_page()
-		await _wait(0.2)
+	else:
+		screen._shop.cards.assign(["swordsman"])
+		screen._shop.relics.clear()
+	screen._show_page()
+	await _wait(0.2)
+	if DisplayServer.get_name() != "headless":
 		_check("the longest cards and relics fit in the shop", root.get_visible_rect().encloses(_button("  Leave the shop  ").get_global_rect()))
 	await _tap(_center(_button("  Leave the shop  ")))
 	_check("leaving the shop leads to the map", _game._screen is RunScreen)
