@@ -5,6 +5,10 @@ extends Node2D
 signal finished(winner: int, enemy_value: int)
 
 const BattleFx := preload("res://view/battle_fx.gd")
+## Hit-stop waits this long after a blow, so it freezes on a visible swing or blast instead of the frame before it.
+const HIT_STOP_DELAY := 0.05
+## Shortest real time between hit-stops, so big melees don't stutter.
+const HIT_STOP_GAP := 0.5
 
 var _data: Dictionary
 var _player_deck: Array = []
@@ -16,6 +20,10 @@ var _sim: BattleSim
 var _views: Dictionary = {}
 var _accumulator := 0.0
 var _speed := 1.0
+## Seconds until the pending hit-stop starts, how long it still lasts, and when the next one may be asked for.
+var _stop_delay := 0.0
+var _stop_left := 0.0
+var _stop_gap := 0.0
 var _unit_layer: Node2D
 var _fx: BattleFx
 var _hud: BattleHud
@@ -43,6 +51,7 @@ func _ready() -> void:
 	add_child(_unit_layer)
 	_fx = BattleFx.new()
 	_fx.z_index = 2000
+	_fx.impact.connect(_on_impact)
 	add_child(_fx)
 	_hud = BattleHud.new()
 	_hud.titles = ["Your army", _enemy_name]
@@ -59,6 +68,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	delta = _take_hit_stop(delta)
 	if not _sim.is_finished():
 		_accumulator += delta * _speed
 		while _accumulator >= BattleSim.DT and not _sim.is_finished():
@@ -72,6 +82,28 @@ func _process(delta: float) -> void:
 	if _screenshot_at >= 0.0 and (_sim.elapsed() >= _screenshot_at or _sim.is_finished()):
 		_screenshot_at = -1.0
 		_save_screenshot.call_deferred()
+
+
+## Holds are in effect seconds, so like the other effects they shorten less than the battle does at 4x.
+func _on_impact(hold: float) -> void:
+	if _stop_gap > 0.0:
+		return
+	_stop_gap = HIT_STOP_GAP
+	_stop_delay = HIT_STOP_DELAY / sqrt(_speed)
+	_stop_left = hold / sqrt(_speed)
+
+
+## Returns what is left of the frame after any hit-stop. The sim just gets less time to step through,
+## in the same fixed ticks, so its results don't change.
+func _take_hit_stop(delta: float) -> float:
+	_stop_gap = maxf(0.0, _stop_gap - delta)
+	if _stop_left <= 0.0:
+		return delta
+	var before := minf(_stop_delay, delta)
+	_stop_delay -= before
+	var held := minf(_stop_left, delta - before)
+	_stop_left -= held
+	return delta - held
 
 
 func _save_screenshot() -> void:

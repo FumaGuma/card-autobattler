@@ -22,7 +22,7 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 |---|---|
 | `data/units.json` | All content: units, decks, encounters, run settings |
 | `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, draft offers), `card_text.gd` (rules text generated from data) |
-| `view/` | Battlefield drawing: `battle_view.gd`, `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
+| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
 | `ui/` | Screens and widgets built in code: run screen, draft, deck viewer (D key), end screen, battle HUD, card widget |
 | `game/game.gd` | Screen flow: run screen → battle → draft → … → end |
 | `tools/` | Headless balance tools (see below) |
@@ -70,11 +70,11 @@ Current targets:
 
 ## Status and next ideas
 
-Working: the battle sim, 16 draftable cards, 4 tokens, 8 enemy units, the run loop, drafting, the deck viewer, and icon art.
+Working: the battle sim, 16 draftable cards, 4 tokens, 8 enemy units, the run loop, drafting, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 
-- Battle effects: particles, damage numbers, hit-stop, deploy slide-in.
+- Battle effects: deploy slide-in.
 - New card themes:
   - Deploy order and energy: Quartermaster, Herald, Scout, Trumpeter, Rearguard Captain.
   - Undead: Bone Rattler, Grave Digger, Martyr, Lich.
