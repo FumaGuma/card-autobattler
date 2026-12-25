@@ -364,6 +364,9 @@ func _watch_blasts() -> void:
 				_add_wave(at, radius * 3.0, HEX, -40.0)
 				_hold = maxf(_hold, HOLD_HIT)
 				continue
+			"plague":
+				_add_wave(at, radius, HEX, -40.0)
+				continue
 			"mirror":
 				_add_wave(at, radius * 2.5, FROST, -40.0)
 				continue

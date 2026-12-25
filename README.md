@@ -95,6 +95,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
   - Deploy and death: `deploy_at: front`, `on_deploy.summon` / `.double_next` (next card deploys twice) / `.avenge` (grows per unit lost), `on_death.explode` / `.summon` / `.bless`, `raise_fallen` (summons when one of your cards dies; summoned units don't count).
   - Over time: `spawner`, `energy` (extra energy while alive), `pulse` with `fear` or `shield`.
   - Support: `aura` (`damage_bonus`, `fearless`, and `faction` to cover only that faction), `keywords` (`opener` / `reserve`).
+  - Combo cards: `volatile` (allies in `radius` explode when they die), `contagion` (radius in which your poisoned hits also poison others), `double_cheap` (your cards up to this cost deploy twice) and `pulse` with `devour` (eats an ally of that kind and grows).
   - Enemy tricks: `armor` (less damage from every hit, not from poison), `self_destruct` (dies when it reaches an enemy, for `on_death.explode`), `on_hit.steal` (takes energy), `hatch` (turns into another unit after `time`; eggs and bone piles), `raise_foes` (raises enemies that die), `targeting: crowd`, and `pulse` with `hex` (toad), `drum` (lasting damage for the whole side) or `mirror` (copies the priciest enemy). `first` in a pulse is the wait before it first goes off.
   - Bosses: `boss` (immune to fear, pushing, hexes and mirrors), `breath` (a cone after a `windup`), and `phases`, a list that starts at HP share `below` and does one of `summon`, `ward` (untouchable until the summoned guards die) or `fly` (lands on the farthest enemy). `shout` is the text shown.
 - **Meta:** `factions` (none for neutral, two for a bridge card), `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
@@ -183,7 +184,7 @@ git push                                    # back up main to GitHub
 
 ## Status and next ideas
 
-Working: the battle sim, 33 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 17 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
+Working: the battle sim, 37 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 17 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 

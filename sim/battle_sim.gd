@@ -54,7 +54,7 @@ var sides: Array[SideState] = []
 var units: Array[SimUnit] = []
 var projectiles: Array[Projectile] = []
 ## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
-## shield, fear, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
+## shield, fear, plague, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
 ## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side").
 var effects: Array[Dictionary] = []
 ## Null in battles without one.
@@ -225,10 +225,21 @@ func _update_side(state: SideState) -> void:
 	if state.discard.size() <= int(state.relic("echo_cards")):
 		copies += 1
 		state.note_relic("echo_cards")
+	if _doubles_cheap(state.side, id):
+		copies += 1
 	for i in copies:
 		_spawn(id, state.side)
 	if state.relic("haste_time") > 0.0:
 		_rally(state)
+
+
+## Whether a unit on the field brings a second copy of cards as cheap as this one. Two such units don't add up.
+func _doubles_cheap(side: int, id: String) -> bool:
+	for u in units:
+		if u.side == side and u.is_alive() and u.hex_left <= 0.0 and float(defs[id]["cost"]) <= float(u.def.get("double_cheap", -1.0)):
+			_add_effect("rally", u.pos, u.radius)
+			return true
+	return false
 
 
 ## Relic effects that run on a clock.
@@ -759,6 +770,12 @@ func _tick_pulse(u: SimUnit) -> void:
 			victim.breath_windup = 0.0
 			_add_effect("hex", victim.pos, victim.radius)
 			reached = true
+	if cfg.has("devour"):
+		var meal := _nearest_of(u, cfg["devour"], radius)
+		if meal:
+			_die(meal)
+			_grow(u, cfg)
+			reached = true
 	if cfg.has("drum") and alive_count(1 - u.side) > 0:
 		for a in units:
 			if a.side == u.side and a.is_alive():
@@ -790,6 +807,17 @@ func _priciest(side: int, point: Vector2, radius: float) -> SimUnit:
 		var gain := float(e.def.get("cost", 0)) - (float(best.def.get("cost", 0)) if best else -1.0)
 		if gain > 0.0 or (gain == 0.0 and e.hp > best.hp):
 			best = e
+	return best
+
+
+## The closest ally of one kind within a radius, or null.
+func _nearest_of(u: SimUnit, id: String, radius: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_dist := radius
+	for a in units:
+		if a.side == u.side and a != u and a.def_id == id and a.is_alive() and a.pos.distance_to(u.pos) <= best_dist:
+			best_dist = a.pos.distance_to(u.pos)
+			best = a
 	return best
 
 
@@ -1089,11 +1117,7 @@ func _apply_on_hit(source: SimUnit, target: SimUnit) -> void:
 		target.slow_factor = float(cfg["slow"]["factor"])
 		target.slow_left = float(cfg["slow"]["duration"])
 	if cfg.has("poison"):
-		target.poisons.append({
-			"dps": float(cfg["poison"]["dps"]),
-			"left": float(cfg["poison"]["duration"]),
-			"source": source.def_id,
-		})
+		_poison(source, target, cfg["poison"])
 	if cfg.has("steal"):
 		var victim := sides[target.side]
 		var thief := sides[source.side]
@@ -1198,6 +1222,7 @@ func _on_death(u: SimUnit) -> void:
 		_summon(u, cfg["summon"])
 	if cfg.has("bless"):
 		_bless_around(u, cfg["bless"])
+	_blow_up_near_demolitionist(u)
 	_relics_on_death(u)
 	for e in units:
 		if e.side != u.side and e.is_alive() and e.def.has("raise_foes"):
@@ -1208,6 +1233,35 @@ func _on_death(u: SimUnit) -> void:
 		for a in units:
 			if a.side == u.side and a.is_alive() and a.def.has("raise_fallen"):
 				_summon(a, a.def["raise_fallen"], u.pos)
+
+
+## Units with "volatile" make allies around them explode when they die, though not themselves.
+func _blow_up_near_demolitionist(u: SimUnit) -> void:
+	for a in units:
+		if a == u or a.side != u.side or not a.is_alive() or a.hex_left > 0.0 or not a.def.has("volatile"):
+			continue
+		var cfg: Dictionary = a.def["volatile"]
+		if a.pos.distance_to(u.pos) > float(cfg["radius"]):
+			continue
+		var blast := float(cfg["blast"])
+		_add_effect("explosion", u.pos, blast)
+		for e in units:
+			if e.side != u.side and e.is_alive() and e.pos.distance_to(u.pos) <= blast:
+				_damage(e, float(cfg["damage"]) * a.power, a.def_id)
+		return
+
+
+## A poisoned hit. While the shooter's side has a unit with "contagion", it also poisons everyone near the target.
+func _poison(source: SimUnit, target: SimUnit, cfg: Dictionary) -> void:
+	var reach := 0.0
+	for a in units:
+		if a.side == source.side and a.is_alive() and a.hex_left <= 0.0:
+			reach = maxf(reach, float(a.def.get("contagion", 0.0)))
+	if reach > 0.0:
+		_add_effect("plague", target.pos, reach)
+	for e in units:
+		if e == target or (e.side == target.side and e.is_exposed() and e.pos.distance_to(target.pos) <= reach):
+			e.poisons.append({"dps": float(cfg["dps"]), "left": float(cfg["duration"]), "source": source.def_id})
 
 
 ## Heals nearby allies and raises their damage for the rest of the battle.

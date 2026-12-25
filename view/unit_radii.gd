@@ -11,7 +11,7 @@ const FADE_TIME := 0.15
 const ARRIVE_TIME := 0.4
 ## How long the ring of a "flash" zone stays after its pulse, in effect seconds.
 const PULSE_TIME := 1.1
-const PULSE_LABELS := {"fear": "Terror", "shield": "Shields", "hex": "Hex"}
+const PULSE_LABELS := {"fear": "Terror", "shield": "Shields", "hex": "Hex", "devour": "Devours"}
 const FAINT_LINE := 0.5
 const FAINT_FILL := 0.05
 const FONT_SIZE := 15
@@ -76,6 +76,8 @@ static func zones(def: Dictionary) -> Array[Dictionary]:
 		out.append({"radius": float(def["taunt"]), "label": "Taunt", "style": "pull"})
 	if def.has("aura"):
 		out.append({"radius": float(def["aura"]["radius"]), "label": "Aura", "style": "solid"})
+	if def.has("volatile"):
+		out.append({"radius": float(def["volatile"]["radius"]), "label": "Explosive", "style": "dashed"})
 	if def.has("pulse"):
 		var pulse: Dictionary = def["pulse"]
 		# Drums and mirrors work across the whole field, so they have no ring.

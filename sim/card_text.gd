@@ -146,6 +146,14 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "Shields nearby allies for %d HP every %ds" % [int(pulse["shield"]), int(pulse["interval"])])
 	if pulse.has("hex"):
 		_keyword(out, "Hex", "turns your priciest unit into a toad for %ss, every %ds" % [_number(pulse["hex"]), int(pulse["interval"])])
+	if pulse.has("devour"):
+		_plain(out, "Every %ss eats a %s near it and gains %s" % [_number(pulse["interval"]), defs[pulse["devour"]]["name"], _growth_text(pulse)])
+	if def.has("volatile"):
+		_plain(out, "Allies near it explode for %d when they die" % int(def["volatile"]["damage"]))
+	if def.has("contagion"):
+		_plain(out, "Your poison also spreads to everyone near the target")
+	if def.has("double_cheap"):
+		_plain(out, "Your cards that cost %d or less deploy twice" % int(def["double_cheap"]))
 	if pulse.has("drum"):
 		var beat := "+%d%%" % _percent(pulse["drum"])
 		_keyword(out, "War drum", "every %ds its whole army deals %s damage for the battle" % [int(pulse["interval"]), beat], beat)
