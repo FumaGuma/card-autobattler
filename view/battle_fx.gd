@@ -1,0 +1,354 @@
+extends Node2D
+## Battle visuals: arrivals, swings, hits, projectiles, explosions and heals.
+## Watches the sim's counters and only reads from it, so battles stay deterministic.
+
+const SWING_TIME := 0.24
+const BLAST_TIME := 0.45
+const HEAL_TIME := 0.4
+const DEPLOY_TIME := 0.55
+const SUMMON_TIME := 0.5
+const SWING_ARC := 2.8
+const SWING_STEPS := 12
+## Melee units reaching at least this far thrust instead of swinging.
+const THRUST_RANGE := 20.0
+## Melee units at least this big also shake up dust where they hit.
+const HEAVY_SCALE := 1.3
+const BOMB_LOB := 0.22
+const DUST := Color(0.75, 0.68, 0.5, 0.7)
+const BOLT := Color(0.72, 0.45, 1.0)
+const SMOKE := Color(0.25, 0.22, 0.2, 0.6)
+
+
+class Particle:
+	var pos: Vector2
+	var velocity: Vector2
+	var gravity := 0.0
+	var life := 0.0
+	var max_life := 0.0
+	var size := 2.0
+	var color: Color
+	## Streaks stretch along their velocity; the rest are round.
+	var streak := false
+
+
+## A short animation: {"kind", "pos", "dir", "size", "color", "age", "time", ...}.
+var _shots: Array[Dictionary] = []
+var _particles: Array[Particle] = []
+## uid -> {"attacks", "hurts", "hp"} as last seen.
+var _seen: Dictionary = {}
+## Projectile -> {"start", "dir", "target", "kind"}; kept so an impact still knows where it came from.
+var _tracked: Dictionary = {}
+var _last_tick := 0
+var _alpha := 0.0
+var _sim: BattleSim
+
+
+func sync(sim: BattleSim, alpha: float, delta: float) -> void:
+	_sim = sim
+	_alpha = alpha
+	_advance(delta)
+	var hit_dirs := {}
+	_watch_attacks(hit_dirs)
+	_watch_projectiles(hit_dirs, delta)
+	_watch_hits(hit_dirs)
+	_watch_blasts()
+	_last_tick = sim.tick
+	queue_redraw()
+
+
+func _advance(delta: float) -> void:
+	for shot in _shots:
+		shot["age"] += delta
+	_shots = _shots.filter(func(s: Dictionary) -> bool: return s["age"] < s["time"])
+	for p in _particles:
+		p.life -= delta
+		p.velocity.y += p.gravity * delta
+		p.velocity *= exp(-3.0 * delta)
+		p.pos += p.velocity * delta
+	_particles = _particles.filter(func(p: Particle) -> bool: return p.life > 0.0)
+
+
+func _watch_attacks(hit_dirs: Dictionary) -> void:
+	for u in _sim.units:
+		if not _seen.has(u.uid):
+			_seen[u.uid] = {"attacks": 0, "hurts": 0, "hp": u.max_hp}
+			_add_arrival(u)
+		var seen: Dictionary = _seen[u.uid]
+		if u.attack_count == int(seen["attacks"]):
+			continue
+		seen["attacks"] = u.attack_count
+		if u.def.has("heal"):
+			if u.target:
+				_add_heal(u, u.target)
+		elif not u.def.has("projectile"):
+			_add_swing(u, hit_dirs)
+
+
+## Played cards land in a beam of their team color; summoned units rise from a magic circle.
+func _add_arrival(u: SimUnit) -> void:
+	var size := u.radius * UnitView.DRAW_SCALE
+	var ground := u.pos + Vector2(0, size * 0.9)
+	if u.owner_uid == 0:
+		var color: Color = Palette.SIDE[u.side].lightened(0.25)
+		_shots.append({"kind": "deploy", "pos": ground, "size": size, "color": color, "age": 0.0, "time": DEPLOY_TIME})
+		for i in 12:
+			var angle := randf() * TAU
+			_emit(ground, Vector2(cos(angle), sin(angle) * 0.35) * randf_range(80, 190), randf_range(0.35, 0.6), randf_range(2.5, 4.5), DUST)
+		return
+	var accent := Color(String(u.def.get("accent", "#ffffff")))
+	var glow: Color = Palette.SIDE[u.side].lerp(accent, 0.5)
+	_shots.append({"kind": "summon", "pos": ground, "size": size * 1.4, "color": glow, "age": 0.0, "time": SUMMON_TIME})
+	for i in 10:
+		var angle := TAU * i / 10.0
+		_emit(ground + Vector2(cos(angle), sin(angle) * 0.4) * size * 1.3, Vector2(0, randf_range(-110, -45)), randf_range(0.35, 0.6), randf_range(1.5, 3.0), glow.lightened(0.3))
+
+
+func _add_swing(u: SimUnit, hit_dirs: Dictionary) -> void:
+	# The sim drops a target the moment it dies, so killing blows fall back to facing.
+	var dir := Vector2(u.facing, 0.0)
+	if u.target:
+		dir = (u.target.pos - u.pos).normalized()
+		hit_dirs[u.target.uid] = dir
+	var size := u.radius * UnitView.DRAW_SCALE
+	var accent := Color(String(u.def.get("accent", "#ffffff")))
+	_shots.append({
+		"kind": "thrust" if float(u.def["range"]) >= THRUST_RANGE else "swing",
+		"pos": u.pos, "dir": dir, "size": size, "color": accent.lerp(Color.WHITE, 0.4),
+		"flip": 1.0 if u.attack_count % 2 == 0 else -1.0, "age": 0.0, "time": SWING_TIME,
+	})
+	if float(u.def.get("scale", 1.0)) >= HEAVY_SCALE:
+		var ground := u.pos + dir * size * 1.4 + Vector2(0, 12)
+		_shots.append({"kind": "ring", "pos": ground, "size": size * 1.1, "color": DUST, "age": 0.0, "time": 0.3})
+		for i in 7:
+			_emit(ground, Vector2.from_angle(randf_range(-PI, 0.0)) * randf_range(30, 90), 0.45, randf_range(2.0, 4.0), DUST)
+
+
+func _add_heal(healer: SimUnit, patient: SimUnit) -> void:
+	_shots.append({"kind": "heal", "pos": healer.pos, "end": patient.pos, "size": 1.0, "color": Palette.HEAL, "age": 0.0, "time": HEAL_TIME})
+	for i in 7:
+		var offset := Vector2(randf_range(-1, 1), randf_range(-0.3, 1)) * patient.radius * 1.3
+		_emit(patient.pos + offset, Vector2(0, randf_range(-70, -30)), randf_range(0.4, 0.7), randf_range(1.5, 3.0), Palette.HEAL)
+
+
+func _watch_projectiles(hit_dirs: Dictionary, delta: float) -> void:
+	var flying := {}
+	for p in _sim.projectiles:
+		flying[p] = true
+		if not _tracked.has(p):
+			var kind: String = p.source.def.get("projectile", "arrow")
+			_tracked[p] = {"start": p.prev_pos, "dir": Vector2.RIGHT, "target": p.target.uid, "kind": kind}
+			if kind == "bolt":
+				_shots.append({"kind": "ring", "pos": p.prev_pos, "size": 13.0, "color": BOLT, "age": 0.0, "time": 0.2})
+		var info: Dictionary = _tracked[p]
+		var dir := (p.target.pos - p.pos).normalized()
+		if dir != Vector2.ZERO:
+			info["dir"] = dir
+		# Chance per second rather than per frame, so trails look the same at any frame rate.
+		if info["kind"] != "arrow" and info["kind"] != "spear" and randf() < delta * 50.0:
+			var color := BOLT if info["kind"] == "bolt" else Palette.EXPLOSION
+			var at := _projectile_point(p, info)
+			_emit(at, Vector2.from_angle(randf() * TAU) * 14.0, 0.3, 2.0, color)
+	for p: BattleSim.Projectile in _tracked.keys():
+		if not flying.has(p):
+			hit_dirs[_tracked[p]["target"]] = _tracked[p]["dir"]
+			_tracked.erase(p)
+
+
+func _watch_hits(hit_dirs: Dictionary) -> void:
+	var present := {}
+	for u in _sim.units:
+		present[u.uid] = true
+		var seen: Dictionary = _seen[u.uid]
+		if u.hurt_count != int(seen["hurts"]):
+			seen["hurts"] = u.hurt_count
+			_add_hit(u, hit_dirs.get(u.uid, Vector2.ZERO), maxf(0.0, float(seen["hp"]) - u.hp))
+		seen["hp"] = u.hp
+	for uid: int in _seen.keys():
+		if not present.has(uid):
+			_seen.erase(uid)
+
+
+func _add_hit(u: SimUnit, dir: Vector2, damage: float) -> void:
+	var at := u.pos - dir * u.radius
+	_shots.append({"kind": "flash", "pos": at, "size": clampf(7.0 + damage * 0.4, 8.0, 18.0), "color": Color(1.0, 0.95, 0.75), "spin": randf() * PI, "age": 0.0, "time": 0.14})
+	for i in clampi(3 + int(damage * 0.3), 4, 11):
+		var angle := randf() * TAU if dir == Vector2.ZERO else dir.angle() + randf_range(-0.9, 0.9)
+		_emit(at, Vector2.from_angle(angle) * randf_range(90, 230), randf_range(0.15, 0.32), 2.0, Color(1.0, 0.85, 0.45), true, 260.0)
+	if not u.is_alive():
+		var color: Color = Palette.SIDE[u.side]
+		_shots.append({"kind": "ring", "pos": u.pos, "size": u.radius * 2.4, "color": color, "age": 0.0, "time": 0.35})
+		for i in 12:
+			_emit(u.pos, Vector2.from_angle(randf() * TAU) * randf_range(50, 150), randf_range(0.35, 0.6), randf_range(2.0, 4.0), color.lightened(0.2), false, 160.0)
+
+
+func _watch_blasts() -> void:
+	for effect in _sim.effects:
+		if int(effect["tick"]) <= _last_tick:
+			continue
+		var at: Vector2 = effect["pos"]
+		var radius := float(effect["radius"])
+		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
+		for i in 8:
+			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
+		for i in 16:
+			_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(2.0, 5.0) * radius, randf_range(0.25, 0.5), 2.5, Palette.EXPLOSION.lightened(0.25), true, 200.0)
+
+
+func _emit(at: Vector2, velocity: Vector2, life: float, size: float, color: Color, streak := false, gravity := 0.0) -> void:
+	var p := Particle.new()
+	p.pos = at
+	p.velocity = velocity
+	p.life = life
+	p.max_life = life
+	p.size = size
+	p.color = color
+	p.streak = streak
+	p.gravity = gravity
+	_particles.append(p)
+
+
+func _draw() -> void:
+	if _sim == null:
+		return
+	for shot in _shots:
+		_draw_shot(shot)
+	for p: BattleSim.Projectile in _tracked:
+		_draw_projectile(p, _tracked[p])
+	for p in _particles:
+		var fade := p.life / p.max_life
+		var color := Color(p.color, p.color.a * fade)
+		if p.streak:
+			_draw_taper(p.pos, p.pos - p.velocity * 0.07, p.size * 0.6, color)
+		else:
+			draw_circle(p.pos, p.size * (0.4 + 0.6 * fade), color, true, -1.0, true)
+
+
+func _draw_shot(shot: Dictionary) -> void:
+	var t: float = shot["age"] / shot["time"]
+	var fade := 1.0 - t
+	var pos: Vector2 = shot["pos"]
+	var size: float = shot["size"]
+	var color: Color = shot["color"]
+	match shot["kind"]:
+		"swing":
+			_draw_swing(pos, shot["dir"], size, color, shot["flip"], t)
+		"thrust":
+			var dir: Vector2 = shot["dir"]
+			var tip := pos + dir * size * (1.4 + 1.8 * minf(1.0, t * 2.5))
+			var neck := tip - dir * size * 0.75
+			_draw_taper(neck, tip, size * 0.24, Color(color, fade))
+			_draw_taper(neck, pos + dir * size * 0.5, size * 0.24, Color(color, 0.6 * fade))
+		"ring":
+			draw_arc(pos, size * (0.4 + 0.6 * ease(t, 0.4)), 0.0, TAU, 32, Color(color, color.a * fade), 1.0 + 2.5 * fade, true)
+		"flash":
+			for i in 2:
+				var arm := Vector2.from_angle(shot["spin"] + i * PI * 0.5) * size * (0.6 + 0.4 * t)
+				_draw_taper(pos, pos + arm, size * 0.22 * fade, Color(color, fade))
+				_draw_taper(pos, pos - arm, size * 0.22 * fade, Color(color, fade))
+			draw_circle(pos, size * 0.35 * fade, Color(1, 1, 1, fade), true, -1.0, true)
+		"blast":
+			var spread := ease(t, 0.3)
+			draw_circle(pos, size * spread, Color(color, 0.35 * fade), true, -1.0, true)
+			draw_circle(pos, size * 0.6 * spread, Color(1.0, 0.9, 0.6, 0.8 * fade * fade), true, -1.0, true)
+			draw_arc(pos, size * spread, 0.0, TAU, 40, Color(color.lightened(0.3), fade), 1.0 + 4.0 * fade, true)
+		"deploy":
+			_draw_beam(pos, size * (1.1 - 0.7 * t), Color(color, 0.75 * fade))
+			_draw_ground_ring(pos, size * (0.6 + 1.7 * ease(t, 0.4)), Color(color, fade), 1.0 + 3.0 * fade)
+		"summon":
+			var ring_color := Color(color, minf(1.0, fade * 1.6))
+			var radius := size * ease(minf(1.0, t * 3.0), 0.4)
+			_draw_ground_ring(pos, radius, ring_color, 2.5)
+			_draw_ground_ring(pos, radius * 0.65, Color(ring_color, ring_color.a * 0.6), 1.5)
+			for i in 6:
+				var spoke := Vector2.from_angle(TAU * i / 6.0 + t * 3.0) * Vector2(1.0, 0.4) * radius
+				draw_circle(pos + spoke, 2.5, ring_color, true, -1.0, true)
+		"heal":
+			var end: Vector2 = shot["end"]
+			var middle := (pos + end) * 0.5 - Vector2(0, 24)
+			var points := PackedVector2Array()
+			for i in 17:
+				var s := i / 16.0
+				points.append(pos.lerp(middle, s).lerp(middle.lerp(end, s), s))
+			draw_polyline(points, Color(color, 0.25 * fade), 6.0, true)
+			draw_polyline(points, Color(color.lightened(0.4), 0.8 * fade), 2.0, true)
+
+
+func _draw_ground_ring(pos: Vector2, radius: float, color: Color, width: float) -> void:
+	var points := PackedVector2Array()
+	for i in 33:
+		var angle := TAU * i / 32.0
+		points.append(pos + Vector2(cos(angle), sin(angle) * 0.4) * radius)
+	draw_polyline(points, color, width, true)
+
+
+## A column of light, brightest at the ground and fading out upward and toward its sides.
+func _draw_beam(pos: Vector2, half_width: float, color: Color) -> void:
+	var up := Vector2(0, -130)
+	var clear := Color(color, 0.0)
+	for side: float in [-1.0, 1.0]:
+		var edge := pos + Vector2(side * half_width, 0)
+		draw_primitive(PackedVector2Array([pos, edge, edge + up, pos + up]), PackedColorArray([color, clear, clear, clear]), PackedVector2Array())
+
+
+## A crescent that sweeps past the target, brightest at its leading edge.
+func _draw_swing(pos: Vector2, dir: Vector2, size: float, color: Color, flip: float, t: float) -> void:
+	var lead := ease(minf(1.0, t * 1.7), 0.5)
+	var tail := lead * clampf((t - 0.35) / 0.65, 0.0, 1.0)
+	var alpha := 1.0 - t * t
+	var outer := size * 1.85
+	var points: Array[Vector2] = []
+	var inner_points: Array[Vector2] = []
+	for i in SWING_STEPS + 1:
+		var s := float(i) / SWING_STEPS
+		var ray := Vector2.from_angle(dir.angle() + flip * (lerpf(tail, lead, s) - 0.5) * SWING_ARC)
+		points.append(pos + ray * outer)
+		inner_points.append(pos + ray * (outer - size * 0.85 * sin(PI * pow(s, 1.5))))
+	for i in SWING_STEPS:
+		var from := Color(color, alpha * sqrt(float(i) / SWING_STEPS))
+		var to := Color(color, alpha * sqrt(float(i + 1) / SWING_STEPS))
+		draw_primitive(
+			PackedVector2Array([points[i], points[i + 1], inner_points[i + 1], inner_points[i]]),
+			PackedColorArray([from, to, Color(to, to.a * 0.3), Color(from, from.a * 0.3)]),
+			PackedVector2Array())
+
+
+## A spike: wide at `from`, pointed at `to`.
+func _draw_taper(from: Vector2, to: Vector2, half_width: float, color: Color) -> void:
+	var normal := (to - from).normalized().orthogonal() * half_width
+	draw_primitive(PackedVector2Array([from + normal, to, from - normal]), PackedColorArray([color, color, color]), PackedVector2Array())
+
+
+## Where a projectile appears on screen. Bombs are lobbed; the sim itself moves them in a straight line.
+func _projectile_point(p: BattleSim.Projectile, info: Dictionary) -> Vector2:
+	var at := p.prev_pos.lerp(p.pos, _alpha)
+	if info["kind"] != "bomb" or p.target == null:
+		return at
+	var flown := at.distance_to(info["start"])
+	var total := flown + at.distance_to(p.target.pos)
+	return at - Vector2(0, sin(PI * flown / maxf(total, 1.0)) * total * BOMB_LOB)
+
+
+func _draw_projectile(p: BattleSim.Projectile, info: Dictionary) -> void:
+	var tip := _projectile_point(p, info)
+	var dir: Vector2 = info["dir"]
+	var flown := tip.distance_to(info["start"])
+	match info["kind"]:
+		"bomb":
+			draw_circle(p.prev_pos.lerp(p.pos, _alpha) + Vector2(0, 12), 4.0, Color(0, 0, 0, 0.3), true, -1.0, true)
+			draw_circle(tip, 6.0, Color(0.15, 0.15, 0.15), true, -1.0, true)
+			draw_circle(tip + Vector2(-2, -2), 1.8, Color(1, 1, 1, 0.45), true, -1.0, true)
+			draw_circle(tip + Vector2(3, -6), 2.5, Palette.EXPLOSION, true, -1.0, true)
+		"bolt":
+			_draw_taper(tip, tip - dir * minf(flown, 46.0), 4.5, Color(BOLT, 0.55))
+			draw_circle(tip, 8.0, Color(BOLT, 0.35), true, -1.0, true)
+			draw_circle(tip, 4.0, Color.WHITE, true, -1.0, true)
+		_:
+			var shaft := 22.0 if info["kind"] == "spear" else 14.0
+			var tail := tip - dir * shaft
+			var normal := dir.orthogonal() * 3.0
+			_draw_taper(tail, tail - dir * minf(flown, 34.0), 2.0, Color(1, 1, 1, 0.3))
+			draw_line(tail, tip, Palette.BOW, 2.5 if info["kind"] == "spear" else 2.0, true)
+			draw_colored_polygon(PackedVector2Array([tip + dir * 6.0, tip + normal, tip - normal]), Palette.STEEL)
+			if info["kind"] != "spear":
+				draw_line(tail, tail - dir * 3.0 + normal, Color.WHITE, 1.0)
+				draw_line(tail, tail - dir * 3.0 - normal, Color.WHITE, 1.0)

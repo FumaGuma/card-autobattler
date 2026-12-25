@@ -1,0 +1,85 @@
+# Card Autobattler
+
+A roguelike deck-building autobattler prototype in Godot 4.4 (GDScript, Compatibility renderer).
+
+The player drafts unit cards Slay the Spire–style (pick 1 of 3 after each win). In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
+
+## Running
+
+Godot is on PATH as `godot` (`C:\Work\godot\godot.exe`).
+
+```powershell
+godot --path .                      # play
+godot --path . --editor             # open editor
+godot --headless --path . --import  # rebuild class cache after adding a class_name script
+```
+
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen=battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `data/units.json` | All content: units, decks, encounters, run settings |
+| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, draft offers), `card_text.gd` (rules text generated from data) |
+| `view/` | Battlefield drawing: `battle_view.gd`, `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
+| `ui/` | Screens and widgets built in code: run screen, draft, deck viewer (D key), end screen, battle HUD, card widget |
+| `game/game.gd` | Screen flow: run screen → battle → draft → … → end |
+| `tools/` | Headless balance tools (see below) |
+| `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
+
+## Core rules
+
+- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive. Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
+- **Run:** six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
+- **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
+
+## Unit data fields
+
+`units.json` → `units.<id>`:
+
+- **Stats:** `cost`, `hp`, `damage` or `heal`, `attack_cooldown`, `range` (gap between edges; under 40 counts as melee), `speed`, `aggro`.
+- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `guardian` (with `guard_radius`), `berserker`, `turret`.
+- **Abilities:** `projectile`, `splash`, `lifesteal`, `on_deploy.summon`, `on_death.explode` / `on_death.summon`, `spawner`, `aura` (`damage_bonus`, `fearless`), `keywords` (`opener` / `reserve`).
+- **Meta:** `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
+- **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
+
+Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`.
+
+## Balance tools
+
+```powershell
+godot --headless --path . --script res://tools/sim_runner.gd -- --games=200 --enemy=orc_warband --player-cards=ballista --set="archer.range=150"
+godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity drafting bots
+godot --headless --path . --script res://tools/trace.gd -- --seed=7 --enemy=orc_scouts   # one battle timeline
+```
+
+Current targets:
+
+- The starter deck beats floor 1 about 70% of the time.
+- Drafting must matter: the skip bot should clearly lose to the random bot, which should lose to the rarity bot.
+- A well-drafted deck should beat the boss about 45% of the time.
+- In the "starter deck plus one card vs `orc_warband`" test (baseline about 8%), commons should land around 12–15%, uncommons 15–22%, and rares 20–30%.
+
+## Gotchas
+
+- When building UI in code, use `set_anchors_and_offsets_preset`. Plain `set_anchors_preset` on a node already in the tree keeps its size at zero.
+- GDScript: `var x := dict["k"]` fails to infer a type, so write `var x: T = ...`. Assigning an untyped `Array` to an `Array[T]` variable errors at runtime.
+- The deck viewer pauses the tree; its CanvasLayer uses `PROCESS_MODE_ALWAYS`.
+- The project is not a git repo yet.
+
+## Status and next ideas
+
+Working: the battle sim, 16 draftable cards, 4 tokens, 8 enemy units, the run loop, drafting, the deck viewer, and icon art.
+
+Next candidates:
+
+- Battle effects: particles, damage numbers, hit-stop, deploy slide-in.
+- New card themes:
+  - Deploy order and energy: Quartermaster, Herald, Scout, Trumpeter, Rearguard Captain.
+  - Undead: Bone Rattler, Grave Digger, Martyr, Lich.
+  - Fear: Dread Knight, Drummer, Skirmisher, Scarecrow.
+  - Positioning: Engineer, Cavalry, Phalanx.
+  - Snowballing: Squire, Vampire Lord, Mercenary.
+  - Status effects: Frost Mage, Poisoner, Shield Priest.
+- Run features: unit tags and draft bias, a pre-battle peek at the first cards, a branching map, relics, upgrades and card removal, and an in-game credits screen.

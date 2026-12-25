@@ -1,0 +1,2 @@
+# Store text with LF in the repository; each computer keeps its own line endings.
+* text=auto

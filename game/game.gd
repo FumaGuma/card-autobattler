@@ -1,0 +1,113 @@
+extends Node
+## Run flow: run screen -> battle -> card draft -> run screen ... -> end screen.
+## Debug args: --run-seed=N --debug-deck=id,id --screen=battle|draft|deck|end --screenshot=path.png
+
+var _data: Dictionary
+var _run: RunState
+var _screen: Node
+var _deck_viewer: DeckViewer
+var _args: Dictionary
+
+
+func _ready() -> void:
+	_args = Args.parse()
+	_data = GameData.load_data()
+	_deck_viewer = DeckViewer.new().setup(_data["units"])
+	add_child(_deck_viewer)
+	_start_run()
+	_apply_debug_args()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.keycode == KEY_D and not _deck_viewer.is_open():
+		_open_deck()
+		get_viewport().set_input_as_handled()
+
+
+func _start_run() -> void:
+	_run = RunState.new()
+	var seed_value := int(_args["run-seed"]) if _args.has("run-seed") else randi()
+	_run.start(_data, seed_value)
+	for id in String(_args.get("debug-deck", "")).split(",", false):
+		_run.take_card(id)
+	_show_run_screen()
+
+
+func _set_screen(node: Node) -> void:
+	if _screen:
+		_screen.queue_free()
+	_screen = node
+	add_child(node)
+
+
+func _show_run_screen() -> void:
+	var screen := RunScreen.new().setup(_run)
+	screen.fight_pressed.connect(_start_battle)
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+func _start_battle() -> void:
+	var encounter := _run.current_encounter()
+	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"])
+	battle.finished.connect(_on_battle_finished)
+	_set_screen(battle)
+
+
+func _on_battle_finished(winner: int, enemy_value: int) -> void:
+	var earned_reward := _run.resolve_battle(winner, enemy_value)
+	if _run.is_finished():
+		_show_end()
+	elif earned_reward:
+		_show_draft()
+	else:
+		_show_run_screen()
+
+
+func _show_draft() -> void:
+	var screen := DraftScreen.new().setup(_run, _run.make_offers())
+	screen.picked.connect(func(id: String) -> void:
+		_run.take_card(id)
+		_show_run_screen())
+	screen.skipped.connect(func() -> void:
+		_run.skip_reward()
+		_show_run_screen())
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+func _show_end() -> void:
+	var screen := EndScreen.new().setup(_run)
+	screen.new_run_pressed.connect(_start_run)
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+func _open_deck() -> void:
+	_deck_viewer.open(_run.deck)
+
+
+func _apply_debug_args() -> void:
+	var screen: String = _args.get("screen", "")
+	match screen:
+		"battle":
+			_start_battle()
+		"draft":
+			_show_draft()
+		"deck":
+			_open_deck()
+		"end":
+			_run.defeated = true
+			_run.floor_index = 3
+			_show_end()
+	if _args.has("screenshot") and screen != "battle":
+		_save_screenshot(_args["screenshot"])
+
+
+func _save_screenshot(path: String) -> void:
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit()

@@ -1,0 +1,57 @@
+class_name DraftScreen
+extends Control
+## Card reward after a win: pick one of the offers, or skip to heal.
+
+signal picked(id: String)
+signal skipped
+signal deck_pressed
+
+var _run: RunState
+var _offers: Array[String] = []
+
+
+func setup(run: RunState, offers: Array[String]) -> DraftScreen:
+	_run = run
+	_offers = offers
+	return self
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(UiKit.background())
+	var margin := UiKit.margin(36)
+	add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 20)
+	margin.add_child(column)
+
+	var header := HBoxContainer.new()
+	header.add_child(UiKit.label("HP %d / %d" % [_run.hp, _run.max_hp], 20, Palette.HP))
+	header.add_child(UiKit.spacer(false))
+	header.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
+	column.add_child(header)
+
+	var title := UiKit.label("Victory!", 44)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	var subtitle_text := "Choose a card to add to your deck"
+	if _run.reward_min_rarity() != "common":
+		subtitle_text += "  (elite reward: uncommon or better)"
+	var subtitle := UiKit.label(subtitle_text, 18, Palette.MUTED)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(subtitle)
+
+	var offers_row := HBoxContainer.new()
+	offers_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	offers_row.add_theme_constant_override("separation", 28)
+	var defs: Dictionary = _run.data["units"]
+	for id in _offers:
+		var card := CardView.new().setup(id, defs, 0, 1, "large", true)
+		card.pressed.connect(func(card_id: String) -> void: picked.emit(card_id))
+		offers_row.add_child(card)
+	column.add_child(offers_row)
+	column.add_child(UiKit.spacer())
+
+	var skip := UiKit.button("Skip and heal %d HP" % RunState.SKIP_HEAL, func() -> void: skipped.emit(), 18)
+	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(skip)

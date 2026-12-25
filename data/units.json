@@ -1,0 +1,204 @@
+{
+  "run": {
+    "start_hp": 30,
+    "start_deck": "player_starter"
+  },
+  "encounters": [
+    {"name": "Orc Scouts", "deck": "orc_scouts", "kind": "normal"},
+    {"name": "Goblin Raid", "deck": "goblin_raid", "kind": "normal"},
+    {"name": "Orc Warband", "deck": "orc_warband", "kind": "normal"},
+    {"name": "Troll Hunters", "deck": "troll_hunters", "kind": "elite"},
+    {"name": "War Camp", "deck": "war_camp", "kind": "normal"},
+    {"name": "The Warlord", "deck": "warlord", "kind": "boss"}
+  ],
+  "units": {
+    "swordsman": {
+      "name": "Swordsman", "icon": "swordman", "rarity": "common", "cost": 2,
+      "hp": 60, "damage": 10, "attack_cooldown": 0.8, "range": 8, "speed": 60, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "S", "accent": "#ffffff", "scale": 1.0
+    },
+    "archer": {
+      "name": "Archer", "icon": "archer", "rarity": "common", "cost": 3,
+      "hp": 35, "damage": 6, "attack_cooldown": 1.0, "range": 160, "speed": 55, "aggro": 260,
+      "targeting": "nearest", "temperament": "scared", "flee_radius": 90, "projectile": "arrow",
+      "shape": "triangle", "glyph": "A", "accent": "#ffffff", "scale": 1.0
+    },
+    "militia": {
+      "name": "Militia Band", "icon": "pitchfork", "rarity": "common", "cost": 3, "keywords": ["opener"],
+      "hp": 40, "damage": 6, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "on_deploy": {"summon": {"unit": "militiaman", "count": 2}},
+      "shape": "circle", "glyph": "M", "accent": "#ffffff", "scale": 1.0
+    },
+    "pikeman": {
+      "name": "Pikeman", "icon": "pikeman", "rarity": "common", "cost": 2,
+      "hp": 70, "damage": 16, "attack_cooldown": 1.1, "range": 30, "speed": 58, "aggro": 240,
+      "targeting": "strongest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "P", "accent": "#ffffff", "scale": 1.0
+    },
+    "plague_zombie": {
+      "name": "Plague Zombie", "icon": "shambling-zombie", "rarity": "common", "cost": 2,
+      "hp": 80, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 40, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "on_death": {"explode": {"radius": 65, "damage": 35}},
+      "shape": "circle", "glyph": "Z", "accent": "#9be36b", "scale": 1.0
+    },
+    "hunter": {
+      "name": "Hunter", "icon": "bowman", "rarity": "uncommon", "cost": 3,
+      "hp": 30, "damage": 11, "attack_cooldown": 1.4, "range": 180, "speed": 55, "aggro": 320,
+      "targeting": "weakest", "temperament": "scared", "flee_radius": 110, "projectile": "arrow",
+      "shape": "diamond", "glyph": "H", "accent": "#ffe27a", "scale": 1.0
+    },
+    "veteran": {
+      "name": "Veteran", "icon": "visored-helm", "rarity": "uncommon", "cost": 5,
+      "hp": 150, "damage": 14, "attack_cooldown": 1.0, "range": 10, "speed": 50, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "square", "glyph": "V", "accent": "#ffe27a", "scale": 1.3
+    },
+    "shieldbearer": {
+      "name": "Shieldbearer", "icon": "checked-shield", "rarity": "uncommon", "cost": 3,
+      "hp": 200, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
+      "targeting": "nearest", "temperament": "guardian", "guard_radius": 120,
+      "shape": "square", "glyph": "D", "accent": "#ffffff", "scale": 1.15
+    },
+    "cleric": {
+      "name": "Cleric", "icon": "holy-symbol", "rarity": "uncommon", "cost": 3,
+      "hp": 40, "heal": 9, "attack_cooldown": 1.2, "range": 140, "speed": 55, "aggro": 300,
+      "temperament": "scared", "flee_radius": 80,
+      "shape": "pentagon", "glyph": "+", "accent": "#ffffff", "scale": 1.0
+    },
+    "bombardier": {
+      "name": "Bombardier", "icon": "unlit-bomb", "rarity": "uncommon", "cost": 4,
+      "hp": 35, "damage": 15, "attack_cooldown": 2.0, "range": 170, "speed": 50, "aggro": 260,
+      "targeting": "nearest", "temperament": "scared", "flee_radius": 90, "projectile": "bomb",
+      "splash": 55,
+      "shape": "triangle", "glyph": "*", "accent": "#ffe27a", "scale": 1.0
+    },
+    "berserker": {
+      "name": "Berserker", "icon": "barbarian", "rarity": "uncommon", "cost": 3,
+      "hp": 95, "damage": 10, "attack_cooldown": 0.9, "range": 8, "speed": 70, "aggro": 240,
+      "targeting": "nearest", "temperament": "berserker", "lifesteal": 0.3,
+      "shape": "circle", "glyph": "B", "accent": "#ffe27a", "scale": 1.05
+    },
+    "packmaster": {
+      "name": "Packmaster", "icon": "wolf-howl", "rarity": "uncommon", "cost": 4,
+      "hp": 60, "damage": 8, "attack_cooldown": 0.9, "range": 8, "speed": 65, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "on_deploy": {"summon": {"unit": "wolf", "count": 2}},
+      "shape": "circle", "glyph": "W", "accent": "#ffe27a", "scale": 1.0
+    },
+    "shadow_blade": {
+      "name": "Shadow Blade", "icon": "hooded-assassin", "rarity": "rare", "cost": 4,
+      "hp": 75, "damage": 22, "attack_cooldown": 0.9, "range": 8, "speed": 95, "aggro": 700,
+      "targeting": "backline", "temperament": "aggressive",
+      "shape": "diamond", "glyph": "K", "accent": "#ffe27a", "scale": 0.95
+    },
+    "banner_bearer": {
+      "name": "Banner Bearer", "icon": "flying-flag", "rarity": "rare", "cost": 3,
+      "hp": 90, "damage": 4, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
+      "targeting": "nearest", "temperament": "guardian", "guard_radius": 100,
+      "aura": {"radius": 170, "damage_bonus": 0.4, "fearless": true},
+      "shape": "pentagon", "glyph": "F", "accent": "#ffe27a", "scale": 1.05
+    },
+    "necromancer": {
+      "name": "Necromancer", "icon": "raise-skeleton", "rarity": "rare", "cost": 5,
+      "hp": 50, "damage": 6, "attack_cooldown": 1.2, "range": 150, "speed": 50, "aggro": 260,
+      "targeting": "nearest", "temperament": "scared", "flee_radius": 100, "projectile": "bolt",
+      "spawner": {"unit": "skeleton", "interval": 6.0, "max": 2},
+      "shape": "triangle", "glyph": "N", "accent": "#c79bff", "scale": 1.05
+    },
+    "ballista": {
+      "name": "Ballista", "icon": "ballista", "rarity": "rare", "cost": 5,
+      "hp": 90, "damage": 30, "attack_cooldown": 2.4, "range": 520, "speed": 0, "aggro": 700,
+      "targeting": "strongest", "temperament": "turret", "projectile": "bolt",
+      "shape": "hexagon", "glyph": "Y", "accent": "#ffe27a", "scale": 1.2
+    },
+
+    "militiaman": {
+      "name": "Militiaman", "icon": "farmer", "plural": "Militiamen", "token": true, "cost": 0,
+      "hp": 28, "damage": 5, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "m", "accent": "#ffffff", "scale": 0.8
+    },
+    "wolf": {
+      "name": "Wolf", "icon": "wolf-head", "plural": "Wolves", "token": true, "cost": 0,
+      "hp": 30, "damage": 6, "attack_cooldown": 0.7, "range": 8, "speed": 95, "aggro": 300,
+      "targeting": "weakest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "w", "accent": "#ffe27a", "scale": 0.8
+    },
+    "skeleton": {
+      "name": "Skeleton", "icon": "skeleton", "token": true, "cost": 0,
+      "hp": 30, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "s", "accent": "#c79bff", "scale": 0.85
+    },
+    "goblin": {
+      "name": "Goblin", "icon": "goblin", "token": true, "cost": 0,
+      "hp": 22, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 260,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "g", "accent": "#ffffff", "scale": 0.75
+    },
+
+    "orc_grunt": {
+      "name": "Orc Grunt", "icon": "orc-head", "cost": 2,
+      "hp": 80, "damage": 9, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "circle", "glyph": "G", "accent": "#ffffff", "scale": 1.0
+    },
+    "orc_thrower": {
+      "name": "Spear Thrower", "icon": "thrown-spear", "cost": 3,
+      "hp": 45, "damage": 7, "attack_cooldown": 1.1, "range": 150, "speed": 55, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive", "projectile": "spear",
+      "shape": "triangle", "glyph": "T", "accent": "#ffffff", "scale": 1.0
+    },
+    "orc_raider": {
+      "name": "Orc Raider", "icon": "sharp-axe", "cost": 3,
+      "hp": 65, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 105, "aggro": 400,
+      "targeting": "weakest", "temperament": "aggressive",
+      "shape": "diamond", "glyph": "R", "accent": "#ffe27a", "scale": 0.9
+    },
+    "orc_brute": {
+      "name": "Orc Brute", "icon": "brute", "cost": 5,
+      "hp": 240, "damage": 20, "attack_cooldown": 1.4, "range": 10, "speed": 40, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "shape": "hexagon", "glyph": "B", "accent": "#ffe27a", "scale": 1.4
+    },
+    "goblin_pack": {
+      "name": "Goblin Pack", "icon": "goblin-head", "cost": 3,
+      "hp": 30, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 75, "aggro": 260,
+      "targeting": "nearest", "temperament": "aggressive",
+      "on_deploy": {"summon": {"unit": "goblin", "count": 3}},
+      "shape": "circle", "glyph": "L", "accent": "#ffe27a", "scale": 0.85
+    },
+    "orc_shaman": {
+      "name": "Orc Shaman", "icon": "totem-mask", "cost": 3,
+      "hp": 55, "heal": 8, "attack_cooldown": 1.3, "range": 140, "speed": 50, "aggro": 300,
+      "temperament": "aggressive",
+      "shape": "pentagon", "glyph": "+", "accent": "#ffffff", "scale": 1.0
+    },
+    "troll": {
+      "name": "Troll", "icon": "troll", "cost": 5,
+      "hp": 230, "damage": 15, "attack_cooldown": 1.1, "range": 10, "speed": 45, "aggro": 240,
+      "targeting": "nearest", "temperament": "berserker", "lifesteal": 0.25,
+      "shape": "hexagon", "glyph": "X", "accent": "#9be36b", "scale": 1.45
+    },
+    "orc_warlord": {
+      "name": "Orc Warlord", "icon": "warlord-helmet", "cost": 8, "keywords": ["reserve"],
+      "hp": 450, "damage": 20, "attack_cooldown": 1.2, "range": 14, "speed": 42, "aggro": 260,
+      "targeting": "nearest", "temperament": "aggressive",
+      "aura": {"radius": 160, "damage_bonus": 0.25},
+      "spawner": {"unit": "orc_grunt", "interval": 8.0, "max": 2},
+      "shape": "hexagon", "glyph": "W", "accent": "#ffe27a", "scale": 1.9
+    }
+  },
+  "decks": {
+    "player_starter": ["swordsman", "swordsman", "swordsman", "archer", "archer", "militia"],
+    "orc_scouts": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_raider"],
+    "goblin_raid": ["goblin_pack", "goblin_pack", "orc_grunt", "orc_thrower"],
+    "orc_warband": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider", "orc_brute"],
+    "troll_hunters": ["troll", "orc_shaman", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_raider"],
+    "war_camp": ["orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "goblin_pack", "orc_brute", "orc_shaman"],
+    "warlord": ["orc_warlord", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower", "orc_shaman", "goblin_pack"]
+  }
+}

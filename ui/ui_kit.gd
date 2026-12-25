@@ -1,0 +1,74 @@
+class_name UiKit
+extends RefCounted
+## Small builders so screens built in code stay short and consistent.
+
+
+static func label(text: String, font_size := 16, color := Color.WHITE) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func button(text: String, on_press: Callable, font_size := 18) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", font_size)
+	b.custom_minimum_size = Vector2(0, font_size * 2.2)
+	b.pressed.connect(on_press)
+	return b
+
+
+static func panel_style(bg: Color, border := Color.TRANSPARENT, border_width := 0, radius := 8) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.set_content_margin_all(10)
+	return style
+
+
+static func background() -> ColorRect:
+	var rect := ColorRect.new()
+	rect.color = Palette.GROUND
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+static func margin(amount: int) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + side, amount)
+	return m
+
+
+static func spacer(vertical := true) -> Control:
+	var c := Control.new()
+	if vertical:
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	else:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c
+
+
+## Unique ids with counts, sorted by cost then name: [{"id": String, "count": int}].
+static func group_cards(ids: Array, defs: Dictionary) -> Array[Dictionary]:
+	var counts := {}
+	for id in ids:
+		counts[id] = int(counts.get(id, 0)) + 1
+	var keys := counts.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool:
+		var cost_a := int(defs[a].get("cost", 0))
+		var cost_b := int(defs[b].get("cost", 0))
+		if cost_a != cost_b:
+			return cost_a < cost_b
+		return String(defs[a]["name"]) < String(defs[b]["name"]))
+	var out: Array[Dictionary] = []
+	for id: String in keys:
+		out.append({"id": id, "count": counts[id]})
+	return out
