@@ -45,7 +45,7 @@ Copy the .apk to the phone and open it there, or with the phone plugged in and U
 godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --tower=1 --debug-relics=<any relic id>
 ```
 
-Leave out `--headless` to also check that the longest cards fit in the shop. The check does not know the map with paths yet, so its steps from the map onward fail.
+Leave out `--headless` to also check that the longest cards fit in the shop. In a window the two checks for the hints on the map fail, because the game reads the real mouse there.
 
 ## Layout
 
