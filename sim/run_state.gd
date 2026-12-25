@@ -21,7 +21,7 @@ var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var deck: Array[String] = []
 var relics: Array[String] = []
-## True while a relic is waiting: at the start of a run, after winning an encounter that holds one and at some events.
+## True while a relic is waiting: after winning an encounter that holds one and at some events.
 var relic_due := false
 ## True while the player may send a card away: after beating an elite.
 var dismissal_due := false
@@ -59,7 +59,6 @@ func start(p_data: Dictionary, p_seed: int) -> void:
 	gold = int(data["shops"]["gold"]["start"])
 	for id in data["decks"][config["start_deck"]]:
 		deck.append(String(id))
-	relic_due = true
 	columns = RunMap.draw(data, seed_value)
 
 
@@ -377,7 +376,7 @@ func take_card(id: String) -> void:
 		deck.append(id)
 
 
-## A choice at the start of a run and at events, and a single random relic after a battle.
+## A choice at events, and a single random relic after a battle.
 func make_relic_offers() -> Array[String]:
 	var from_battle: bool = current_stop().get("stop", "") == "battle"
 	return draw_relics(1 if from_battle else RELIC_OFFER_SIZE)

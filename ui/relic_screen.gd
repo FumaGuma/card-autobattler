@@ -1,5 +1,5 @@
 extends Control
-## Relic pick: one of three at the start of a run, or the one a battle brought. It cannot be skipped.
+## Relic pick: one of three at an event, or the one a battle brought. It cannot be skipped.
 
 signal picked(id: String)
 signal deck_pressed

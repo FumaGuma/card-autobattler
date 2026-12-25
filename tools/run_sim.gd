@@ -46,9 +46,7 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 		picker.seed = r + 1000
 		var first_card := _choose(run, policy, picker, data["units"], favorite, true)
 		run.take_card(first_card)
-		if relics.is_empty():
-			_pick_relic(run, picker)
-		elif relics != "none":
+		if not relics.is_empty() and relics != "none":
 			for id in relics.split(","):
 				run.take_relic(id)
 		picks[first_card] = int(picks.get(first_card, 0)) + 1
