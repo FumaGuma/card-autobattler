@@ -16,7 +16,7 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--gold=N`, `--screen=start|relic|run|battle|draft|dismiss|shop|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--gold=N`, `--screen=start|relic|run|battle|draft|dismiss|shop|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; `--screenshot-at=<seconds>` says when, in sim seconds for battles).
 
 ### Branch Player
 
@@ -57,7 +57,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 | `data/shops.json` | Gold from battles, prices, and what each kind of shop stocks |
 | `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `energy_tower.gd` (who holds the tower), `run_state.gd` (HP, floors, deck, relics, offers), `shop.gd` (one shop visit: stock, prices, buying), `card_text.gd` (rules text generated from data) |
 | `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `table_life.gd` (candles, and coins and dice that jump), `map_marks.gd` (crosses, burns and cracks that stay on the map), `table_layer.gd` (paints those into a texture only when they change), `boss_entrance.gd`, `battle_mood.gd` (weather and light per battle, by its name), `map_light.gd` (light that effects throw on the map), `tower_view.gd` (the energy tower), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `name_tag.gd` (a name as its unit arrives; bosses keep theirs), `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
-| `ui/` | Screens and widgets built in code: run screen, draft, relic pick, shop, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
+| `ui/` | Screens and widgets built in code: run screen, draft, relic pick, shop, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `card_deal.gd` deals, flips and seals cards on offer. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
 | `game/game.gd` | Screen flow: starting card pick → relic pick → run screen → battle → draft (→ relic pick) (→ shop) → … → end |
 | `tools/` | Headless balance tools (see below) |
 | `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
