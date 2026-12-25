@@ -25,7 +25,7 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-
 | `data/units.json` | All content: units, decks, encounters, run settings |
 | `data/relics.json` | Relics: name, icon, text and effect numbers |
 | `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, relics, offers), `card_text.gd` (rules text generated from data) |
-| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
+| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
 | `ui/` | Screens and widgets built in code: run screen, draft, relic pick, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
 | `game/game.gd` | Screen flow: starting card pick → relic pick → run screen → battle → draft (→ relic pick) → … → end |
 | `tools/` | Headless balance tools (see below) |
@@ -54,7 +54,7 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-
 - **Meta:** `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
 - **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
 
-Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. Stat symbols are listed in `ui/stat_line.gd`.
+Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. If it has a radius, add its ring in `unit_radii.gd` too: `zones` for ones that always show, `_draw_details` for ones that show on hover. Stat symbols are listed in `ui/stat_line.gd`.
 
 ## Relic data fields
 

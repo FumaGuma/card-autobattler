@@ -129,7 +129,7 @@ func card_cost(side: int, id: String) -> float:
 
 ## Damage of the unit's next normal hit, with everything it has gained and the aura it stands in.
 func attack_damage(u: SimUnit) -> float:
-	return (float(u.def.get("damage", 0.0)) + u.bonus_damage) * u.power * (1.0 + float(_aura_at(u)["damage_bonus"]) + u.bless)
+	return (float(u.def.get("damage", 0.0)) + u.bonus_damage) * u.power * (1.0 + float(aura_at(u)["damage_bonus"]) + u.bless)
 
 
 ## Seconds between the unit's attacks at its current pace.
@@ -318,7 +318,7 @@ func _think(u: SimUnit) -> void:
 		if _panic(u, speed):
 			return
 
-	if temperament == "scared" and not _aura_at(u)["fearless"]:
+	if temperament == "scared" and not aura_at(u)["fearless"]:
 		var threat := _nearest_enemy_to(u.pos, u.side, float(u.def.get("flee_radius", 0.0)))
 		if threat:
 			var away := (u.pos - threat.pos).normalized() + Vector2(-_forward(u.side) * 0.5, 0.0)
@@ -368,7 +368,7 @@ func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:
 ## Stays beside the side's most expensive unit and attacks whatever comes near it.
 ## Returns false when there is nothing to guard, so the unit fights normally.
 func _think_guardian(u: SimUnit, speed: float) -> bool:
-	var ward := _ward(u)
+	var ward := ward_of(u)
 	if ward == null:
 		return false
 	var threat := _nearest_enemy_to(ward.pos, u.side, float(u.def.get("guard_radius", 120.0)))
@@ -516,7 +516,8 @@ func _most_injured_ally(u: SimUnit, radius: float) -> SimUnit:
 	return best
 
 
-func _ward(u: SimUnit) -> SimUnit:
+## The ally a guardian stays with: the most expensive one that is no guardian itself.
+func ward_of(u: SimUnit) -> SimUnit:
 	var best: SimUnit = null
 	var best_cost := -1.0
 	for a in units:
@@ -546,7 +547,7 @@ func _can_fight(u: SimUnit) -> bool:
 
 ## Strongest aura covering the unit: {"damage_bonus": float, "fearless": bool}. Auras do not stack.
 ## An aura with a "tag" only covers units that have it.
-func _aura_at(u: SimUnit) -> Dictionary:
+func aura_at(u: SimUnit) -> Dictionary:
 	var bonus := 0.0
 	var fearless := false
 	for a in units:
@@ -602,7 +603,7 @@ func _tick_pulse(u: SimUnit) -> void:
 		for e in units:
 			if e.side == u.side or not e.is_alive() or e.pos.distance_to(u.pos) > radius:
 				continue
-			if e.def.get("temperament", "") == "turret" or _aura_at(e)["fearless"]:
+			if e.def.get("temperament", "") == "turret" or aura_at(e)["fearless"]:
 				continue
 			e.fear_left = float(cfg["fear"])
 			reached = true
