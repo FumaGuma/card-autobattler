@@ -58,6 +58,29 @@ static func heading(text: String, font_size := 28, color := Palette.CREAM) -> La
 	return l
 
 
+## Wrapped card text whose `title`, if it has one, stands out in bold before it.
+static func titled_text(title: String, text: String, font_size: int) -> RichTextLabel:
+	var line := RichTextLabel.new()
+	line.fit_content = true
+	line.scroll_active = false
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_font_override("normal_font", text_font)
+	line.add_theme_font_override("bold_font", keyword_font)
+	line.add_theme_font_size_override("normal_font_size", font_size)
+	line.add_theme_font_size_override("bold_font_size", font_size)
+	line.add_theme_color_override("default_color", Palette.INK_SOFT)
+	line.add_theme_constant_override("line_separation", -2)
+	if not title.is_empty():
+		line.push_color(Palette.INK)
+		line.push_bold()
+		line.add_text("%s: " % title)
+		line.pop()
+		line.pop()
+	line.add_text(text)
+	return line
+
+
 ## Largest heading size up to `font_size` at which `text` fits in `width`.
 static func fit_font_size(text: String, font_size: int, width: float) -> int:
 	while font_size > 8 and heading_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:

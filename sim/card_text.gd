@@ -53,8 +53,8 @@ static func summon_ids(def: Dictionary) -> Array[String]:
 
 
 ## Everything a card does, in order. `kind` is "keyword" (the card shows only the name, hovering explains it),
-## "trigger" (something that happens at a moment in TRIGGERS) or "plain". `short` is what the card says.
-## Details show `title`, which plain rules don't have, and `text`.
+## "trigger" (something that happens at a moment in TRIGGERS) or "plain". `short` is what the card says for keywords and plain rules.
+## Triggers and all details show `title`, which plain rules don't have, and `text`.
 static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var keywords: Array = def.get("keywords", [])
@@ -174,7 +174,7 @@ static func _keyword(out: Array[Dictionary], title: String, meaning: String, amo
 
 
 static func _trigger(out: Array[Dictionary], trigger: String, text: String) -> void:
-	out.append({"kind": "trigger", "short": "%s: %s" % [TRIGGERS[trigger], text], "title": TRIGGERS[trigger], "text": text})
+	out.append({"kind": "trigger", "title": TRIGGERS[trigger], "text": text})
 
 
 static func _plain(out: Array[Dictionary], text: String) -> void:

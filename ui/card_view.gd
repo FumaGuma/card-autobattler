@@ -87,7 +87,9 @@ func _add_rules(text: VBoxContainer, rules: Array[Dictionary], font_size: int) -
 		line.add_theme_color_override("font_color", Palette.INK)
 		text.add_child(line)
 	for rule in rules:
-		if rule["kind"] != "keyword":
+		if rule["kind"] == "trigger":
+			text.add_child(UiKit.titled_text(rule["title"], rule["text"], font_size))
+		elif rule["kind"] == "plain":
 			text.add_child(_wrapped(rule["short"], font_size))
 
 

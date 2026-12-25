@@ -172,27 +172,10 @@ func _rules(def: Dictionary, defs: Dictionary, all_rules := true) -> void:
 			_rule(rule)
 
 
-## A keyword or trigger stands out in bold before its explanation.
 func _rule(rule: Dictionary) -> void:
-	var line := RichTextLabel.new()
-	line.fit_content = true
-	line.scroll_active = false
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var line := UiKit.titled_text(rule["title"], rule["text"], 16)
 	line.custom_minimum_size.x = WIDTH - 20.0
-	line.add_theme_font_override("normal_font", UiKit.text_font)
-	line.add_theme_font_override("bold_font", UiKit.keyword_font)
-	line.add_theme_font_size_override("normal_font_size", 16)
-	line.add_theme_font_size_override("bold_font_size", 16)
-	line.add_theme_color_override("default_color", Palette.INK_SOFT)
-	line.add_theme_constant_override("line_separation", -2)
 	_column.add_child(line)
-	if not String(rule["title"]).is_empty():
-		line.push_color(Palette.INK)
-		line.push_bold()
-		line.add_text("%s: " % rule["title"])
-		line.pop()
-		line.pop()
-	line.add_text(rule["text"])
 
 
 ## Units this one brings along, which have no card of their own to look at.
