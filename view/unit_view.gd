@@ -197,9 +197,9 @@ func _pose_body() -> void:
 	var offset := _body_offset()
 	if not unit.is_alive():
 		var fall := minf(1.0, _death / DEATH_TIME / TOPPLE_FADE)
-		turn = -unit.facing * TOPPLE_ANGLE * ease(fall, 0.6)
+		turn = -unit.look_dir() * TOPPLE_ANGLE * ease(fall, 0.6)
 		stretch = Vector2(1.0, lerpf(1.0, 0.6, ease(fall, 2.0)))
-		offset += Vector2(-unit.facing * TOPPLE_DIST * ease(fall, 0.5), lerpf(0.0, unit.radius * 0.6, fall) - TOPPLE_HEIGHT * sin(PI * fall))
+		offset += Vector2(-unit.look_dir() * TOPPLE_DIST * ease(fall, 0.5), lerpf(0.0, unit.radius * 0.6, fall) - TOPPLE_HEIGHT * sin(PI * fall))
 	# Squashed as seen on screen, whichever way the piece is turned.
 	_body.transform = Transform2D(Vector2(stretch.x, 0.0), Vector2(0.0, stretch.y), offset) * Transform2D(turn, Vector2.ZERO)
 
@@ -248,15 +248,15 @@ func _draw_body() -> void:
 	var side := outline.darkened(0.25)
 	var edge := Vector2(0, r * THICKNESS).rotated(-_body.rotation)
 	if unit.hex_left > 0.0 and alive:
-		UnitShape.draw(_body, "circle", edge, r * 0.85, unit.facing, side, side)
-		UnitShape.draw(_body, "circle", Vector2.ZERO, r * 0.85, unit.facing, fill, outline)
-		UnitShape.draw_emblem(_body, TOAD_DEF, Vector2.ZERO, r * 0.95, unit.facing, Color.WHITE)
+		UnitShape.draw(_body, "circle", edge, r * 0.85, unit.look_dir(), side, side)
+		UnitShape.draw(_body, "circle", Vector2.ZERO, r * 0.85, unit.look_dir(), fill, outline)
+		UnitShape.draw_emblem(_body, TOAD_DEF, Vector2.ZERO, r * 0.95, unit.look_dir(), Color.WHITE)
 		return
-	UnitShape.draw(_body, _shape, edge, r, unit.facing, side, side)
-	UnitShape.draw(_body, _shape, Vector2.ZERO, r, unit.facing, fill, outline)
+	UnitShape.draw(_body, _shape, edge, r, unit.look_dir(), side, side)
+	UnitShape.draw(_body, _shape, Vector2.ZERO, r, unit.look_dir(), fill, outline)
 	var emblem_color := _accent
 	emblem_color.a = alpha
-	UnitShape.draw_emblem(_body, unit.def, Vector2.ZERO, r, unit.facing, emblem_color)
+	UnitShape.draw_emblem(_body, unit.def, Vector2.ZERO, r, unit.look_dir(), emblem_color)
 
 
 func _draw_marks() -> void:
@@ -348,5 +348,5 @@ func _body_offset() -> Vector2:
 		var kick := sin(_lunge / LUNGE_TIME * PI)
 		offset += _lunge_dir * kick * (-RECOIL_DIST if _ranged else LUNGE_DIST)
 	if _flash > 0.0:
-		offset.x -= unit.facing * KNOCK_DIST * _flash / FLASH_TIME
+		offset.x -= unit.look_dir() * KNOCK_DIST * _flash / FLASH_TIME
 	return offset

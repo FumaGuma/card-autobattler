@@ -136,28 +136,28 @@ func _draw_details(view: UnitView, fade: float) -> void:
 	var def := unit.def
 	var at := view.position
 	for zone in zones(def):
-		_place_label(at, zone["radius"], zone["label"], Palette.SIDE[unit.side].darkened(0.6), unit.facing, fade)
+		_place_label(at, zone["radius"], zone["label"], Palette.SIDE[unit.side].darkened(0.6), unit.look_dir(), fade)
 	if def.has("heal") or float(def.get("damage", 0.0)) > 0.0:
 		var reach := unit.radius + float(def["range"]) + TARGET_RADIUS
 		draw_arc(at, reach, 0.0, TAU, 128, Color(REACH, 0.75 * fade), 1.8, true)
 		if not CardText.is_melee(def):
-			_place_label(at, reach, "Healing range" if def.has("heal") else "Range", REACH, unit.facing, fade)
+			_place_label(at, reach, "Healing range" if def.has("heal") else "Range", REACH, unit.look_dir(), fade)
 	if def.get("temperament", "") == "scared" and not _sim.aura_at(unit)["fearless"]:
-		_draw_detail(at, float(def.get("flee_radius", 0.0)), "Flees", FLEE, -unit.facing, fade)
+		_draw_detail(at, float(def.get("flee_radius", 0.0)), "Flees", FLEE, -unit.look_dir(), fade)
 	if def.has("splash") and unit.target and unit.state == SimUnit.State.ATTACK and _views.has(unit.target.uid):
-		_draw_detail(_views[unit.target.uid].position, float(def["splash"]), "Splash", BLAST, unit.facing, fade)
+		_draw_detail(_views[unit.target.uid].position, float(def["splash"]), "Splash", BLAST, unit.look_dir(), fade)
 	if def.has("breath"):
-		_draw_detail(at, float(def["breath"]["range"]), "Fire breath", BLAST, unit.facing, fade)
+		_draw_detail(at, float(def["breath"]["range"]), "Fire breath", BLAST, unit.look_dir(), fade)
 	if def.has("shield_wall"):
-		_draw_detail(at, float(def["shield_wall"]["radius"]), "Shield wall", GUARD, unit.facing, fade)
+		_draw_detail(at, float(def["shield_wall"]["radius"]), "Shield wall", GUARD, unit.look_dir(), fade)
 	var on_death: Dictionary = def.get("on_death", {})
 	if on_death.has("explode"):
-		_draw_detail(at, float(on_death["explode"]["radius"]), "On death", BLAST, unit.facing, fade)
+		_draw_detail(at, float(on_death["explode"]["radius"]), "On death", BLAST, unit.look_dir(), fade)
 	if on_death.has("bless"):
-		_draw_detail(at, float(on_death["bless"]["radius"]), "On death", HOLY, unit.facing, fade)
+		_draw_detail(at, float(on_death["bless"]["radius"]), "On death", HOLY, unit.look_dir(), fade)
 	var keg := _sim.sides[unit.side].relic("keg_radius")
 	if keg > 0.0:
-		_draw_detail(at, keg, "Powder keg", BLAST, -unit.facing, fade)
+		_draw_detail(at, keg, "Powder keg", BLAST, -unit.look_dir(), fade)
 
 
 func _draw_detail(at: Vector2, radius: float, text: String, color: Color, facing: int, fade: float) -> void:
