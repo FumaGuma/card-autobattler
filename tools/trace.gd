@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prints a timeline of one battle for debugging behaviors.
-## Usage: godot --headless --path . --script res://tools/trace.gd -- --seed=7 --every=40 --enemy=orc_scouts --player-cards=cleric
+## Usage: godot --headless --path . --script res://tools/trace.gd -- --seed=7 --every=40 --enemy=orc_scouts --player-cards=cleric --tower=1
 
 
 func _init() -> void:
@@ -10,7 +10,7 @@ func _init() -> void:
 	for id in String(args.get("player-cards", "")).split(",", false):
 		player_deck.append(id)
 	var sim := BattleSim.new()
-	sim.setup(data["units"], player_deck, data["decks"][args.get("enemy", "orc_scouts")], int(args.get("seed", "7")))
+	sim.setup(data["units"], player_deck, data["decks"][args.get("enemy", "orc_scouts")], int(args.get("seed", "7")), 1.0, 1.0, {}, {}, data["energy_tower"] if args.get("tower", "0") == "1" else {})
 	var every := int(args.get("every", "40"))
 	while not sim.is_finished():
 		sim.step()
@@ -22,6 +22,8 @@ func _init() -> void:
 
 func _print_state(sim: BattleSim) -> void:
 	print("t=%.1fs  energy=%.1f/%.1f  cards=%d/%d" % [sim.elapsed(), sim.sides[0].energy, sim.sides[1].energy, sim.sides[0].draw_pile.size(), sim.sides[1].draw_pile.size()])
+	if sim.tower:
+		print("   tower owner=%d control=%.2f" % [sim.tower.owner, sim.tower.control])
 	for u in sim.units:
 		if not u.is_alive():
 			continue

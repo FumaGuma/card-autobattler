@@ -5,6 +5,12 @@ extends Control
 signal fight_pressed
 signal deck_pressed
 
+const EnergyTower := preload("res://sim/energy_tower.gd")
+const InfoPanel := preload("res://ui/info_panel.gd")
+const Badge := preload("res://ui/badge.gd")
+const RelicRow := preload("res://ui/relic_row.gd")
+const RouteMap := preload("res://ui/route_map.gd")
+
 var _run: RunState
 
 
@@ -15,82 +21,77 @@ func setup(run: RunState) -> RunScreen:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(UiKit.background())
-	var margin := UiKit.margin(36)
+	add_child(UiKit.background(Rect2(48, 70, 1184, 566)))
+	var margin := UiKit.margins(48, 12, 48, 12)
 	add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 18)
+	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 
 	column.add_child(_header())
-	column.add_child(_path())
+
+	var map := UiKit.margins(28, 14, 28, 0)
+	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(map)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
+	map.add_child(page)
+	page.add_child(RouteMap.new().setup(_run))
 
 	var encounter := _run.current_encounter()
 	var kind: String = encounter.get("kind", "normal")
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 12)
-	title_row.add_child(UiKit.label("Next battle: %s" % encounter["name"], 28))
+	title_row.add_child(UiKit.heading("Next battle: %s" % encounter["name"], 32, Palette.INK))
 	if kind != "normal":
-		title_row.add_child(UiKit.label(kind.to_upper(), 20, Palette.BOSS if kind == "boss" else Palette.ELITE))
-	column.add_child(title_row)
+		title_row.add_child(UiKit.heading(kind.capitalize(), 24, Palette.WAX if kind == "boss" else Palette.BRASS.darkened(0.45)))
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	page.add_child(title_row)
 
 	var deck := _run.enemy_deck()
-	column.add_child(UiKit.label("Enemy army: %d cards, %d energy total. Openers deploy first, Reserves last, the rest shuffled." % [deck.size(), _deck_cost(deck)], 14, Palette.MUTED))
+	var hint := UiKit.label(encounter["hint"], 20, Palette.INK)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(hint)
+	if encounter["tower"]:
+		var tower := UiKit.label("Energy Tower in the middle. " + EnergyTower.text_of(_run.tower_config()), 18, InfoPanel.TOWER)
+		tower.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		page.add_child(tower)
+	var summary := UiKit.label("%d cards, %d energy total. Openers deploy first, Reserves last, the rest shuffled." % [deck.size(), _deck_cost(deck)], 18, Palette.INK_SOFT)
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(summary)
+	var space := Control.new()
+	space.custom_minimum_size.y = 8
+	page.add_child(space)
 	var enemies := HFlowContainer.new()
-	enemies.add_theme_constant_override("h_separation", 10)
+	enemies.alignment = FlowContainer.ALIGNMENT_CENTER
+	enemies.add_theme_constant_override("h_separation", 14)
 	enemies.add_theme_constant_override("v_separation", 10)
 	var defs: Dictionary = _run.data["units"]
 	for entry in UiKit.group_cards(deck, defs):
 		enemies.add_child(CardView.new().setup(entry["id"], defs, 1, entry["count"], "small"))
-	column.add_child(enemies)
+	page.add_child(enemies)
 
 	if _run.last_damage > 0:
-		column.add_child(UiKit.label("Your last battle was lost: the army took %d damage." % _run.last_damage, 16, Palette.HP))
-	column.add_child(UiKit.spacer())
+		var loss := UiKit.label("Your last battle was lost: the army took %d damage." % _run.last_damage, 18, Palette.WAX)
+		loss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		page.add_child(loss)
 
-	var fight := UiKit.button("  Fight!  ", func() -> void: fight_pressed.emit(), 26)
+	var fight := UiKit.button("  Fight!  ", func() -> void: fight_pressed.emit(), 28, true)
 	fight.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(fight)
 
 
 func _header() -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	row.add_child(UiKit.label("Floor %d / %d" % [_run.floor_index + 1, _run.floor_count()], 22))
-	row.add_child(UiKit.label("HP %d / %d" % [_run.hp, _run.max_hp], 22, Palette.HP))
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(UiKit.heading("Floor %d of %d" % [_run.floor_index + 1, _run.floor_count()], 24))
+	row.add_child(UiKit.gap(14))
+	row.add_child(Badge.new().setup("heart", "", 24))
+	row.add_child(UiKit.heading("%d / %d" % [_run.hp, _run.max_hp], 24))
+	row.add_child(UiKit.gap(14))
+	row.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	row.add_child(UiKit.spacer(false))
-	row.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
-	return row
-
-
-func _path() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var floors := _run.encounters()
-	for i in floors.size():
-		var encounter: Dictionary = floors[i]
-		var kind: String = encounter.get("kind", "normal")
-		var border := Color(1, 1, 1, 0.2)
-		if kind == "elite":
-			border = Palette.ELITE
-		elif kind == "boss":
-			border = Palette.BOSS
-		var bg := Palette.PANEL
-		if i == _run.floor_index:
-			bg = Palette.PANEL_LIGHT
-			border = Color.WHITE
-		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", UiKit.panel_style(bg, border, 2 if i == _run.floor_index else 1, 6))
-		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var text := "%d. %s" % [i + 1, encounter["name"]]
-		var color := Color.WHITE
-		if i < _run.floor_index:
-			text += "  (done)"
-			color = Palette.MUTED
-		var label := UiKit.label(text, 14, color)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		chip.add_child(label)
-		row.add_child(chip)
+	row.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	return row
 
 

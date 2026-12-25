@@ -1,7 +1,15 @@
 extends Node2D
-## Battle visuals: arrivals, swings, hits, projectiles, explosions and heals.
+## Battle visuals: arrivals, swings, hits, damage numbers, projectiles, explosions and heals.
 ## Watches the sim's counters and only reads from it, so battles stay deterministic.
 
+## A blow worth a hit-stop just landed; `hold` is how long to freeze, in effect seconds.
+signal impact(hold: float)
+## Something hit the table hard enough to shake it. `strength` runs from 0 to 1 and fades to nothing at `reach`.
+signal thumped(at: Vector2, strength: float, reach: float)
+## A boss has just taken the field.
+signal boss_arrived(u: SimUnit)
+
+const EnergyTower := preload("res://sim/energy_tower.gd")
 const SWING_TIME := 0.24
 const BLAST_TIME := 0.45
 const HEAL_TIME := 0.4
@@ -15,8 +23,37 @@ const THRUST_RANGE := 20.0
 const HEAVY_SCALE := 1.3
 const BOMB_LOB := 0.22
 const DUST := Color(0.75, 0.68, 0.5, 0.7)
+const LIGHTNING := Color(0.62, 0.86, 1.0)
 const BOLT := Color(0.72, 0.45, 1.0)
+const FROST := Color(0.6, 0.9, 1.0)
+const POISON := Color(0.55, 0.9, 0.3)
+const HOLY := Color(1.0, 0.92, 0.55)
+const TERROR := Color(0.5, 0.2, 0.65)
+const WARD := Color(0.55, 0.8, 1.0)
+const FIRE := Color(1.0, 0.5, 0.15)
+const HEX := Color(0.6, 0.95, 0.35)
+const SOUL := Color(0.55, 0.95, 0.8)
+const SHOUT_TIME := 2.0
+## Projectiles that fly as a glowing orb, and its color.
+const ORBS := {"bolt": BOLT, "frost": FROST, "poison": POISON, "fire": FIRE}
+## Where each side's energy bar is, for the energy a tower sends there.
+const ENERGY_BARS := [Vector2(166, 48), Vector2(1024, 48)]
+const TowerView := preload("res://view/tower_view.gd")
 const SMOKE := Color(0.25, 0.22, 0.2, 0.6)
+const NUMBER_TIME := 0.75
+const NUMBER_POP_TIME := 0.12
+const NUMBER_RISE := 26.0
+const NUMBER_FONT_SIZE := 15
+const NUMBER_SPACING := Vector2(22, 15)
+## Most steps a number is moved up to find room.
+const NUMBER_STACK := 3
+## Damage at which a number reaches full size.
+const NUMBER_BIG_DAMAGE := 30.0
+const HOLD_HIT := 0.05
+const HOLD_KILL := 0.06
+const HOLD_BIG := 0.1
+## Hits at least this strong freeze the battle even when they don't kill.
+const HOLD_HIT_DAMAGE := 20.0
 
 
 class Particle:
@@ -34,18 +71,23 @@ class Particle:
 ## A short animation: {"kind", "pos", "dir", "size", "color", "age", "time", ...}.
 var _shots: Array[Dictionary] = []
 var _particles: Array[Particle] = []
+## Floating damage: {"text", "pos", "drift", "scale", "color", "age"}.
+var _numbers: Array[Dictionary] = []
 ## uid -> {"attacks", "hurts", "hp"} as last seen.
 var _seen: Dictionary = {}
 ## Projectile -> {"start", "dir", "target", "kind"}; kept so an impact still knows where it came from.
 var _tracked: Dictionary = {}
 var _last_tick := 0
 var _alpha := 0.0
+## Longest hold asked for by anything seen this frame.
+var _hold := 0.0
 var _sim: BattleSim
 
 
 func sync(sim: BattleSim, alpha: float, delta: float) -> void:
 	_sim = sim
 	_alpha = alpha
+	_hold = 0.0
 	_advance(delta)
 	var hit_dirs := {}
 	_watch_attacks(hit_dirs)
@@ -53,6 +95,8 @@ func sync(sim: BattleSim, alpha: float, delta: float) -> void:
 	_watch_hits(hit_dirs)
 	_watch_blasts()
 	_last_tick = sim.tick
+	if _hold > 0.0:
+		impact.emit(_hold)
 	queue_redraw()
 
 
@@ -66,6 +110,9 @@ func _advance(delta: float) -> void:
 		p.velocity *= exp(-3.0 * delta)
 		p.pos += p.velocity * delta
 	_particles = _particles.filter(func(p: Particle) -> bool: return p.life > 0.0)
+	for number in _numbers:
+		number["age"] += delta
+	_numbers = _numbers.filter(func(n: Dictionary) -> bool: return n["age"] < NUMBER_TIME)
 
 
 func _watch_attacks(hit_dirs: Dictionary) -> void:
@@ -73,6 +120,8 @@ func _watch_attacks(hit_dirs: Dictionary) -> void:
 		if not _seen.has(u.uid):
 			_seen[u.uid] = {"attacks": 0, "hurts": 0, "hp": u.max_hp}
 			_add_arrival(u)
+			if u.def.has("boss") and not u.mirrored:
+				boss_arrived.emit(u)
 		var seen: Dictionary = _seen[u.uid]
 		if u.attack_count == int(seen["attacks"]):
 			continue
@@ -80,8 +129,16 @@ func _watch_attacks(hit_dirs: Dictionary) -> void:
 		if u.def.has("heal"):
 			if u.target:
 				_add_heal(u, u.target)
-		elif not u.def.has("projectile"):
+		elif not u.def.has("projectile") and not u.def.get("self_destruct", false) and not _just_breathed(u):
 			_add_swing(u, hit_dirs)
+
+
+## Breathing fire counts as an attack, but it isn't a swing.
+func _just_breathed(u: SimUnit) -> bool:
+	for effect in _sim.effects:
+		if effect["kind"] == "breath" and int(effect["tick"]) > _last_tick and effect["pos"] == u.pos:
+			return true
+	return false
 
 
 ## Played cards land in a beam of their team color; summoned units rise from a magic circle.
@@ -137,15 +194,15 @@ func _watch_projectiles(hit_dirs: Dictionary, delta: float) -> void:
 		if not _tracked.has(p):
 			var kind: String = p.source.def.get("projectile", "arrow")
 			_tracked[p] = {"start": p.prev_pos, "dir": Vector2.RIGHT, "target": p.target.uid, "kind": kind}
-			if kind == "bolt":
-				_shots.append({"kind": "ring", "pos": p.prev_pos, "size": 13.0, "color": BOLT, "age": 0.0, "time": 0.2})
+			if ORBS.has(kind):
+				_shots.append({"kind": "ring", "pos": p.prev_pos, "size": 13.0, "color": ORBS[kind], "age": 0.0, "time": 0.2})
 		var info: Dictionary = _tracked[p]
 		var dir := (p.target.pos - p.pos).normalized()
 		if dir != Vector2.ZERO:
 			info["dir"] = dir
 		# Chance per second rather than per frame, so trails look the same at any frame rate.
 		if info["kind"] != "arrow" and info["kind"] != "spear" and randf() < delta * 50.0:
-			var color := BOLT if info["kind"] == "bolt" else Palette.EXPLOSION
+			var color: Color = ORBS.get(info["kind"], Palette.EXPLOSION)
 			var at := _projectile_point(p, info)
 			_emit(at, Vector2.from_angle(randf() * TAU) * 14.0, 0.3, 2.0, color)
 	for p: BattleSim.Projectile in _tracked.keys():
@@ -174,11 +231,54 @@ func _add_hit(u: SimUnit, dir: Vector2, damage: float) -> void:
 	for i in clampi(3 + int(damage * 0.3), 4, 11):
 		var angle := randf() * TAU if dir == Vector2.ZERO else dir.angle() + randf_range(-0.9, 0.9)
 		_emit(at, Vector2.from_angle(angle) * randf_range(90, 230), randf_range(0.15, 0.32), 2.0, Color(1.0, 0.85, 0.45), true, 260.0)
+	_add_number(u, damage)
+	if damage >= HOLD_HIT_DAMAGE:
+		_hold = maxf(_hold, HOLD_HIT)
 	if not u.is_alive():
+		if u.def.has("boss"):
+			thumped.emit(u.pos, 1.0, 900.0)
+		if not u.def.get("token", false):
+			_hold = maxf(_hold, HOLD_BIG if float(u.def.get("scale", 1.0)) >= HEAVY_SCALE else HOLD_KILL)
 		var color: Color = Palette.SIDE[u.side]
 		_shots.append({"kind": "ring", "pos": u.pos, "size": u.radius * 2.4, "color": color, "age": 0.0, "time": 0.35})
 		for i in 12:
 			_emit(u.pos, Vector2.from_angle(randf() * TAU) * randf_range(50, 150), randf_range(0.35, 0.6), randf_range(2.0, 4.0), color.lightened(0.2), false, 160.0)
+
+
+## Shows the health actually lost, so overkill is left out. Your own losses are tinted red.
+func _add_number(u: SimUnit, damage: float) -> void:
+	var shown := roundi(damage)
+	if shown <= 0:
+		return
+	var top := u.radius * UnitView.DRAW_SCALE * 1.45 + 10.0
+	_numbers.append({
+		"text": str(shown),
+		"pos": _free_spot(u.pos + Vector2(randf_range(-12, 12), -top)),
+		"drift": randf_range(-14, 14),
+		"scale": lerpf(0.9, 1.7, minf(1.0, damage / NUMBER_BIG_DAMAGE)),
+		"color": Palette.HURT_FLASH if u.side == 0 else Color.WHITE,
+		"age": 0.0,
+	})
+
+
+## Moves a new number above any it would cover, so crowded melees stay readable.
+func _free_spot(at: Vector2) -> Vector2:
+	for attempt in NUMBER_STACK:
+		var clear := true
+		for number in _numbers:
+			var gap := (_number_point(number) - at).abs()
+			if gap.x < NUMBER_SPACING.x and gap.y < NUMBER_SPACING.y:
+				clear = false
+				break
+		if clear:
+			break
+		at.y -= NUMBER_SPACING.y
+	return at
+
+
+func _number_point(number: Dictionary) -> Vector2:
+	var t: float = number["age"] / NUMBER_TIME
+	return number["pos"] + Vector2(number["drift"] * t, -NUMBER_RISE * ease(t, 0.5))
 
 
 func _watch_blasts() -> void:
@@ -187,11 +287,151 @@ func _watch_blasts() -> void:
 			continue
 		var at: Vector2 = effect["pos"]
 		var radius := float(effect["radius"])
+		match effect["kind"]:
+			"bless":
+				_add_wave(at, radius, HOLY, -60.0)
+				continue
+			"shield":
+				_add_wave(at, radius, WARD, -30.0)
+				continue
+			"fear":
+				_add_wave(at, radius, TERROR, 0.0)
+				# It also goes off with nobody near, and then nothing should freeze.
+				if _sim.units.any(func(u: SimUnit) -> bool: return u.fear_left > 0.0):
+					_hold = maxf(_hold, HOLD_HIT)
+				continue
+			"charge":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 1.6, "color": Color.WHITE, "age": 0.0, "time": 0.35})
+				for i in 10:
+					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(60, 170), 0.45, randf_range(3.0, 5.0), DUST)
+				_hold = maxf(_hold, HOLD_BIG)
+				thumped.emit(at, 0.45, 170.0)
+				continue
+			"grow":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.6, "color": HOLY, "age": 0.0, "time": 0.4})
+				for i in 8:
+					_emit(at + Vector2(randf_range(-1, 1) * radius, radius), Vector2(0, randf_range(-120, -60)), 0.5, 2.5, HOLY)
+				continue
+			"energy":
+				_numbers.append({
+					"text": "+1", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE * 1.45 - 10.0), "drift": 0.0,
+					"scale": 1.4, "color": Palette.ENERGY.lightened(0.35), "age": 0.0,
+				})
+				for i in 8:
+					_emit(at, Vector2(randf_range(-30, 30), randf_range(-150, -70)), 0.6, 2.5, Palette.ENERGY.lightened(0.3))
+				continue
+			"capture":
+				_add_wave(at, radius, Palette.SIDE[effect["side"]], -50.0)
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -TowerView.RADIUS - 30.0), "text": "Tower taken!", "size": 22.0, "color": Palette.SIDE[effect["side"]].lightened(0.4), "age": 0.0, "time": 1.2})
+				continue
+			"tower_energy":
+				_add_tower_energy(at + TowerView.GEM, effect["side"], effect["amount"])
+				continue
+			"lightning":
+				_add_lightning(at, radius)
+				thumped.emit(at, 0.6, 260.0)
+				continue
+			"rally":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.8, "color": Color(Palette.ELITE, 0.5), "age": 0.0, "time": 0.4})
+				continue
+			"revive":
+				_add_revival(at, radius)
+				continue
+			"steal":
+				_numbers.append({
+					"text": "Stolen!", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE * 1.45 - 10.0), "drift": 0.0,
+					"scale": 1.0, "color": Palette.ENERGY.lightened(0.35), "age": 0.0,
+				})
+				for i in 8:
+					_emit(at, Vector2(randf_range(-60, 60), randf_range(-130, -50)), 0.5, 2.5, Palette.ENERGY.lightened(0.3))
+				continue
+			"hex":
+				_add_wave(at, radius * 3.0, HEX, -40.0)
+				_hold = maxf(_hold, HOLD_HIT)
+				continue
+			"mirror":
+				_add_wave(at, radius * 2.5, FROST, -40.0)
+				continue
+			"ward":
+				_add_wave(at, radius * 5.0, SOUL, -60.0)
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"shout":
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE * 1.45 - 24.0), "text": effect["text"], "size": 22.0, "color": Palette.CREAM, "age": 0.0, "time": SHOUT_TIME})
+				continue
+			"breath":
+				_add_breath(at, radius, effect["dir"], effect["angle"])
+				continue
+			"slam":
+				thumped.emit(at, 1.0, 700.0)
+				_hold = maxf(_hold, HOLD_BIG)
+				_add_wave(at, radius, Color.WHITE, 0.0)
+				for i in 30:
+					var out := Vector2.from_angle(randf() * TAU)
+					_emit(at + out * radius * 0.3, out * Vector2(1.0, 0.5) * randf_range(120, 380), randf_range(0.4, 0.8), randf_range(4.0, 8.0), DUST)
+				continue
+			"explosion":
+				_hold = maxf(_hold, HOLD_BIG)
+				thumped.emit(at, 0.75, radius * 3.5)
+			"splash":
+				thumped.emit(at, 0.25, radius * 2.0)
 		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
 		for i in 8:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
 		for i in 16:
 			_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(2.0, 5.0) * radius, randf_range(0.25, 0.5), 2.5, Palette.EXPLOSION.lightened(0.25), true, 200.0)
+
+
+## Dust thrown up all around something heavy that just landed.
+func add_landing(at: Vector2, radius: float) -> void:
+	_shots.append({"kind": "wave", "pos": at, "size": radius, "color": DUST, "age": 0.0, "time": 0.6})
+	for i in 34:
+		var out := Vector2.from_angle(randf() * TAU)
+		_emit(at + out * radius * 0.2, out * Vector2(1.0, 0.5) * randf_range(120, 380), randf_range(0.4, 0.85), randf_range(3.0, 7.0), DUST)
+
+
+func _add_tower_energy(from: Vector2, side: int, amount: float) -> void:
+	_numbers.append({"text": "+%s" % EnergyTower.number_text(amount), "pos": from + Vector2(0, -20), "drift": 0.0, "scale": 1.4, "color": Palette.ENERGY.lightened(0.35), "age": 0.0})
+	for i in 5:
+		_shots.append({"kind": "mote", "pos": from, "end": ENERGY_BARS[side] + Vector2(randf_range(-60, 60), 0), "size": randf_range(3.0, 4.5), "color": Palette.ENERGY, "age": -0.05 * i, "time": 0.7})
+
+
+## A ground wave out to `radius`, with sparks that rise at `lift`.
+func _add_wave(at: Vector2, radius: float, color: Color, lift: float) -> void:
+	_shots.append({"kind": "wave", "pos": at, "size": radius, "color": color, "age": 0.0, "time": 0.6})
+	for i in 18:
+		var spot := Vector2.from_angle(TAU * i / 18.0) * radius
+		_emit(at + spot * 0.5, spot * 1.4 + Vector2(0, lift), randf_range(0.4, 0.7), randf_range(2.0, 3.5), color)
+
+
+func _add_breath(at: Vector2, reach: float, dir: Vector2, half: float) -> void:
+	_hold = maxf(_hold, HOLD_BIG)
+	_shots.append({"kind": "scorch", "pos": at, "dir": dir, "angle": half, "size": reach, "color": FIRE, "age": 0.0, "time": 0.6})
+	for i in 70:
+		var ray := dir.rotated(randf_range(-half, half))
+		var color := FIRE.lerp(Color(1.0, 0.9, 0.4), randf())
+		# Particles slow down by a factor of e every third of a second, so three times the reach gets them to the end.
+		_emit(at + ray * 30.0, ray * reach * randf_range(1.0, 3.0), randf_range(0.4, 0.8), randf_range(4.0, 9.0), color)
+
+
+func _add_lightning(at: Vector2, radius: float) -> void:
+	_hold = maxf(_hold, HOLD_BIG)
+	var points := PackedVector2Array([at])
+	while points[-1].y > -20.0:
+		points.append(points[-1] + Vector2(randf_range(-26, 26), randf_range(-46, -24)))
+	_shots.append({"kind": "lightning", "pos": at, "points": points, "size": radius, "color": LIGHTNING, "age": 0.0, "time": 0.35})
+	_shots.append({"kind": "ring", "pos": at, "size": radius * 3.0, "color": LIGHTNING, "age": 0.0, "time": 0.35})
+	for i in 14:
+		_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(90, 260), randf_range(0.2, 0.4), 2.0, LIGHTNING.lightened(0.3), true, 200.0)
+
+
+## A pillar of fire around a unit that refuses to die.
+func _add_revival(at: Vector2, radius: float) -> void:
+	_hold = maxf(_hold, HOLD_BIG)
+	_shots.append({"kind": "deploy", "pos": at + Vector2(0, radius), "size": radius * 2.2, "color": Palette.EXPLOSION, "age": 0.0, "time": 0.8})
+	for i in 26:
+		var offset := Vector2(randf_range(-1, 1), randf_range(-0.2, 0.8)) * radius * 1.6
+		_emit(at + offset, Vector2(randf_range(-25, 25), randf_range(-190, -70)), randf_range(0.5, 0.95), randf_range(2.5, 5.0), Palette.EXPLOSION.lightened(randf() * 0.35))
 
 
 func _emit(at: Vector2, velocity: Vector2, life: float, size: float, color: Color, streak := false, gravity := 0.0) -> void:
@@ -210,6 +450,11 @@ func _emit(at: Vector2, velocity: Vector2, life: float, size: float, color: Colo
 func _draw() -> void:
 	if _sim == null:
 		return
+	for u in _sim.units:
+		if u.is_alive() and u.breath_windup > 0.0:
+			_draw_breath_warning(u)
+		if u.is_alive() and u.warded:
+			_draw_tethers(u)
 	for shot in _shots:
 		_draw_shot(shot)
 	for p: BattleSim.Projectile in _tracked:
@@ -221,6 +466,52 @@ func _draw() -> void:
 			_draw_taper(p.pos, p.pos - p.velocity * 0.07, p.size * 0.6, color)
 		else:
 			draw_circle(p.pos, p.size * (0.4 + 0.6 * fade), color, true, -1.0, true)
+	for number in _numbers:
+		_draw_number(number)
+
+
+## Where the fire is about to go, filling up as the dragon draws breath.
+func _draw_breath_warning(u: SimUnit) -> void:
+	var cfg: Dictionary = u.def["breath"]
+	var half := deg_to_rad(float(cfg["angle"])) * 0.5
+	var filled := 1.0 - u.breath_windup / float(cfg["windup"])
+	draw_colored_polygon(_cone(u.pos, u.breath_dir, half, float(cfg["range"])), Color(FIRE, 0.16))
+	draw_colored_polygon(_cone(u.pos, u.breath_dir, half, float(cfg["range"]) * maxf(0.05, filled)), Color(FIRE, 0.22))
+
+
+func _cone(at: Vector2, dir: Vector2, half: float, reach: float) -> PackedVector2Array:
+	var points := PackedVector2Array([at])
+	for i in 13:
+		points.append(at + dir.rotated(lerpf(-half, half, i / 12.0)) * reach)
+	return points
+
+
+## Threads of soul light from the things that guard a unit.
+func _draw_tethers(u: SimUnit) -> void:
+	for a in _sim.units:
+		if a.owner_uid != u.uid or not a.is_alive() or a.def_id != "soul_candle":
+			continue
+		var points := PackedVector2Array()
+		var normal := (u.pos - a.pos).normalized().orthogonal()
+		for i in 25:
+			var s := i / 24.0
+			points.append(a.pos.lerp(u.pos, s) + normal * sin(s * 14.0 - _sim.tick * 0.35) * 5.0 * sin(PI * s))
+		draw_polyline(points, Color(SOUL, 0.25), 6.0, true)
+		draw_polyline(points, Color(SOUL, 0.85), 1.5, true)
+
+
+## Pops in oversized, settles, then floats up and fades over its second half.
+func _draw_number(number: Dictionary) -> void:
+	var age: float = number["age"]
+	var t := age / NUMBER_TIME
+	var fade := minf(1.0, (1.0 - t) * 2.0)
+	var pop := 1.0 + 0.5 * (1.0 - minf(1.0, age / NUMBER_POP_TIME))
+	var color: Color = number["color"]
+	var font := ThemeDB.fallback_font
+	draw_set_transform(_number_point(number), 0.0, Vector2.ONE * number["scale"] * pop)
+	draw_string_outline(font, Vector2(-30, 0), number["text"], HORIZONTAL_ALIGNMENT_CENTER, 60, NUMBER_FONT_SIZE, 5, Color(0, 0, 0, 0.8 * fade))
+	draw_string(font, Vector2(-30, 0), number["text"], HORIZONTAL_ALIGNMENT_CENTER, 60, NUMBER_FONT_SIZE, Color(color, fade))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_shot(shot: Dictionary) -> void:
@@ -240,17 +531,42 @@ func _draw_shot(shot: Dictionary) -> void:
 			_draw_taper(neck, pos + dir * size * 0.5, size * 0.24, Color(color, 0.6 * fade))
 		"ring":
 			draw_arc(pos, size * (0.4 + 0.6 * ease(t, 0.4)), 0.0, TAU, 32, Color(color, color.a * fade), 1.0 + 2.5 * fade, true)
+		"wave":
+			var reach := size * ease(t, 0.35)
+			draw_circle(pos, reach, Color(color, 0.22 * fade), true, -1.0, true)
+			draw_arc(pos, reach, 0.0, TAU, 48, Color(color, fade), 1.5 + 4.0 * fade, true)
+		"mote":
+			if t > 0.0:
+				var path := pos.lerp(shot["end"], ease(t, 1.8)) - Vector2(0, 30.0 * sin(PI * t))
+				var behind := pos.lerp(shot["end"], ease(maxf(0.0, t - 0.08), 1.8)) - Vector2(0, 30.0 * sin(PI * maxf(0.0, t - 0.08)))
+				_draw_taper(path, behind, size, Color(color, 0.45))
+				draw_circle(path, size * 1.8, Color(color, 0.3), true, -1.0, true)
+				draw_circle(path, size * 0.8, color.lightened(0.55), true, -1.0, true)
 		"flash":
 			for i in 2:
 				var arm := Vector2.from_angle(shot["spin"] + i * PI * 0.5) * size * (0.6 + 0.4 * t)
 				_draw_taper(pos, pos + arm, size * 0.22 * fade, Color(color, fade))
 				_draw_taper(pos, pos - arm, size * 0.22 * fade, Color(color, fade))
 			draw_circle(pos, size * 0.35 * fade, Color(1, 1, 1, fade), true, -1.0, true)
+		"scorch":
+			draw_colored_polygon(_cone(pos, shot["dir"], shot["angle"], size * ease(t, 0.3) + 1.0), Color(color, 0.45 * fade))
+		"shout":
+			var font := UiKit.heading_font
+			var line: String = shot["text"]
+			var width := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size)).x
+			# Stays on screen for bosses near the edge.
+			var from := Vector2(clampf(pos.x - width * 0.5, 12.0, 1268.0 - width), pos.y - 10.0 * ease(t, 0.3))
+			var solid := minf(1.0, fade * 4.0)
+			draw_string_outline(font, from, line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), 7, Color(0, 0, 0, 0.8 * solid))
+			draw_string(font, from, line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size), Color(color, solid))
 		"blast":
 			var spread := ease(t, 0.3)
 			draw_circle(pos, size * spread, Color(color, 0.35 * fade), true, -1.0, true)
 			draw_circle(pos, size * 0.6 * spread, Color(1.0, 0.9, 0.6, 0.8 * fade * fade), true, -1.0, true)
 			draw_arc(pos, size * spread, 0.0, TAU, 40, Color(color.lightened(0.3), fade), 1.0 + 4.0 * fade, true)
+		"lightning":
+			draw_polyline(shot["points"], Color(color, 0.35 * fade), 12.0, true)
+			draw_polyline(shot["points"], Color(1, 1, 1, fade), 1.0 + 3.0 * fade, true)
 		"deploy":
 			_draw_beam(pos, size * (1.1 - 0.7 * t), Color(color, 0.75 * fade))
 			_draw_ground_ring(pos, size * (0.6 + 1.7 * ease(t, 0.4)), Color(color, fade), 1.0 + 3.0 * fade)
@@ -338,9 +654,10 @@ func _draw_projectile(p: BattleSim.Projectile, info: Dictionary) -> void:
 			draw_circle(tip, 6.0, Color(0.15, 0.15, 0.15), true, -1.0, true)
 			draw_circle(tip + Vector2(-2, -2), 1.8, Color(1, 1, 1, 0.45), true, -1.0, true)
 			draw_circle(tip + Vector2(3, -6), 2.5, Palette.EXPLOSION, true, -1.0, true)
-		"bolt":
-			_draw_taper(tip, tip - dir * minf(flown, 46.0), 4.5, Color(BOLT, 0.55))
-			draw_circle(tip, 8.0, Color(BOLT, 0.35), true, -1.0, true)
+		"bolt", "frost", "poison", "fire":
+			var glow: Color = ORBS[info["kind"]]
+			_draw_taper(tip, tip - dir * minf(flown, 46.0), 4.5, Color(glow, 0.55))
+			draw_circle(tip, 8.0, Color(glow, 0.35), true, -1.0, true)
 			draw_circle(tip, 4.0, Color.WHITE, true, -1.0, true)
 		_:
 			var shaft := 22.0 if info["kind"] == "spear" else 14.0

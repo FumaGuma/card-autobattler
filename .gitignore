@@ -1,2 +1,7 @@
 .godot/
 *.tmp
+/build/
+*.apk
+*.apk.idsig
+*.keystore
+*.jks

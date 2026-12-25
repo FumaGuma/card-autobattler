@@ -2,8 +2,9 @@ class_name BattleSim
 extends RefCounted
 ## Deterministic battle simulation. Same defs, decks and seed always give the same result.
 ## Rendering reads this state; it never writes to it.
-## Each card deploys once. A side loses when it has no units on the field and no cards left.
+## Each card deploys once. A side loses when it has no cards left and nobody on the field who can fight or heal.
 
+const EnergyTower := preload("res://sim/energy_tower.gd")
 const TICK_RATE := 20
 const DT := 1.0 / TICK_RATE
 const FIELD := Rect2(70, 160, 1140, 440)
@@ -18,6 +19,20 @@ const FRONT_LINE_OFFSET := 80.0
 const SPLASH_FACTOR := 0.6
 const SUMMON_RING := 26.0
 const HEALER_FOLLOW_GAP := 60.0
+## How far an escort walks ahead of the ally it follows, and how close others have to be to count as that ally's group.
+const ESCORT_LEAD := 25.0
+const ESCORT_CROWD := 150.0
+const POISON_TICK := 0.5
+## Growing units also get bigger, up to this multiple of their normal size.
+const GROW_SIZE_STEP := 1.06
+const GROW_SIZE_MAX := 1.7
+## Armor never blocks a hit completely.
+const ARMOR_MIN_DAMAGE := 1.0
+const TOAD_SPEED := 26.0
+## How far the edge units of a ward stand from the top and bottom of the field.
+const WARD_EDGE := 50.0
+## How far into the tower's ring units walk to take it, as a share of its radius.
+const TOWER_STAND := 0.65
 
 enum Result { ONGOING = -1, PLAYER = 0, ENEMY = 1, DRAW = 2 }
 
@@ -36,8 +51,12 @@ var rng := RandomNumberGenerator.new()
 var sides: Array[SideState] = []
 var units: Array[SimUnit] = []
 var projectiles: Array[Projectile] = []
-## {"kind": "explosion" | "splash", "pos": Vector2, "radius": float, "tick": int}. Visual only.
+## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
+## shield, fear, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
+## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side").
 var effects: Array[Dictionary] = []
+## Null in battles without one.
+var tower: EnergyTower
 var tick := 0
 var winner: int = Result.ONGOING
 var seed_value := 0
@@ -47,15 +66,26 @@ var _next_uid := 1
 var _pending_spawns: Array[Dictionary] = []
 
 
-func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_a := 1.0, regen_b := 1.0) -> void:
+func setup(p_defs: Dictionary, deck_a: Array, deck_b: Array, p_seed: int, regen_a := 1.0, regen_b := 1.0, relics_a := {}, relics_b := {}, tower_cfg := {}) -> void:
 	defs = p_defs
 	seed_value = p_seed
 	rng.seed = p_seed
+	if not tower_cfg.is_empty():
+		tower = EnergyTower.new().setup(tower_cfg, FIELD.get_center())
 	var decks := [deck_a, deck_b]
 	var regens := [regen_a, regen_b]
+	var relics := [relics_a, relics_b]
 	for side in 2:
 		var state := SideState.new()
 		state.setup(side, decks[side], rng, START_ENERGY, regens[side])
+		state.relics = relics[side]
+		state.energy = maxf(state.energy, state.relic("start_energy"))
+		state.storm_timer = state.relic("storm_interval")
+		state.moon_timer = state.relic("moon_interval")
+		state.moon_damage = state.relic("moon_damage")
+		for id in state.draw_pile:
+			if state.relic_covers("moon_faction", defs[id]):
+				state.moon_damage += state.relic("moon_per_card")
 		_order_by_keywords(state)
 		sides.append(state)
 
@@ -66,6 +96,8 @@ func step() -> void:
 	tick += 1
 	for state in sides:
 		_update_side(state)
+		_update_relics(state)
+	_update_tower()
 	_flush_spawns()
 	for u in units:
 		u.prev_pos = u.pos
@@ -73,6 +105,7 @@ func step() -> void:
 		if u.is_alive():
 			_think(u)
 	_separate()
+	_keep_off_tower()
 	_update_projectiles()
 	_flush_spawns()
 	_cleanup()
@@ -104,6 +137,33 @@ func army_value(side: int) -> int:
 	for id in sides[side].draw_pile:
 		total += float(defs[id].get("cost", 0))
 	return int(total)
+
+
+## Energy a side pays for a card, after relics.
+func card_cost(side: int, id: String) -> float:
+	var cost := float(defs[id]["cost"])
+	var state := sides[side]
+	if cost <= state.relic("cheap_cost"):
+		# Never below 1, and cards that cost less than that keep their cost.
+		return maxf(minf(cost, 1.0), cost - state.relic("cheap_discount"))
+	return cost
+
+
+## Damage of the unit's next normal hit, with everything it has gained and the aura it stands in.
+func attack_damage(u: SimUnit) -> float:
+	return (float(u.def.get("damage", 0.0)) + u.bonus_damage) * u.power * (1.0 + float(aura_at(u)["damage_bonus"]) + u.bless)
+
+
+## Seconds between the unit's attacks at its current pace.
+func attack_interval(u: SimUnit) -> float:
+	var pace := u.slow_factor if u.slow_left > 0.0 else 1.0
+	if is_hasted(u):
+		pace *= 1.0 + sides[u.side].relic("haste_bonus")
+	return _attack_cooldown(u) / pace
+
+
+func is_hasted(u: SimUnit) -> bool:
+	return sides[u.side].haste_left > 0.0
 
 
 func dispose() -> void:
@@ -140,13 +200,70 @@ func _update_side(state: SideState) -> void:
 	if id.is_empty():
 		return
 	state.energy = minf(state.max_energy, state.energy + state.regen * DT)
-	var cost: float = defs[id]["cost"]
+	var cost := card_cost(state.side, id)
 	if state.energy < cost:
 		return
 	state.energy -= cost
 	state.draw_pile.pop_front()
 	state.discard.append(id)
-	_spawn(id, state.side)
+	var copies := 1
+	if state.double_next > 0:
+		state.double_next -= 1
+		copies = 2
+	if state.discard.size() <= int(state.relic("echo_cards")):
+		copies += 1
+		state.note_relic("echo_cards")
+	for i in copies:
+		_spawn(id, state.side)
+	if state.relic("haste_time") > 0.0:
+		_rally(state)
+
+
+## Relic effects that run on a clock.
+func _update_relics(state: SideState) -> void:
+	state.haste_left = maxf(0.0, state.haste_left - DT)
+	state.storm_timer = _tick_lightning(state, "storm_interval", state.storm_timer, state.relic("storm_damage"), "bottled_storm")
+	state.moon_timer = _tick_lightning(state, "moon_interval", state.moon_timer, state.moon_damage, "witching_moon")
+
+
+## Counts down to a relic's next lightning strike on the healthiest enemy. Returns the time left.
+func _tick_lightning(state: SideState, key: String, left: float, damage: float, source_id: String) -> float:
+	if state.relic(key) <= 0.0:
+		return left
+	left -= DT
+	if left > 0.0:
+		return left
+	var target := _healthiest_enemy(state.side)
+	if target == null:
+		return left
+	state.note_relic(key)
+	_add_effect("lightning", target.pos, target.radius)
+	_damage(target, damage, source_id)
+	return state.relic(key)
+
+
+## The whole side attacks faster for a moment.
+func _rally(state: SideState) -> void:
+	state.haste_left = state.relic("haste_time")
+	state.note_relic("haste_time")
+	for u in units:
+		if u.side == state.side and u.is_alive():
+			_add_effect("rally", u.pos, u.radius)
+
+
+## HP, damage and size bonuses a unit gets from its side's relics when it arrives.
+func _apply_relic_stats(u: SimUnit) -> void:
+	var state := sides[u.side]
+	var bonus := 0.0
+	var big_cost := state.relic("big_cost")
+	if big_cost > 0.0 and float(u.def.get("cost", 0)) >= big_cost:
+		bonus += state.relic("big_bonus")
+		u.radius *= 1.2
+	if state.deck_size <= int(state.relic("lean_deck")):
+		bonus += state.relic("lean_bonus")
+	u.power = 1.0 + bonus
+	u.max_hp *= u.power
+	u.hp = u.max_hp
 
 
 func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit:
@@ -159,8 +276,11 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 	u.max_hp = u.def["hp"]
 	u.hp = u.max_hp
 	u.radius = 12.0 * float(u.def.get("scale", 1.0))
+	_apply_relic_stats(u)
 	if at == Vector2.INF:
 		var x: float = FIELD.position.x + 30.0 if side == 0 else FIELD.end.x - 30.0
+		if u.def.get("deploy_at", "") == "front":
+			x = FIELD.get_center().x - _forward(side) * FRONT_LINE_OFFSET
 		u.pos = Vector2(x, FIELD.get_center().y + rng.randf_range(-SPAWN_SPREAD, SPAWN_SPREAD))
 	else:
 		u.pos = _clamp_to_field(at, u.radius)
@@ -170,22 +290,37 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 	var spawner: Dictionary = u.def.get("spawner", {})
 	if not spawner.is_empty():
 		u.spawn_timer = float(spawner["interval"])
+	if u.def.has("energy"):
+		u.energy_timer = float(u.def["energy"]["interval"])
+	if u.def.has("hatch"):
+		u.hatch_left = float(u.def["hatch"]["time"])
+	if u.def.has("breath"):
+		u.breath_timer = float(u.def["breath"]["first"])
+	var pulse: Dictionary = u.def.get("pulse", {})
+	u.pulse_timer = float(pulse.get("first", 0.0))
 	units.append(u)
 	_stat(id, "deployed", 1.0)
 	var on_deploy: Dictionary = u.def.get("on_deploy", {})
 	if on_deploy.has("summon"):
 		_summon(u, on_deploy["summon"])
+	if on_deploy.has("double_next"):
+		sides[side].double_next += int(on_deploy["double_next"])
+	if on_deploy.has("avenge"):
+		var fallen := sides[side].fallen
+		if fallen > 0:
+			_grow(u, on_deploy["avenge"], fallen)
 	return u
 
 
-func _summon(source: SimUnit, cfg: Dictionary) -> void:
-	var count := int(cfg.get("count", 1))
+func _summon(source: SimUnit, cfg: Dictionary, at := Vector2.INF) -> void:
+	var center := source.pos if at == Vector2.INF else at
+	var count := int(cfg.get("count", 1)) + int(sides[source.side].relic("extra_summons"))
 	for i in count:
 		var angle := TAU * i / count + 0.5
 		_pending_spawns.append({
 			"id": cfg["unit"],
 			"side": source.side,
-			"pos": source.pos + Vector2(cos(angle), sin(angle)) * SUMMON_RING,
+			"pos": center + Vector2(cos(angle), sin(angle)) * SUMMON_RING,
 			"owner": source.uid,
 		})
 
@@ -195,16 +330,41 @@ func _flush_spawns() -> void:
 		var batch := _pending_spawns.duplicate()
 		_pending_spawns.clear()
 		for spawn: Dictionary in batch:
-			_spawn(spawn["id"], spawn["side"], spawn["pos"], spawn["owner"])
+			var u := _spawn(spawn["id"], spawn["side"], spawn["pos"], spawn["owner"])
+			if spawn.has("mirror_hp"):
+				u.mirrored = true
+				u.max_hp *= float(spawn["mirror_hp"])
+				u.hp = u.max_hp
 
 
 func _think(u: SimUnit) -> void:
-	u.cooldown = maxf(0.0, u.cooldown - DT)
+	if u.air_left > 0.0:
+		_fly(u)
+		return
+	_tick_poison(u)
+	if not u.is_alive() or _tick_hatch(u):
+		return
+	if u.warded and tick > u.warded_at and _count_summons(u, _ward_unit(u)) == 0:
+		u.warded = false
+	var pace := _tick_slow(u)
+	if u.hex_left > 0.0:
+		_hop_about(u, pace)
+		return
+	var state := sides[u.side]
+	var tempo := 1.0 + state.relic("haste_bonus") if is_hasted(u) else 1.0
+	u.cooldown = maxf(0.0, u.cooldown - DT * pace * tempo)
 	_tick_spawner(u)
-	var speed: float = u.def["speed"]
+	_tick_pulse(u)
+	_tick_energy(u)
+	var speed: float = u.def["speed"] * pace
 	var temperament: String = u.def.get("temperament", "aggressive")
 
-	if temperament == "scared" and not _aura_at(u)["fearless"]:
+	if u.fear_left > 0.0:
+		u.fear_left -= DT
+		if _panic(u, speed):
+			return
+
+	if temperament == "scared" and not aura_at(u)["fearless"]:
 		var threat := _nearest_enemy_to(u.pos, u.side, float(u.def.get("flee_radius", 0.0)))
 		if threat:
 			var away := (u.pos - threat.pos).normalized() + Vector2(-_forward(u.side) * 0.5, 0.0)
@@ -216,9 +376,18 @@ func _think(u: SimUnit) -> void:
 	if u.def.has("heal"):
 		_think_healer(u, speed)
 		return
-	if temperament == "guardian" and _think_guardian(u, speed):
+	if temperament == "escort" and _think_escort(u, speed):
+		return
+	if not _can_fight(u):
+		u.state = SimUnit.State.IDLE
 		return
 
+	if u.def.has("breath") and _think_breath(u):
+		return
+	if _wants_tower(u):
+		u.target = null
+		_approach_tower(u, speed)
+		return
 	var target := _pick_target(u)
 	if target == null:
 		u.target = null
@@ -239,6 +408,7 @@ func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:
 		if u.cooldown <= 0.0:
 			_attack(u, target)
 			u.cooldown = _attack_cooldown(u)
+			u.run_up = 0.0
 	elif u.def.get("temperament", "") == "turret":
 		u.state = SimUnit.State.IDLE
 		u.facing = 1 if target.pos.x >= u.pos.x else -1
@@ -247,20 +417,81 @@ func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:
 		_move(u, (target.pos - u.pos).normalized(), speed)
 
 
-## Stays beside the side's most expensive unit and attacks whatever comes near it.
-## Returns false when there is nothing to guard, so the unit fights normally.
-func _think_guardian(u: SimUnit, speed: float) -> bool:
-	var ward := _ward(u)
-	if ward == null:
+func _update_tower() -> void:
+	if tower == null:
+		return
+	if tower.contest(_count_at_tower(0), _count_at_tower(1), DT):
+		effects.append({"kind": "capture", "pos": tower.pos, "radius": tower.radius, "tick": tick, "side": tower.owner})
+	if tower.owner == EnergyTower.NOBODY:
+		return
+	var state := sides[tower.owner]
+	tower.energy_timer -= DT
+	if tower.energy_timer > 0.0 or state.draw_pile.is_empty():
+		return
+	tower.energy_timer = tower.interval
+	state.energy = minf(state.max_energy, state.energy + tower.amount)
+	effects.append({"kind": "tower_energy", "pos": tower.pos, "radius": EnergyTower.SIZE, "tick": tick, "side": tower.owner, "amount": tower.amount})
+
+
+## Units that count toward holding the tower. Decoys, eggs, toads and whoever is in the air don't.
+func _count_at_tower(side: int) -> int:
+	var count := 0
+	for u in units:
+		if u.side == side and u.is_alive() and _can_fight(u) and u.hex_left <= 0.0 and u.air_left <= 0.0 and u.pos.distance_to(tower.pos) <= tower.radius:
+			count += 1
+	return count
+
+
+## Melee fighters go and take a tower their side doesn't hold, unless there is somebody to fight first.
+## Archers, bosses, escorts and those who hunt the back row keep to their own plans.
+func _wants_tower(u: SimUnit) -> bool:
+	if tower == null or tower.owner == u.side or not u.def.get("temperament", "aggressive") in ["aggressive", "berserker"]:
 		return false
-	var threat := _nearest_enemy_to(ward.pos, u.side, float(u.def.get("guard_radius", 120.0)))
-	if threat:
-		_engage(u, threat, speed)
+	if _is_ranged(u) or u.def.has("boss") or u.def.get("self_destruct", false) or u.def.get("targeting", "") == "backline":
+		return false
+	return _nearest_enemy_to(u.pos, u.side, float(u.def["aggro"])) == null \
+		and _nearest_enemy_to(tower.pos, u.side, tower.radius) == null and _taunter_near(u) == null
+
+
+func _approach_tower(u: SimUnit, speed: float) -> void:
+	if u.pos.distance_to(tower.pos) <= tower.radius * TOWER_STAND:
+		u.state = SimUnit.State.IDLE
+		return
+	u.state = SimUnit.State.MOVE
+	_move(u, (tower.pos - u.pos).normalized(), speed)
+
+
+## Turns a step into the tower into one along its wall.
+func _around_tower(u: SimUnit, dir: Vector2) -> Vector2:
+	if tower == null:
+		return dir
+	var inward := tower.pos - u.pos
+	if inward.length() > EnergyTower.SIZE + u.radius + 3.0 or dir.dot(inward) <= 0.0:
+		return dir
+	var along := inward.normalized().orthogonal()
+	return along if dir.dot(along) >= 0.0 else -along
+
+
+## Walks in the thick of its army, so its aura or pulse reaches as many allies as it can. It never goes looking
+## for a fight, but hits back at enemies in its reach. Returns false when it is on its own, so it fights normally.
+func _think_escort(u: SimUnit, speed: float) -> bool:
+	var leader := _thickest_ally(u, _escort_reach(u))
+	if leader == null:
+		return false
+	var foe := _nearest_enemy_to(u.pos, u.side, INF)
+	if foe and u.pos.distance_to(foe.pos) - foe.radius - u.radius <= float(u.def["range"]):
+		_engage(u, foe, speed)
 		return true
 	u.target = null
-	var spot := ward.pos + Vector2(_forward(u.side) * (ward.radius + u.radius + 6.0), 0.0)
-	_walk_to(u, spot, speed)
+	_walk_to(u, leader.pos + Vector2(_forward(u.side) * ESCORT_LEAD, 0.0), speed)
 	return true
+
+
+## How far an escort's aura or pulse carries. Drums reach the whole field (radius 0), so they just follow the crowd.
+func _escort_reach(u: SimUnit) -> float:
+	var source: Dictionary = u.def.get("aura", u.def.get("pulse", {}))
+	var radius := float(source.get("radius", 0.0))
+	return radius if radius > 0.0 else ESCORT_CROWD
 
 
 func _think_healer(u: SimUnit, speed: float) -> void:
@@ -273,7 +504,7 @@ func _think_healer(u: SimUnit, speed: float) -> void:
 			u.facing = 1 if patient.pos.x >= u.pos.x else -1
 			if u.cooldown <= 0.0:
 				u.attack_count += 1
-				_heal(u, patient, float(u.def["heal"]))
+				_heal(u, patient, float(u.def["heal"]) * u.power)
 				u.cooldown = _attack_cooldown(u)
 		else:
 			u.state = SimUnit.State.MOVE
@@ -302,14 +533,18 @@ func _walk_to(u: SimUnit, spot: Vector2, speed: float) -> void:
 	_move(u, (spot - u.pos).normalized(), speed)
 
 
-## Prefers enemies inside aggro range by the unit's targeting rule; falls back to the nearest enemy anywhere.
+## Taunting enemies in reach come first, then enemies inside aggro range by the unit's targeting rule,
+## then the nearest enemy anywhere.
 func _pick_target(u: SimUnit) -> SimUnit:
+	var bait := _taunter_near(u)
+	if bait:
+		return bait
 	var aggro: float = u.def["aggro"]
 	var rule: String = u.def.get("targeting", "nearest")
 	var best: SimUnit = null
 	var best_score := INF
 	for e in units:
-		if e.side == u.side or not e.is_alive():
+		if e.side == u.side or not e.is_exposed():
 			continue
 		var dist := u.pos.distance_to(e.pos)
 		if dist > aggro:
@@ -322,6 +557,8 @@ func _pick_target(u: SimUnit) -> SimUnit:
 				score -= e.hp * 10000.0
 			"backline":
 				score += 0.0 if _is_ranged(e) else 100000.0
+			"crowd":
+				score -= _crowd_around(e, float(u.def.get("splash", 50.0))) * 10000.0
 		if score < best_score:
 			best_score = score
 			best = e
@@ -330,15 +567,47 @@ func _pick_target(u: SimUnit) -> SimUnit:
 	return _nearest_enemy_to(u.pos, u.side, INF)
 
 
+## How many of a unit's own side stand within `radius` of it.
+func _crowd_around(u: SimUnit, radius: float) -> int:
+	var count := 0
+	for a in units:
+		if a != u and a.side == u.side and a.is_exposed() and a.pos.distance_to(u.pos) <= radius:
+			count += 1
+	return count
+
+
 func _nearest_enemy_to(point: Vector2, side: int, radius: float) -> SimUnit:
 	var best: SimUnit = null
 	var best_dist := radius
 	for e in units:
-		if e.side == side or not e.is_alive():
+		if e.side == side or not e.is_exposed():
 			continue
 		var dist := point.distance_to(e.pos)
 		if dist < best_dist:
 			best_dist = dist
+			best = e
+	return best
+
+
+func _taunter_near(u: SimUnit) -> SimUnit:
+	var best: SimUnit = null
+	var best_dist := INF
+	for e in units:
+		if e.side == u.side or not e.is_exposed() or not e.def.has("taunt") or e.hex_left > 0.0:
+			continue
+		var dist := u.pos.distance_to(e.pos)
+		if dist <= float(e.def["taunt"]) and dist < best_dist:
+			best_dist = dist
+			best = e
+	return best
+
+
+func _healthiest_enemy(side: int) -> SimUnit:
+	var best: SimUnit = null
+	for e in units:
+		if e.side == side or not e.is_exposed():
+			continue
+		if best == null or e.hp > best.hp:
 			best = e
 	return best
 
@@ -352,6 +621,20 @@ func _nearest_ally(u: SimUnit) -> SimUnit:
 		var dist := u.pos.distance_to(a.pos)
 		if dist < best_dist:
 			best_dist = dist
+			best = a
+	return best
+
+
+## The ally with the most of its side around it, and the nearest of those. Other escorts don't count, or two would follow each other.
+func _thickest_ally(u: SimUnit, radius: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_score := -INF
+	for a in units:
+		if a == u or a.side != u.side or not a.is_alive() or a.def.get("temperament", "") == "escort":
+			continue
+		var score := _crowd_around(a, radius) * 10000.0 - u.pos.distance_to(a.pos)
+		if score > best_score:
+			best_score = score
 			best = a
 	return best
 
@@ -371,34 +654,31 @@ func _most_injured_ally(u: SimUnit, radius: float) -> SimUnit:
 	return best
 
 
-func _ward(u: SimUnit) -> SimUnit:
-	var best: SimUnit = null
-	var best_cost := -1.0
-	for a in units:
-		if a == u or a.side != u.side or not a.is_alive():
-			continue
-		if a.def.get("temperament", "") == "guardian":
-			continue
-		var cost := float(a.def.get("cost", 0))
-		if cost > best_cost:
-			best_cost = cost
-			best = a
-	return best
-
-
 func _is_ranged(u: SimUnit) -> bool:
 	return u.def.has("projectile") or u.def.has("heal")
 
 
+func _in_faction(u: SimUnit, faction: String) -> bool:
+	return u.def.get("factions", []).has(faction)
+
+
+## Decoys like the Scarecrow have no attack and nothing to heal with.
+func _can_fight(u: SimUnit) -> bool:
+	return u.def.has("heal") or float(u.def.get("damage", 0.0)) > 0.0
+
+
 ## Strongest aura covering the unit: {"damage_bonus": float, "fearless": bool}. Auras do not stack.
-func _aura_at(u: SimUnit) -> Dictionary:
+## An aura with a "faction" only covers units of that faction.
+func aura_at(u: SimUnit) -> Dictionary:
 	var bonus := 0.0
 	var fearless := false
 	for a in units:
-		if a.side != u.side or not a.is_alive() or not a.def.has("aura"):
+		if a.side != u.side or not a.is_alive() or not a.def.has("aura") or a.hex_left > 0.0:
 			continue
 		var aura: Dictionary = a.def["aura"]
 		if a.pos.distance_to(u.pos) > float(aura["radius"]):
+			continue
+		if aura.has("faction") and not _in_faction(u, aura["faction"]):
 			continue
 		bonus = maxf(bonus, float(aura.get("damage_bonus", 0.0)))
 		fearless = fearless or bool(aura.get("fearless", false))
@@ -420,44 +700,348 @@ func _tick_spawner(u: SimUnit) -> void:
 	if u.spawn_timer > 0.0:
 		return
 	u.spawn_timer = float(cfg["interval"])
-	if _count_summons(u) >= int(cfg["max"]):
+	var extra := int(sides[u.side].relic("extra_summons"))
+	var room := int(cfg["max"]) + extra - _count_summons(u, cfg["unit"])
+	for i in mini(1 + extra, room):
+		_pending_spawns.append({
+			"id": cfg["unit"],
+			"side": u.side,
+			"pos": u.pos + Vector2(_forward(u.side) * (u.radius + 14.0), i * SUMMON_RING),
+			"owner": u.uid,
+		})
+
+
+## Every few seconds, scares nearby enemies or shields nearby allies. Fear goes off on time even with nobody near;
+## the others wait until they would do something.
+func _tick_pulse(u: SimUnit) -> void:
+	var cfg: Dictionary = u.def.get("pulse", {})
+	if cfg.is_empty():
 		return
-	_pending_spawns.append({
-		"id": cfg["unit"],
-		"side": u.side,
-		"pos": u.pos + Vector2(_forward(u.side) * (u.radius + 14.0), 0.0),
-		"owner": u.uid,
-	})
+	u.pulse_timer -= DT
+	if u.pulse_timer > 0.0:
+		return
+	var radius := float(cfg["radius"])
+	var reached := false
+	if cfg.has("fear"):
+		for e in units:
+			if e.side == u.side or not e.is_alive() or e.pos.distance_to(u.pos) > radius:
+				continue
+			if e.def.get("temperament", "") == "turret" or e.def.has("boss") or aura_at(e)["fearless"]:
+				continue
+			e.fear_left = float(cfg["fear"])
+		_add_effect("fear", u.pos, radius)
+		reached = true
+	if cfg.has("shield") and alive_count(1 - u.side) > 0:
+		var amount := float(cfg["shield"])
+		for a in units:
+			if a.side == u.side and a.is_alive() and a.shield < amount and a.pos.distance_to(u.pos) <= radius:
+				a.shield = amount
+				reached = true
+		if reached:
+			_add_effect("shield", u.pos, radius)
+	if cfg.has("hex"):
+		var victim := _priciest(1 - u.side, u.pos, radius)
+		if victim:
+			victim.hex_left = float(cfg["hex"])
+			victim.target = null
+			victim.breath_windup = 0.0
+			_add_effect("hex", victim.pos, victim.radius)
+			reached = true
+	if cfg.has("drum") and alive_count(1 - u.side) > 0:
+		for a in units:
+			if a.side == u.side and a.is_alive():
+				a.bless += float(cfg["drum"])
+				_add_effect("rally", a.pos, a.radius)
+		reached = true
+	if cfg.has("mirror") and _count_mirrored(u) < int(cfg["max"]):
+		var original := _priciest(1 - u.side, u.pos, radius)
+		if original:
+			var gap := u.radius + original.radius + 8.0
+			_pending_spawns.append({
+				"id": original.def_id, "side": u.side, "owner": u.uid, "mirror_hp": cfg["mirror"],
+				"pos": u.pos + Vector2(_forward(u.side) * gap, (original.pos - u.pos).normalized().y * 30.0),
+			})
+			_add_effect("mirror", original.pos, original.radius)
+			reached = true
+	if reached:
+		u.pulse_timer = float(cfg["interval"])
 
 
-func _count_summons(owner: SimUnit) -> int:
+## The most expensive card a side has on the field near a point, for hexes and mirrors. Summoned units and toads don't count.
+func _priciest(side: int, point: Vector2, radius: float) -> SimUnit:
+	var best: SimUnit = null
+	for e in units:
+		if e.side != side or not e.is_exposed() or e.owner_uid != 0 or e.hex_left > 0.0 or e.def.has("boss"):
+			continue
+		if e.pos.distance_to(point) > radius:
+			continue
+		var gain := float(e.def.get("cost", 0)) - (float(best.def.get("cost", 0)) if best else -1.0)
+		if gain > 0.0 or (gain == 0.0 and e.hp > best.hp):
+			best = e
+	return best
+
+
+func _count_mirrored(owner: SimUnit) -> int:
 	var count := 0
 	for u in units:
-		if u.owner_uid == owner.uid and u.is_alive():
+		if u.owner_uid == owner.uid and u.mirrored and u.is_alive():
+			count += 1
+	return count
+
+
+## A toad wanders in small circles until the hex wears off.
+func _hop_about(u: SimUnit, pace: float) -> void:
+	u.hex_left -= DT
+	u.state = SimUnit.State.MOVE
+	if u.def.get("temperament", "") != "turret":
+		_move(u, Vector2.from_angle(u.hex_left * 2.5 + u.uid), TOAD_SPEED * pace)
+
+
+## Eggs and bone piles turn into another unit if they are left alone for long enough.
+func _tick_hatch(u: SimUnit) -> bool:
+	if u.hatch_left <= 0.0:
+		return false
+	u.hatch_left -= DT
+	if u.hatch_left > 0.0:
+		return false
+	u.state = SimUnit.State.DEAD
+	u.death_tick = tick
+	u.target = null
+	_pending_spawns.append({"id": u.def["hatch"]["unit"], "side": u.side, "pos": u.pos, "owner": u.uid})
+	return true
+
+
+## Every few seconds the unit stops, draws breath toward the biggest crowd in reach and burns everyone in a cone.
+## Returns true while it is busy with that.
+func _think_breath(u: SimUnit) -> bool:
+	var cfg: Dictionary = u.def["breath"]
+	var reach := float(cfg["range"])
+	if u.breath_windup > 0.0:
+		u.state = SimUnit.State.IDLE
+		u.breath_windup -= DT
+		if u.breath_windup <= 0.0:
+			_breathe(u, cfg)
+		return true
+	u.breath_timer -= DT
+	if u.breath_timer > 0.0:
+		return false
+	var best: SimUnit = null
+	var best_crowd := -1
+	for e in units:
+		if e.side == u.side or not e.is_exposed() or e.pos.distance_to(u.pos) > reach * 0.8:
+			continue
+		var crowd := _crowd_around(e, 70.0)
+		if crowd > best_crowd:
+			best_crowd = crowd
+			best = e
+	if best == null:
+		return false
+	u.breath_timer = float(cfg["interval"])
+	u.breath_windup = float(cfg["windup"])
+	u.breath_dir = (best.pos - u.pos).normalized()
+	u.facing = 1 if u.breath_dir.x >= 0.0 else -1
+	u.target = null
+	return true
+
+
+func _breathe(u: SimUnit, cfg: Dictionary) -> void:
+	u.attack_count += 1
+	var half := deg_to_rad(float(cfg["angle"])) * 0.5
+	effects.append({"kind": "breath", "pos": u.pos, "radius": float(cfg["range"]), "tick": tick, "dir": u.breath_dir, "angle": half})
+	for e in units:
+		if e.side == u.side or not e.is_exposed():
+			continue
+		var offset := e.pos - u.pos
+		if offset.length() - e.radius <= float(cfg["range"]) and absf(u.breath_dir.angle_to(offset)) <= half:
+			_damage(e, float(cfg["damage"]) * u.power * (1.0 + u.bless), u.def_id)
+
+
+## Begins the unit's next phase once its HP has fallen far enough.
+func _begin_phase(u: SimUnit, cfg: Dictionary) -> void:
+	u.phase += 1
+	effects.append({"kind": "shout", "pos": u.pos, "radius": u.radius, "tick": tick, "text": cfg.get("shout", "")})
+	if cfg.has("summon"):
+		_summon(u, cfg["summon"])
+	if cfg.has("ward"):
+		u.warded = true
+		u.warded_at = tick
+		_add_effect("ward", u.pos, u.radius)
+		for spot in _ward_spots(u, int(cfg["ward"]["count"])):
+			_pending_spawns.append({"id": cfg["ward"]["unit"], "side": u.side, "pos": spot, "owner": u.uid})
+	if cfg.has("fly"):
+		u.air_left = float(cfg["fly"]["time"])
+		u.air_from = u.pos
+		u.air_to = _landing_spot(u)
+		u.breath_windup = 0.0
+		u.poisons.clear()
+		u.target = null
+		u.state = SimUnit.State.MOVE
+
+
+## Top and bottom of the field level with the unit, then behind it.
+func _ward_spots(u: SimUnit, count: int) -> Array[Vector2]:
+	var x := clampf(u.pos.x, FIELD.position.x + 160.0, FIELD.end.x - 160.0)
+	var back: float = FIELD.end.x - WARD_EDGE if u.side == 1 else FIELD.position.x + WARD_EDGE
+	var spots: Array[Vector2] = [
+		Vector2(x, FIELD.position.y + WARD_EDGE),
+		Vector2(x, FIELD.end.y - WARD_EDGE),
+		Vector2(back, FIELD.get_center().y),
+	]
+	return spots.slice(0, count)
+
+
+func _ward_unit(u: SimUnit) -> String:
+	for cfg: Dictionary in u.def.get("phases", []):
+		if cfg.has("ward"):
+			return cfg["ward"]["unit"]
+	return ""
+
+
+## On top of the enemy farthest from the unit, or straight across the field when there is nobody.
+func _landing_spot(u: SimUnit) -> Vector2:
+	var best := Vector2(FIELD.get_center().x + _forward(u.side) * 300.0, FIELD.get_center().y)
+	var best_dist := 0.0
+	for e in units:
+		if e.side == u.side or not e.is_exposed():
+			continue
+		var dist := e.pos.distance_to(u.pos)
+		if dist > best_dist:
+			best_dist = dist
+			best = e.pos
+	return _clamp_to_field(best, u.radius)
+
+
+func _fly(u: SimUnit) -> void:
+	var cfg: Dictionary = u.def["phases"][u.phase - 1]["fly"]
+	u.air_left = maxf(0.0, u.air_left - DT)
+	u.pos = u.air_from.lerp(u.air_to, smoothstep(0.0, 1.0, 1.0 - u.air_left / float(cfg["time"])))
+	u.facing = 1 if u.air_to.x >= u.air_from.x else -1
+	if u.air_left > 0.0:
+		return
+	var radius := float(cfg["radius"])
+	_add_effect("slam", u.pos, radius)
+	for e in units:
+		if e.side == u.side or not e.is_exposed() or e.pos.distance_to(u.pos) > radius:
+			continue
+		var away := (e.pos - u.pos).normalized()
+		_damage(e, float(cfg["damage"]) * u.power, u.def_id)
+		e.pos = _shove(e, away * float(cfg["knockback"]))
+
+
+func _tick_energy(u: SimUnit) -> void:
+	var cfg: Dictionary = u.def.get("energy", {})
+	if cfg.is_empty():
+		return
+	u.energy_timer -= DT
+	var state := sides[u.side]
+	if u.energy_timer > 0.0 or state.draw_pile.is_empty():
+		return
+	u.energy_timer = float(cfg["interval"])
+	state.energy = minf(state.max_energy, state.energy + float(cfg["amount"]))
+	_add_effect("energy", u.pos, u.radius)
+
+
+func _tick_poison(u: SimUnit) -> void:
+	if u.poisons.is_empty():
+		return
+	u.poison_timer -= DT
+	if u.poison_timer > 0.0:
+		return
+	u.poison_timer = POISON_TICK
+	for dose in u.poisons:
+		_damage(u, float(dose["dps"]) * POISON_TICK, dose["source"], true)
+		dose["left"] -= POISON_TICK
+	u.poisons = u.poisons.filter(func(d: Dictionary) -> bool: return d["left"] > 0.0)
+
+
+## Returns how fast the unit moves and attacks right now: 1 normally, less while chilled.
+func _tick_slow(u: SimUnit) -> float:
+	if u.slow_left <= 0.0:
+		return 1.0
+	u.slow_left -= DT
+	return u.slow_factor
+
+
+## Runs from the nearest enemy. Returns false when there is nobody to run from.
+func _panic(u: SimUnit, speed: float) -> bool:
+	var threat := _nearest_enemy_to(u.pos, u.side, INF)
+	if threat == null:
+		return false
+	u.state = SimUnit.State.FLEE
+	u.target = null
+	_move(u, ((u.pos - threat.pos).normalized() + Vector2(-_forward(u.side) * 0.5, 0.0)).normalized(), speed)
+	return true
+
+
+## Permanent HP and damage for the rest of the battle, `times` over.
+func _grow(u: SimUnit, cfg: Dictionary, times := 1) -> void:
+	u.max_hp += float(cfg["hp"]) * times
+	u.hp += float(cfg["hp"]) * times
+	u.bonus_damage += float(cfg["damage"]) * times
+	var base := 12.0 * float(u.def.get("scale", 1.0))
+	u.radius = minf(base * GROW_SIZE_MAX, u.radius * pow(GROW_SIZE_STEP, times))
+	_add_effect("grow", u.pos, u.radius)
+
+
+func _count_summons(owner: SimUnit, id: String) -> int:
+	var count := 0
+	for u in units:
+		if u.owner_uid == owner.uid and u.def_id == id and not u.mirrored and u.is_alive():
 			count += 1
 	return count
 
 
 func _attack(u: SimUnit, target: SimUnit) -> void:
 	u.attack_count += 1
-	var damage := float(u.def["damage"]) * (1.0 + float(_aura_at(u)["damage_bonus"]))
+	if u.def.get("self_destruct", false):
+		_die(u)
+		return
+	var damage := attack_damage(u)
+	var charge: Dictionary = u.def.get("charge", {})
+	if not charge.is_empty() and u.run_up >= float(charge["distance"]):
+		damage *= float(charge["multiplier"])
+		target.pos = _shove(target, (target.pos - u.pos).normalized() * float(charge["knockback"]))
+		_add_effect("charge", target.pos, 30.0)
 	if u.def.has("projectile"):
-		var p := Projectile.new()
-		p.pos = u.pos + Vector2(u.facing * 10.0, -6.0)
-		p.prev_pos = p.pos
-		p.target = target
-		p.source = u
-		p.damage = damage
-		projectiles.append(p)
+		_shoot(u, target, damage)
+		var twin := sides[u.side].relic("twin_shot")
+		if twin > 0.0:
+			var other := _second_target(u, target)
+			if other:
+				_shoot(u, other, damage * twin)
 	else:
 		_hit(u, target, damage)
 
 
-## Applies a landed attack: main damage, then splash and lifesteal from the source's card.
+func _shoot(u: SimUnit, target: SimUnit, damage: float) -> void:
+	var p := Projectile.new()
+	p.pos = u.pos + Vector2(u.facing * 10.0, -6.0)
+	p.prev_pos = p.pos
+	p.target = target
+	p.source = u
+	p.damage = damage
+	projectiles.append(p)
+
+
+## Nearest enemy in range other than the one already being shot at.
+func _second_target(u: SimUnit, first: SimUnit) -> SimUnit:
+	var best: SimUnit = null
+	var best_gap := float(u.def["range"])
+	for e in units:
+		if e == first or e.side == u.side or not e.is_alive():
+			continue
+		var gap := u.pos.distance_to(e.pos) - e.radius - u.radius
+		if gap <= best_gap:
+			best_gap = gap
+			best = e
+	return best
+
+
+## Applies a landed attack: main damage, then splash, on-hit effects, kills and lifesteal from the source's card.
 func _hit(source: SimUnit, target: SimUnit, amount: float) -> void:
 	var target_pos := target.pos
 	var target_side := target.side
-	var dealt := _damage(target, amount, source.def_id)
+	var dealt := _strike(source, target, amount)
 	var splash := float(source.def.get("splash", 0.0))
 	if splash > 0.0:
 		_add_effect("splash", target_pos, splash)
@@ -465,27 +1049,121 @@ func _hit(source: SimUnit, target: SimUnit, amount: float) -> void:
 			if e == target or e.side != target_side or not e.is_alive():
 				continue
 			if e.pos.distance_to(target_pos) <= splash:
-				dealt += _damage(e, amount * SPLASH_FACTOR, source.def_id)
+				dealt += _strike(source, e, amount * SPLASH_FACTOR)
 	var lifesteal := float(source.def.get("lifesteal", 0.0))
+	if sides[source.side].relic_covers("fang_faction", source.def):
+		lifesteal += sides[source.side].relic("fang_lifesteal")
 	if lifesteal > 0.0 and source.is_alive():
 		source.hp = minf(source.max_hp, source.hp + dealt * lifesteal)
+	var thorns := sides[target_side].relic("thorns")
+	if thorns > 0.0 and not source.def.has("projectile"):
+		_damage(source, thorns, target.def_id)
 
 
-func _damage(target: SimUnit, amount: float, source_id: String) -> float:
-	if not target.is_alive():
+func _strike(source: SimUnit, target: SimUnit, amount: float) -> float:
+	if not target.is_exposed():
 		return 0.0
+	var dealt := _damage(target, amount, source.def_id)
+	if target.is_alive():
+		_apply_on_hit(source, target)
+	else:
+		_on_kill(source, target)
+	return dealt
+
+
+func _apply_on_hit(source: SimUnit, target: SimUnit) -> void:
+	var cfg: Dictionary = source.def.get("on_hit", {})
+	if cfg.has("slow"):
+		target.slow_factor = float(cfg["slow"]["factor"])
+		target.slow_left = float(cfg["slow"]["duration"])
+	if cfg.has("poison"):
+		target.poisons.append({
+			"dps": float(cfg["poison"]["dps"]),
+			"left": float(cfg["poison"]["duration"]),
+			"source": source.def_id,
+		})
+	if cfg.has("steal"):
+		var victim := sides[target.side]
+		var thief := sides[source.side]
+		var loot := minf(victim.energy, float(cfg["steal"]))
+		if loot > 0.0 and not victim.draw_pile.is_empty():
+			victim.energy -= loot
+			thief.energy = minf(thief.max_energy, thief.energy + loot)
+			_add_effect("steal", source.pos, source.radius)
+
+
+func _on_kill(source: SimUnit, victim: SimUnit) -> void:
+	var cfg: Dictionary = source.def.get("on_kill", {})
+	if cfg.has("grow") and source.is_alive():
+		_grow(source, cfg["grow"])
+	if cfg.has("raise"):
+		_summon(source, cfg["raise"], victim.pos)
+
+
+## Share of incoming damage blocked by standing beside allies.
+func _block_of(u: SimUnit) -> float:
+	var cfg: Dictionary = u.def.get("shield_wall", {})
+	if cfg.is_empty():
+		return 0.0
+	var neighbors := 0
+	for a in units:
+		if a != u and a.side == u.side and a.is_alive() and a.pos.distance_to(u.pos) <= float(cfg["radius"]):
+			neighbors += 1
+	return minf(float(cfg["max"]), neighbors * float(cfg["per_ally"]))
+
+
+## `piercing` damage ignores armor.
+func _damage(target: SimUnit, amount: float, source_id: String, piercing := false) -> float:
+	if not target.is_exposed():
+		return 0.0
+	amount *= 1.0 - _block_of(target)
+	var armor := float(target.def.get("armor", 0.0))
+	if armor > 0.0 and not piercing:
+		amount = maxf(minf(amount, ARMOR_MIN_DAMAGE), amount - armor)
+	var absorbed := minf(target.shield, amount)
+	target.shield -= absorbed
+	amount -= absorbed
+	var next := _next_phase(target)
+	if not next.is_empty():
+		# One huge hit can't skip a phase.
+		amount = minf(amount, target.hp - float(next["below"]) * target.max_hp)
 	var dealt := minf(amount, target.hp)
 	_stat(source_id, "damage", dealt)
 	target.hp -= amount
 	target.hurt_count += 1
-	if target.hp <= 0.0:
-		target.hp = 0.0
-		target.state = SimUnit.State.DEAD
-		target.death_tick = tick
-		target.target = null
-		_stat(target.def_id, "deaths", 1.0)
-		_on_death(target)
+	if not next.is_empty() and target.hp <= float(next["below"]) * target.max_hp + 0.001:
+		_begin_phase(target, next)
+	elif target.hp <= 0.0 and not _try_revive(target):
+		_die(target)
 	return dealt
+
+
+## The phase a unit has yet to reach, or empty.
+func _next_phase(u: SimUnit) -> Dictionary:
+	var phases: Array = u.def.get("phases", [])
+	return phases[u.phase] if u.phase < phases.size() else {}
+
+
+func _die(u: SimUnit) -> void:
+	u.hp = 0.0
+	u.state = SimUnit.State.DEAD
+	u.death_tick = tick
+	u.target = null
+	_stat(u.def_id, "deaths", 1.0)
+	sides[u.side].fallen += 1
+	_on_death(u)
+
+
+## The Phoenix Feather saves the side's first dying card unit. Summons don't count.
+func _try_revive(u: SimUnit) -> bool:
+	var state := sides[u.side]
+	if state.revived >= int(state.relic("revives")) or u.owner_uid != 0:
+		return false
+	state.revived += 1
+	state.note_relic("revives")
+	u.hp = u.max_hp
+	_add_effect("revive", u.pos, u.radius)
+	return true
 
 
 func _heal(healer: SimUnit, patient: SimUnit, amount: float) -> void:
@@ -506,6 +1184,50 @@ func _on_death(u: SimUnit) -> void:
 				_damage(e, float(boom["damage"]), u.def_id)
 	if cfg.has("summon"):
 		_summon(u, cfg["summon"])
+	if cfg.has("bless"):
+		_bless_around(u, cfg["bless"])
+	_relics_on_death(u)
+	for e in units:
+		if e.side != u.side and e.is_alive() and e.def.has("raise_foes"):
+			var raise: Dictionary = e.def["raise_foes"]
+			if _count_summons(e, raise["unit"]) < int(raise["max"]):
+				_summon(e, raise, u.pos)
+	if u.owner_uid == 0:
+		for a in units:
+			if a.side == u.side and a.is_alive() and a.def.has("raise_fallen"):
+				_summon(a, a.def["raise_fallen"], u.pos)
+
+
+## Heals nearby allies and raises their damage for the rest of the battle.
+func _bless_around(u: SimUnit, cfg: Dictionary) -> void:
+	var radius := float(cfg["radius"])
+	_add_effect("bless", u.pos, radius)
+	for a in units:
+		if a.side == u.side and a.is_alive() and a.pos.distance_to(u.pos) <= radius:
+			_heal(u, a, float(cfg["heal"]))
+			a.bless += float(cfg["damage_bonus"])
+
+
+## Where a unit ends up when pushed. Turrets are bolted down and bosses stand firm.
+func _shove(u: SimUnit, push: Vector2) -> Vector2:
+	if u.def.get("temperament", "") == "turret" or u.def.has("boss"):
+		return u.pos
+	return _clamp_to_field(u.pos + push, u.radius)
+
+
+func _relics_on_death(u: SimUnit) -> void:
+	var state := sides[u.side]
+	var radius := state.relic("keg_radius")
+	if radius > 0.0:
+		state.note_relic("keg_radius")
+		_add_effect("explosion", u.pos, radius)
+		for e in units:
+			if e.side != u.side and e.is_alive() and e.pos.distance_to(u.pos) <= radius:
+				_damage(e, state.relic("keg_damage"), "powder_keg")
+	if u.owner_uid == 0 and state.risen < int(state.relic("risen_dead")):
+		state.risen += 1
+		state.note_relic("risen_dead")
+		_pending_spawns.append({"id": "skeleton", "side": u.side, "pos": u.pos, "owner": u.uid})
 
 
 func _add_effect(kind: String, pos: Vector2, radius: float) -> void:
@@ -513,6 +1235,8 @@ func _add_effect(kind: String, pos: Vector2, radius: float) -> void:
 
 
 func _move(u: SimUnit, dir: Vector2, speed: float) -> void:
+	dir = _around_tower(u, dir)
+	u.run_up += speed * DT
 	u.pos = _clamp_to_field(u.pos + dir * speed * DT, u.radius)
 	if absf(dir.x) > 0.05:
 		u.facing = 1 if dir.x > 0.0 else -1
@@ -522,11 +1246,11 @@ func _separate() -> void:
 	var count := units.size()
 	for i in count:
 		var a := units[i]
-		if not a.is_alive():
+		if not a.is_alive() or a.air_left > 0.0:
 			continue
 		for j in range(i + 1, count):
 			var b := units[j]
-			if not b.is_alive():
+			if not b.is_alive() or b.air_left > 0.0:
 				continue
 			var delta := b.pos - a.pos
 			var min_dist := a.radius + b.radius
@@ -548,6 +1272,20 @@ func _separate() -> void:
 			else:
 				a.pos = _clamp_to_field(a.pos - push, a.radius)
 				b.pos = _clamp_to_field(b.pos + push, b.radius)
+
+
+## The tower stands firm, so units give way to it.
+func _keep_off_tower() -> void:
+	if tower == null:
+		return
+	for u in units:
+		if not u.is_alive() or u.air_left > 0.0 or u.def.get("temperament", "") == "turret":
+			continue
+		var offset := u.pos - tower.pos
+		var reach := EnergyTower.SIZE + u.radius
+		if offset.length() < reach:
+			var out := offset.normalized() if offset.length() > 0.001 else Vector2(-_forward(u.side), 0.0)
+			u.pos = tower.pos + out * reach
 
 
 func _update_projectiles() -> void:
@@ -602,7 +1340,12 @@ func _check_end() -> void:
 
 
 func _is_out(side: int) -> bool:
-	return sides[side].draw_pile.is_empty() and alive_count(side) == 0
+	if not sides[side].draw_pile.is_empty():
+		return false
+	for u in units:
+		if u.side == side and u.is_alive() and _can_fight(u):
+			return false
+	return true
 
 
 func _clamp_to_field(p: Vector2, r: float) -> Vector2:

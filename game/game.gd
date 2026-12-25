@@ -1,28 +1,62 @@
 extends Node
-## Run flow: run screen -> battle -> card draft -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --screen=battle|draft|deck|end --screenshot=path.png
+## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) (-> card dismissal) -> run screen ... -> end screen.
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --screen=start|relic|run|battle|draft|dismiss|deck|end --screenshot=path.png --hover=x,y --touch=1
+
+const DismissScreen := preload("res://ui/dismiss_screen.gd")
+const HoverInfo := preload("res://ui/hover_info.gd")
+const LeaveNote := preload("res://ui/leave_note.gd")
+const RelicScreen := preload("res://ui/relic_screen.gd")
 
 var _data: Dictionary
 var _run: RunState
 var _screen: Node
 var _deck_viewer: DeckViewer
 var _args: Dictionary
+var _leave_note: LeaveNote
 
 
 func _ready() -> void:
+	UiKit.use_default_font()
 	_args = Args.parse()
+	Touch.detect(_args)
+	if _args.has("screenshot"):
+		# Keeps screenshots at the base size instead of the monitor's.
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(1280, 720)
 	_data = GameData.load_data()
 	_deck_viewer = DeckViewer.new().setup(_data["units"])
 	add_child(_deck_viewer)
+	add_child(HoverInfo.new())
+	_leave_note = LeaveNote.new()
+	add_child(_leave_note)
 	_start_run()
 	_apply_debug_args()
+	if _args.has("hover"):
+		var at := String(_args["hover"]).split(",")
+		get_viewport().warp_mouse(Vector2(float(at[0]), float(at[1])))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key and key.pressed and not key.echo and key.keycode == KEY_D and not _deck_viewer.is_open():
+	if key == null or not key.pressed or key.echo or _deck_viewer.is_open():
+		return
+	if key.keycode == KEY_D:
 		_open_deck()
 		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_ESCAPE:
+		get_tree().quit()
+
+
+## The back button or gesture on Android. Leaving loses the run, so it takes a second press.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if _deck_viewer.is_open():
+		_deck_viewer.close()
+	elif _leave_note.is_showing():
+		get_tree().quit()
+	else:
+		_leave_note.pop_up()
 
 
 func _start_run() -> void:
@@ -31,7 +65,15 @@ func _start_run() -> void:
 	_run.start(_data, seed_value)
 	for id in String(_args.get("debug-deck", "")).split(",", false):
 		_run.take_card(id)
-	_show_run_screen()
+	for id in String(_args.get("debug-relics", "")).split(",", false):
+		_run.take_relic(id)
+	_run.relic_due = true
+	if _args.has("encounter") and not _run.jump_to(_args["encounter"]):
+		push_warning("No encounter with deck %s" % _args["encounter"])
+	if _args.has("tower"):
+		for encounter: Dictionary in _run.encounters():
+			encounter["tower"] = _args["tower"] == "1"
+	_show_start_pick()
 
 
 func _set_screen(node: Node) -> void:
@@ -39,6 +81,54 @@ func _set_screen(node: Node) -> void:
 		_screen.queue_free()
 	_screen = node
 	add_child(node)
+
+
+func _show_start_pick() -> void:
+	_show_card_pick(true)
+
+
+func _show_draft() -> void:
+	_show_card_pick(false)
+
+
+func _show_card_pick(is_start: bool) -> void:
+	var screen := DraftScreen.new().setup(_run, _run.make_offers(), is_start)
+	screen.picked.connect(func(id: String) -> void:
+		_run.take_card(id)
+		_continue_run())
+	screen.skipped.connect(_continue_run)
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+## After a pick: the relic pick if one is due, then the chance to dismiss a card, otherwise on to the map.
+func _continue_run() -> void:
+	if _run.relic_due:
+		_show_relic_pick()
+	elif _run.dismissal_due:
+		_show_dismissal()
+	else:
+		_show_run_screen()
+
+
+func _show_relic_pick() -> void:
+	var screen := RelicScreen.new().setup(_run, _run.make_relic_offers())
+	screen.picked.connect(func(id: String) -> void:
+		_run.take_relic(id)
+		_continue_run())
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+func _show_dismissal() -> void:
+	var screen := DismissScreen.new().setup(_run)
+	screen.picked.connect(func(id: String) -> void:
+		_run.dismiss_card(id)
+		_continue_run())
+	screen.skipped.connect(func() -> void:
+		_run.keep_all_cards()
+		_continue_run())
+	_set_screen(screen)
 
 
 func _show_run_screen() -> void:
@@ -50,8 +140,9 @@ func _show_run_screen() -> void:
 
 func _start_battle() -> void:
 	var encounter := _run.current_encounter()
-	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"])
+	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics, _run.enemy_effects(), _run.tower_config())
 	battle.finished.connect(_on_battle_finished)
+	battle.deck_pressed.connect(_open_deck)
 	_set_screen(battle)
 
 
@@ -63,18 +154,6 @@ func _on_battle_finished(winner: int, enemy_value: int) -> void:
 		_show_draft()
 	else:
 		_show_run_screen()
-
-
-func _show_draft() -> void:
-	var screen := DraftScreen.new().setup(_run, _run.make_offers())
-	screen.picked.connect(func(id: String) -> void:
-		_run.take_card(id)
-		_show_run_screen())
-	screen.skipped.connect(func() -> void:
-		_run.skip_reward()
-		_show_run_screen())
-	screen.deck_pressed.connect(_open_deck)
-	_set_screen(screen)
 
 
 func _show_end() -> void:
@@ -91,10 +170,16 @@ func _open_deck() -> void:
 func _apply_debug_args() -> void:
 	var screen: String = _args.get("screen", "")
 	match screen:
+		"relic":
+			_show_relic_pick()
+		"run":
+			_show_run_screen()
 		"battle":
 			_start_battle()
 		"draft":
 			_show_draft()
+		"dismiss":
+			_show_dismissal()
 		"deck":
 			_open_deck()
 		"end":
@@ -106,7 +191,7 @@ func _apply_debug_args() -> void:
 
 
 func _save_screenshot(path: String) -> void:
-	for i in 10:
+	for i in 30:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)

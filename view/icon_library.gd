@@ -16,9 +16,8 @@ static func get_icon(icon_name: String) -> Texture2D:
 		return _cache[icon_name]
 	var path := ICON_DIR % icon_name
 	var texture: Texture2D = null
-	if ResourceLoader.exists(path):
-		var source: Texture2D = load(path)
-		var image := source.get_image()
+	var image := _load_image(path)
+	if image:
 		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
 		image.generate_mipmaps()
 		texture = ImageTexture.create_from_image(image)
@@ -26,3 +25,15 @@ static func get_icon(icon_name: String) -> Texture2D:
 		push_warning("Missing icon: %s" % path)
 	_cache[icon_name] = texture
 	return texture
+
+
+## Reads the .svg itself when Godot has not imported it yet, so newly added icons show up right away.
+static func _load_image(path: String) -> Image:
+	if ResourceLoader.exists(path):
+		var source: Texture2D = load(path)
+		if source:
+			return source.get_image()
+	if not FileAccess.file_exists(path):
+		return null
+	var image := Image.new()
+	return image if image.load_svg_from_string(FileAccess.get_file_as_string(path)) == OK else null

@@ -1,6 +1,9 @@
 class_name UnitView
 extends Node2D
 ## Draws a unit procedurally: shape = role, color = side, glyph = unit type.
+## It moves like a wooden piece on a table: it rocks as it walks, lands with weight and topples over when it falls.
+
+const NameTag := preload("res://view/name_tag.gd")
 
 const LUNGE_TIME := 0.18
 const LUNGE_DIST := 8.0
@@ -15,13 +18,50 @@ const HOP_SPEED := 14.0
 const DRAW_SCALE := 1.6
 const RECOIL_DIST := 4.0
 const KNOCK_DIST := 3.0
+const CHILL := Color(0.6, 0.9, 1.0)
+const VENOM := Color(0.5, 0.85, 0.25)
+const WARD := Color(0.6, 0.85, 1.0)
+const TOAD := Color(0.45, 0.75, 0.3)
+const SOUL := Color(0.55, 0.95, 0.8)
+const TOAD_DEF := {"icon": "toad"}
+## How high a flying unit rises above its shadow.
+const FLIGHT_HEIGHT := 150.0
+const MIRROR_ALPHA := 0.72
+## How thick the piece looks, as a share of its size.
+const THICKNESS := 0.13
+## Walking pieces rock from side to side by this angle, big ones less.
+const ROCK := 0.1
+const LEAN := 0.22
+const SQUASH_TIME := 0.24
+const SQUASH := 0.24
+## A blow to the table nearby makes pieces hop.
+const JOLT_TIME := 0.3
+const JOLT_HEIGHT := 15.0
+const TOPPLE_ANGLE := 1.75
+const TOPPLE_DIST := 24.0
+const TOPPLE_HEIGHT := 20.0
+## Share of the death after which the fallen piece fades.
+const TOPPLE_FADE := 0.6
+const CHEER_HEIGHT := 11.0
+const CHEER_SPEED := 9.0
 
 var unit: SimUnit
+## Set while the unit's details are on screen, to show whose they are.
+var hovered := false
+## Set for the winners once the battle is over.
+var cheering := false
+var _body := Node2D.new()
+## Rings and bars, which stay level while the body tilts.
+var _marks := Node2D.new()
+var _tilt := 0.0
+var _squash := 0.0
+var _jolt := 0.0
+var _jolt_strength := 0.0
 var _shape := "circle"
 var _accent := Color.WHITE
 var _ranged := false
 var _healer := false
-var _token := false
+var _name_tag: NameTag
 var _time := 0.0
 var _lunge := 0.0
 var _lunge_dir := Vector2.RIGHT
@@ -41,15 +81,24 @@ func setup(u: SimUnit) -> void:
 	_accent = Color(accent_code)
 	_ranged = u.def.has("projectile")
 	_healer = u.def.has("heal")
-	_token = u.def.get("token", false)
 	_time = float(u.uid) * 0.37
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	position = u.pos
+	_body.draw.connect(_draw_body)
+	add_child(_body)
+	_marks.draw.connect(_draw_marks)
+	add_child(_marks)
+	if not u.def.get("token", false):
+		_name_tag = NameTag.new()
+		_name_tag.setup(u.def)
+		_name_tag.position.y = u.radius * DRAW_SCALE + 3.0
+		add_child(_name_tag)
 
 
-func sync(alpha: float, delta: float) -> void:
+## `effect_delta` is the time for things that should pass quicker when the battle is sped up.
+func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	position = unit.prev_pos.lerp(unit.pos, alpha)
-	z_index = int(position.y)
+	z_index = int(position.y) + (1000 if unit.air_left > 0.0 else 0)
 	_time += delta
 	if unit.attack_count != _last_attack:
 		_last_attack = unit.attack_count
@@ -66,26 +115,87 @@ func sync(alpha: float, delta: float) -> void:
 	_lunge = maxf(0.0, _lunge - delta)
 	_flash = maxf(0.0, _flash - delta)
 	_heal_flash = maxf(0.0, _heal_flash - delta)
+	if _arrive < ARRIVE_TIME and _arrive + delta >= ARRIVE_TIME and unit.owner_uid == 0:
+		_squash = SQUASH_TIME
 	_arrive = minf(ARRIVE_TIME, _arrive + delta)
+	_squash = maxf(0.0, _squash - effect_delta)
+	if _jolt > 0.0:
+		_jolt = maxf(0.0, _jolt - effect_delta)
+		if _jolt <= 0.0:
+			_squash = SQUASH_TIME * _jolt_strength
+	_tilt = lerpf(_tilt, _wanted_tilt(), 1.0 - exp(-22.0 * delta))
 	if not unit.is_alive():
-		_death = minf(DEATH_TIME, _death + delta)
+		_death = minf(DEATH_TIME, _death + effect_delta)
+	if _name_tag:
+		_name_tag.sync(effect_delta if _arrive >= ARRIVE_TIME else 0.0)
+		if not unit.is_alive() or unit.air_left > 0.0:
+			_name_tag.hide()
+	_pose_body()
 	queue_redraw()
+	_body.queue_redraw()
+	_marks.queue_redraw()
+
+
+## A blow shook the table under this piece. `strength` runs from 0 to 1.
+func jolt(strength: float) -> void:
+	if not unit.is_alive() or unit.air_left > 0.0 or _arrive < ARRIVE_TIME or strength < 0.1:
+		return
+	_jolt = JOLT_TIME
+	_jolt_strength = minf(1.0, strength)
+
+
+func _wanted_tilt() -> float:
+	if not unit.is_alive() or unit.air_left > 0.0:
+		return 0.0
+	if _lunge > 0.0 and not _healer:
+		return _lunge_dir.x * LEAN * sin(_lunge / LUNGE_TIME * PI) * (-0.6 if _ranged else 1.0)
+	if unit.state == SimUnit.State.MOVE or unit.state == SimUnit.State.FLEE:
+		return sin(_time * HOP_SPEED) * ROCK * minf(1.0, 14.0 / unit.radius)
+	return 0.0
+
+
+func _pose_body() -> void:
+	var turn := _tilt
+	var stretch := Vector2.ONE
+	if _squash > 0.0:
+		var press := SQUASH * sin(PI * _squash / SQUASH_TIME)
+		stretch = Vector2(1.0 + press * 0.7, 1.0 - press)
+	var offset := _body_offset()
+	if not unit.is_alive():
+		var fall := minf(1.0, _death / DEATH_TIME / TOPPLE_FADE)
+		turn = -unit.facing * TOPPLE_ANGLE * ease(fall, 0.6)
+		stretch = Vector2(1.0, lerpf(1.0, 0.6, ease(fall, 2.0)))
+		offset += Vector2(-unit.facing * TOPPLE_DIST * ease(fall, 0.5), lerpf(0.0, unit.radius * 0.6, fall) - TOPPLE_HEIGHT * sin(PI * fall))
+	# Squashed as seen on screen, whichever way the piece is turned.
+	_body.transform = Transform2D(Vector2(stretch.x, 0.0), Vector2(0.0, stretch.y), offset) * Transform2D(turn, Vector2.ZERO)
+
+
+func _fade() -> float:
+	var alpha := clampf((1.0 - _death / DEATH_TIME) / (1.0 - TOPPLE_FADE), 0.0, 1.0)
+	return alpha * MIRROR_ALPHA if unit.mirrored else alpha
 
 
 func _draw() -> void:
-	var alive := unit.is_alive()
-	var life := 1.0 - _death / DEATH_TIME
-	var alpha := life if not alive else 1.0
 	var size := unit.radius * DRAW_SCALE
-	var r := size * (0.5 + 0.5 * life) * _arrive_scale()
-	var center := _body_offset()
-
-	draw_set_transform(Vector2(0, size * 0.9), 0.0, Vector2(1.0, 0.35))
-	draw_circle(Vector2.ZERO, size, Color(0, 0, 0, 0.35 * alpha))
+	var shade := 1.0 - 0.4 * _height()
+	draw_set_transform(Vector2(_body.position.x if not unit.is_alive() else 0.0, size * 0.9), 0.0, Vector2(1.0, 0.35) * shade)
+	draw_circle(Vector2.ZERO, size, Color(0, 0, 0, 0.35 * _fade()))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_body() -> void:
+	var alive := unit.is_alive()
+	var alpha := _fade()
+	var r := unit.radius * DRAW_SCALE * _arrive_scale()
 
 	var side_color: Color = Palette.SIDE[unit.side]
 	var fill := side_color
+	if unit.slow_left > 0.0:
+		fill = fill.lerp(CHILL, 0.55)
+	if not unit.poisons.is_empty():
+		fill = fill.lerp(VENOM, 0.55)
+	if unit.hex_left > 0.0:
+		fill = TOAD
 	if _flash > 0.0:
 		fill = side_color.lerp(Color.WHITE, 0.7)
 	elif _heal_flash > 0.0:
@@ -96,31 +206,69 @@ func _draw() -> void:
 	var outline := side_color.darkened(0.55)
 	outline.a = alpha
 
-	if alive and _healer and _lunge > 0.0:
-		var pulse := 1.0 - _lunge / LUNGE_TIME
-		var ring := Palette.HEAL
-		ring.a = 1.0 - pulse
-		draw_arc(center, r * (1.1 + pulse * 0.8), 0.0, TAU, 24, ring, 2.5, true)
-	UnitShape.draw(self, _shape, center, r, unit.facing, fill, outline)
+	var side := outline.darkened(0.25)
+	var edge := Vector2(0, r * THICKNESS).rotated(-_body.rotation)
+	if unit.hex_left > 0.0 and alive:
+		UnitShape.draw(_body, "circle", edge, r * 0.85, unit.facing, side, side)
+		UnitShape.draw(_body, "circle", Vector2.ZERO, r * 0.85, unit.facing, fill, outline)
+		UnitShape.draw_emblem(_body, TOAD_DEF, Vector2.ZERO, r * 0.95, unit.facing, Color.WHITE)
+		return
+	UnitShape.draw(_body, _shape, edge, r, unit.facing, side, side)
+	UnitShape.draw(_body, _shape, Vector2.ZERO, r, unit.facing, fill, outline)
 	var emblem_color := _accent
 	emblem_color.a = alpha
-	UnitShape.draw_emblem(self, unit.def, center, r, unit.facing, emblem_color)
+	UnitShape.draw_emblem(_body, unit.def, Vector2.ZERO, r, unit.facing, emblem_color)
 
-	if not alive or _arrive < ARRIVE_TIME:
+
+func _draw_marks() -> void:
+	if not unit.is_alive() or _arrive < ARRIVE_TIME or unit.air_left > 0.0:
 		return
+	var center := _body.position
+	var size := unit.radius * DRAW_SCALE
+	var r := size
+	if _healer and _lunge > 0.0:
+		var pulse := 1.0 - _lunge / LUNGE_TIME
+		_marks.draw_arc(center, r * (1.1 + pulse * 0.8), 0.0, TAU, 24, Color(Palette.HEAL, 1.0 - pulse), 2.5, true)
+	if unit.warded:
+		_marks.draw_circle(center, r * 1.3, Color(SOUL, 0.14 + 0.06 * sin(_time * 4.0)), true, -1.0, true)
+		_marks.draw_arc(center, r * 1.3, 0.0, TAU, 40, Color(SOUL, 0.9), 2.5, true)
+	if unit.hatch_left > 0.0:
+		# Fills up until the egg hatches or the bones stand up again.
+		var done := 1.0 - unit.hatch_left / float(unit.def["hatch"]["time"])
+		_marks.draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(0, 0, 0, 0.35), 3.0, true)
+		_marks.draw_arc(center, r * 1.35, -PI / 2.0, -PI / 2.0 + TAU * done, 32, _accent, 3.0, true)
+	if unit.def.get("pulse", {}).has("fear") and unit.hex_left <= 0.0:
+		_draw_charge(center, r * 1.2)
+	if hovered:
+		_marks.draw_arc(center, r * 1.3, 0.0, TAU, 32, Palette.CREAM, 2.0, true)
+	if unit.shield > 0.0:
+		_marks.draw_circle(center, r * 1.35, Color(WARD, 0.16), true, -1.0, true)
+		_marks.draw_arc(center, r * 1.35, 0.0, TAU, 32, Color(WARD, 0.85), 2.0, true)
 	var top := -size * 1.45 - 6.0
 	var width := 26.0 * size / 12.0
-	var bar := Rect2(-width * 0.5, top, width, 4.0)
-	draw_rect(bar, Palette.BAR_BG)
-	bar.size.x = width * unit.hp / unit.max_hp
-	draw_rect(bar, side_color)
+	# Only damaged units have a health bar, to keep the field readable.
+	if unit.hp < unit.max_hp:
+		var bar := Rect2(-width * 0.5, top, width, 4.0)
+		_marks.draw_rect(bar, Palette.BAR_BG)
+		bar.size.x = width * unit.hp / unit.max_hp
+		_marks.draw_rect(bar, Palette.SIDE[unit.side])
+		for i in range(unit.phase, unit.def.get("phases", []).size()):
+			# Marks where the next phases begin.
+			var mark := -width * 0.5 + width * float(unit.def["phases"][i]["below"])
+			_marks.draw_line(Vector2(mark, top - 2.0), Vector2(mark, top + 6.0), Palette.CREAM, 2.0)
 	var font := ThemeDB.fallback_font
-	if not _token:
-		draw_string(font, Vector2(-40, size + 16.0), unit.def["name"], HORIZONTAL_ALIGNMENT_CENTER, 80, 10, Color(1, 1, 1, 0.7))
 	if unit.state == SimUnit.State.FLEE:
-		draw_string(font, Vector2(-10, top - 4.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.FLEE_MARK)
+		_marks.draw_string(font, Vector2(-10, top - 4.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.FLEE_MARK)
 	if _heal_flash > 0.0:
-		draw_string(font, Vector2(-10, top - 4.0 - (HEAL_FLASH_TIME - _heal_flash) * 30.0), "+", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.HEAL)
+		_marks.draw_string(font, Vector2(-10, top - 4.0 - (HEAL_FLASH_TIME - _heal_flash) * 30.0), "+", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.HEAL)
+
+
+## Fills up until the unit's pulse goes off, then starts over.
+func _draw_charge(center: Vector2, radius: float) -> void:
+	var done := 1.0 - clampf(unit.pulse_timer / float(unit.def["pulse"]["interval"]), 0.0, 1.0)
+	_marks.draw_arc(center, radius, 0.0, TAU, 40, Color(0, 0, 0, 0.35), 3.0, true)
+	if done > 0.0:
+		_marks.draw_arc(center, radius, -PI / 2.0, -PI / 2.0 + TAU * done, 40, _accent, 3.0, true)
 
 
 ## Summoned units grow out of the ground with a slight overshoot; played ones drop in from above.
@@ -133,16 +281,31 @@ func _arrive_scale() -> float:
 	return maxf(0.05, t + 0.35 * sin(PI * t))
 
 
+## 0 on the ground, 1 at the top of a flight.
+func _height() -> float:
+	if unit.air_left <= 0.0 or unit.phase == 0:
+		return 0.0
+	return sin(PI * clampf(unit.air_left / float(unit.def["phases"][unit.phase - 1]["fly"]["time"]), 0.0, 1.0))
+
+
 func _body_offset() -> Vector2:
 	var offset := Vector2.ZERO
+	if unit.air_left > 0.0:
+		return Vector2(0, -FLIGHT_HEIGHT * _height())
+	if unit.hatch_left > 0.0 and unit.hatch_left < 2.0:
+		offset.x += sin(_time * 40.0) * 1.5
 	if unit.owner_uid == 0:
 		var left := 1.0 - _arrive / ARRIVE_TIME
 		offset.y -= DROP_HEIGHT * left * left
 	if not unit.is_alive():
 		return offset
+	if _jolt > 0.0:
+		offset.y -= JOLT_HEIGHT * _jolt_strength * sin(PI * _jolt / JOLT_TIME)
+	if cheering:
+		return offset - Vector2(0, absf(sin(_time * CHEER_SPEED)) * CHEER_HEIGHT)
 	var moving := unit.state == SimUnit.State.MOVE or unit.state == SimUnit.State.FLEE
 	if moving:
-		offset.y -= absf(sin(_time * HOP_SPEED)) * HOP_HEIGHT
+		offset.y -= absf(sin(_time * HOP_SPEED * (0.5 if unit.hex_left > 0.0 else 1.0))) * HOP_HEIGHT * (3.0 if unit.hex_left > 0.0 else 1.0)
 	if unit.state == SimUnit.State.FLEE:
 		offset.x += sin(_time * 60.0) * 1.2
 	if _lunge > 0.0 and not _healer:

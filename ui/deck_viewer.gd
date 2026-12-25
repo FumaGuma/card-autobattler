@@ -1,10 +1,14 @@
 class_name DeckViewer
 extends CanvasLayer
-## Full-screen roster of the current deck. Pauses the game while open; D or Esc closes it.
+## Full-screen roster of the current deck. Pauses the game while open; D, Esc or the phone's back button closes it.
+
+const CardGrid := preload("res://ui/card_grid.gd")
+const FactionRow := preload("res://ui/faction_row.gd")
 
 var _defs: Dictionary = {}
 var _title: Label
-var _grid: GridContainer
+var _factions: HBoxContainer
+var _grid: CardGrid
 
 
 func setup(defs: Dictionary) -> DeckViewer:
@@ -17,44 +21,43 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.05, 0.03, 0.94)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var margin := UiKit.margin(32)
-	dim.add_child(margin)
+	var table := UiKit.background(Rect2(48, 104, 1184, 584))
+	table.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(table)
+	var margin := UiKit.margins(48, 14, 48, 40)
+	table.add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 4)
 	margin.add_child(column)
 
 	var header := HBoxContainer.new()
-	_title = UiKit.label("", 28)
+	_title = UiKit.heading("", 30)
 	header.add_child(_title)
+	header.add_child(UiKit.gap(18))
+	_factions = HBoxContainer.new()
+	header.add_child(_factions)
 	header.add_child(UiKit.spacer(false))
-	header.add_child(UiKit.button("Close  [D / Esc]", close, 16))
+	header.add_child(UiKit.button(Touch.with_key("Close", "D / Esc"), close, 16))
 	column.add_child(header)
-	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 14, Palette.MUTED))
+	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 16, Palette.MUTED))
+	var space := Control.new()
+	# Keeps the cards and their gems below the line drawn along the edge of the map.
+	space.custom_minimum_size.y = 26
+	column.add_child(space)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	_grid = GridContainer.new()
-	_grid.columns = 6
-	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 12)
-	scroll.add_child(_grid)
+	_grid = CardGrid.new()
+	column.add_child(_grid)
 
 
 func open(deck: Array) -> void:
-	for child in _grid.get_children():
-		child.queue_free()
 	var total_cost := 0
 	for id in deck:
 		total_cost += int(_defs[id].get("cost", 0))
 	_title.text = "Your deck: %d cards, %d energy total" % [deck.size(), total_cost]
-	for entry in UiKit.group_cards(deck, _defs):
-		_grid.add_child(CardView.new().setup(entry["id"], _defs, 0, entry["count"], "small"))
+	for child in _factions.get_children():
+		child.queue_free()
+	_factions.add_child(FactionRow.new().setup(deck, _defs))
+	_grid.show_cards(deck, _defs)
 	visible = true
 	get_tree().paused = true
 

@@ -1,0 +1,89 @@
+{
+  "relics": {
+    "echo_horn": {
+      "name": "Echo Horn", "icon": "hunting-horn", "accent": "#ffd27a",
+      "text": "The first card you play each battle deploys twice.",
+      "effect": {"echo_cards": 1}
+    },
+    "muster_drum": {
+      "name": "Muster Drum", "icon": "drum", "accent": "#ffb27a",
+      "text": "Whenever your units summon, one extra unit joins them.",
+      "effect": {"extra_summons": 1}
+    },
+    "grave_candle": {
+      "name": "Grave Candle", "icon": "candle-skull", "accent": "#c79bff",
+      "text": "The first {risen_dead} card units you lose each battle rise again as Skeletons.",
+      "effect": {"risen_dead": 3}
+    },
+    "powder_keg": {
+      "name": "Powder Keg", "icon": "barrel", "accent": "#ff9a4d",
+      "text": "Your units explode when they die, dealing {keg_damage} damage around them. Summons too.",
+      "effect": {"keg_damage": 6, "keg_radius": 60}
+    },
+    "split_quiver": {
+      "name": "Split Quiver", "icon": "quiver", "accent": "#b8e08a",
+      "text": "Your ranged units also shoot a second enemy for {twin_shot_pct}% damage.",
+      "effect": {"twin_shot": 0.35}
+    },
+    "giants_belt": {
+      "name": "Giant's Belt", "icon": "belt-buckles", "accent": "#ffe27a",
+      "text": "Units costing {big_cost} or more are bigger, with +{big_bonus_pct}% HP, damage and healing.",
+      "effect": {"big_cost": 5, "big_bonus": 0.3}
+    },
+    "paupers_purse": {
+      "name": "Pauper's Purse", "icon": "shiny-purse", "accent": "#9be36b",
+      "text": "Cards costing {cheap_cost} or less cost {cheap_discount} less energy, but never less than 1.",
+      "effect": {"cheap_cost": 2, "cheap_discount": 1}
+    },
+    "thornmail": {
+      "name": "Thornmail", "icon": "spiked-armor", "accent": "#d5dbe8",
+      "text": "Melee attackers take {thorns} damage each time they hit your units.",
+      "effect": {"thorns": 3}
+    },
+    "vampire_fang": {
+      "name": "Vampire Fang", "icon": "pretty-fangs", "accent": "#ff7a7a",
+      "text": "Your Warband units have lifesteal: they heal for {fang_lifesteal_pct}% of the damage they deal.",
+      "effect": {"fang_lifesteal": 0.25, "fang_faction": "warband"}
+    },
+    "bottled_storm": {
+      "name": "Bottled Storm", "icon": "bottled-bolt", "accent": "#8fd4ff",
+      "text": "Every {storm_interval} seconds, lightning strikes the healthiest enemy for {storm_damage} damage.",
+      "effect": {"storm_interval": 6, "storm_damage": 35}
+    },
+    "witching_moon": {
+      "name": "Witching Moon", "icon": "faction-coven", "accent": "#7fe0a8",
+      "text": "Every {moon_interval} seconds, lightning strikes the healthiest enemy for {moon_damage} damage, plus {moon_per_card} for each Coven card in your deck.",
+      "effect": {"moon_interval": 6, "moon_damage": 5, "moon_per_card": 5, "moon_faction": "coven"}
+    },
+    "battle_hymn": {
+      "name": "Battle Hymn", "icon": "lightning-shout", "accent": "#ffd27a",
+      "text": "Each card you play makes your whole army attack {haste_bonus_pct}% faster for {haste_time} seconds.",
+      "effect": {"haste_bonus": 0.3, "haste_time": 3}
+    },
+    "phoenix_feather": {
+      "name": "Phoenix Feather", "icon": "feather", "accent": "#ff9a4d",
+      "text": "The first card unit you would lose each battle returns to full HP instead.",
+      "effect": {"revives": 1}
+    },
+    "lean_oath": {
+      "name": "Oath of the Few", "icon": "mailed-fist", "accent": "#ffe27a",
+      "text": "With {lean_deck} cards or fewer in your deck, your units have +{lean_bonus_pct}% HP, damage and healing.",
+      "effect": {"lean_deck": 9, "lean_bonus": 0.35}
+    },
+    "recruiters_ledger": {
+      "name": "Recruiter's Ledger", "icon": "open-book", "accent": "#e8c9a0",
+      "text": "Card rewards show {draft_size} cards.",
+      "effect": {"draft_size": 4}
+    },
+    "silver_mirror": {
+      "name": "Silver Mirror", "icon": "mirror-mirror", "accent": "#c8e6ff",
+      "text": "Every common card you add to your deck from now on comes with a second copy.",
+      "effect": {"common_copies": 2}
+    },
+    "swift_hourglass": {
+      "name": "Swift Hourglass", "icon": "hourglass", "accent": "#c79bff",
+      "text": "Start every battle with {start_energy} energy instead of 4.",
+      "effect": {"start_energy": 5}
+    }
+  }
+}

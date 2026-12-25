@@ -2,7 +2,7 @@
 
 A roguelike deck-building autobattler prototype in Godot 4.4 (GDScript, Compatibility renderer).
 
-The player drafts unit cards Slay the Spire–style (pick 1 of 3 after each win). In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
+The player drafts unit cards Slay the Spire–style (pick 1 of 3 at the start of a run and after each win) and collects relics, bonuses that last the whole run. In battle, each deck is shuffled and cards deploy automatically as energy regenerates. Units then fight on their own according to their targeting rule and temperament. The player makes no decisions during battle; all decisions happen between fights.
 
 ## Running
 
@@ -11,27 +11,62 @@ Godot is on PATH as `godot` (`C:\Work\godot\godot.exe`).
 ```powershell
 godot --path .                      # play
 godot --path . --editor             # open editor
-godot --headless --path . --import  # rebuild class cache after adding a class_name script
+godot --headless --path . --import  # rebuild class cache after adding a class_name script or an asset
 ```
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen=battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
+
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--screen=start|relic|run|battle|draft|dismiss|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+
+### Branch Player
+
+`tools/branch_player` is a small app of its own that lists `main` and the unmerged branches and plays any of them with one click. It looks for new branches and commits every few seconds and stays in the tray when its window is closed. It plays the latest commit of a branch from a copy in `build/branches`, so it never changes what is checked out here.
+
+It runs from a copy in `build`, which stays put when branches are switched. Install or update that copy with the commands below, then double-click `build/branch_player/Branch Player.cmd`. Quit it from the tray before updating.
+
+```powershell
+git archive -o build/player.zip main tools/branch_player
+tar -xf build/player.zip --strip-components=1 -C build
+```
+
+### On an Android phone
+
+```powershell
+godot --headless --path . --export-debug "Android"   # writes build/card-autobattler.apk
+```
+
+Copy the .apk to the phone and open it there, or with the phone plugged in and USB debugging on, run `adb install -r build/card-autobattler.apk`. Create the `build` folder first. The export needs Godot's 4.4 Android export templates, plus the Java and Android SDK paths under Editor Settings > Export > Android. Android Studio brings both: its `jbr` folder and `%LOCALAPPDATA%\Android\Sdk`. Updates only install over an app signed with the same debug keystore.
+
+### Touch controls
+
+`util/touch.gd` decides whether the game is played with fingers. With touch, a tap on a unit, relic or card opens its details until the next tap. Cards and relics on offer are picked with a tap, and holding a card shows its details instead. The deck scrolls with a swipe, battles get a deck button, and Android's back button closes the deck or asks before leaving. A control whose tap does something needs `tap_picks()` returning true for its details to wait for a hold. Check it all with:
+
+```powershell
+godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --tower=1 --debug-relics=<any relic id>
+```
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `data/units.json` | All content: units, decks, encounters, run settings |
-| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, draft offers), `card_text.gd` (rules text generated from data) |
-| `view/` | Battlefield drawing: `battle_view.gd`, `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
-| `ui/` | Screens and widgets built in code: run screen, draft, deck viewer (D key), end screen, battle HUD, card widget |
-| `game/game.gd` | Screen flow: run screen → battle → draft → … → end |
+| `data/factions.json` | The five factions: name, icon, color and motto. `factions.gd` reads them |
+| `data/relics.json` | Relics: name, icon, text and effect numbers |
+| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `energy_tower.gd` (who holds the tower), `run_state.gd` (HP, floors, deck, relics, offers), `card_text.gd` (rules text generated from data) |
+| `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `table_life.gd` (candles, and coins and dice that jump), `map_marks.gd` (crosses, burns and cracks that stay on the map), `table_layer.gd` (paints those into a texture only when they change), `boss_entrance.gd`, `tower_view.gd` (the energy tower), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `name_tag.gd` (a name as its unit arrives; bosses keep theirs), `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
+| `ui/` | Screens and widgets built in code: run screen, draft, relic pick, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
+| `game/game.gd` | Screen flow: starting card pick → relic pick → run screen → battle → draft (→ relic pick) → … → end |
 | `tools/` | Headless balance tools (see below) |
 | `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
+| `assets/fonts/` | Alegreya SC (headings) and Alegreya Sans (text), both under the SIL Open Font License |
 
 ## Core rules
 
-- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive. Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
-- **Run:** six linear encounters (`encounters` in the JSON), with one elite and the Warlord boss. Winning earns a draft of 3 offers by rarity weight with rare pity; elite rewards are uncommon or better. Skipping heals 5 HP. Losing to the boss ends the run.
+- **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
+- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six floors (`floors` in the JSON), with an elite on floor 4 and a boss on floor 6. Each floor lists several encounters and the run's seed picks one of them, so the whole route, boss included, is on the map from the start. Hovering a battle on the map shows its hint. Winning earns a draft of 3 offers by rarity weight with rare pity: one from the deck's strongest faction, one flexible and one wild; elite rewards are uncommon or better. The card can be skipped. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
+- **Factions:** every card is neutral, in one faction, or a bridge between two. The design, the card list and ideas for new cards are in [docs/factions.md](docs/factions.md).
+- **Relics:** pick 1 of 3 at the start of a run, after the first card, and after winning an encounter marked `"relic": true` (floors 2 and 4). Relics can't be skipped and never repeat within a run.
+- **Energy tower:** some battles have one in the middle of the field, and the map marks them beforehand. The side with more fighters in its ring takes it, gets energy at once and then keeps getting it until the other side takes it. Melee fighters walk to a tower their side doesn't hold when no enemy is near; archers, bosses, escorts and back row hunters ignore it. Its numbers are in `units.json` under `energy_tower`, and `run.tower_chance` sets how often it appears, rolled per battle from the run's seed.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
 ## Unit data fields
@@ -39,27 +74,49 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 `units.json` → `units.<id>`:
 
 - **Stats:** `cost`, `hp`, `damage` or `heal`, `attack_cooldown`, `range` (gap between edges; under 40 counts as melee), `speed`, `aggro`.
-- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `guardian` (with `guard_radius`), `berserker`, `turret`.
-- **Abilities:** `projectile`, `splash`, `lifesteal`, `on_deploy.summon`, `on_death.explode` / `on_death.summon`, `spawner`, `aura` (`damage_bonus`, `fearless`), `keywords` (`opener` / `reserve`).
-- **Meta:** `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
+- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `escort` (walks with the biggest group of allies and only hits back), `berserker`, `turret`.
+- **Abilities:**
+  - Attacks: `projectile` (`arrow`, `spear`, `bomb`, `bolt`, `frost`, `poison`), `splash`, `lifesteal`, `charge` (bonus damage after a run-up), `on_hit.slow` / `on_hit.poison`, `on_kill.grow` / `on_kill.raise`.
+  - Defense: `shield_wall` (less damage per nearby ally), `taunt` (radius in which enemies must attack it).
+  - Deploy and death: `deploy_at: front`, `on_deploy.summon` / `.double_next` (next card deploys twice) / `.avenge` (grows per unit lost), `on_death.explode` / `.summon` / `.bless`, `raise_fallen` (summons when one of your cards dies; summoned units don't count).
+  - Over time: `spawner`, `energy` (extra energy while alive), `pulse` with `fear` or `shield`.
+  - Support: `aura` (`damage_bonus`, `fearless`, and `faction` to cover only that faction), `keywords` (`opener` / `reserve`).
+  - Enemy tricks: `armor` (less damage from every hit, not from poison), `self_destruct` (dies when it reaches an enemy, for `on_death.explode`), `on_hit.steal` (takes energy), `hatch` (turns into another unit after `time`; eggs and bone piles), `raise_foes` (raises enemies that die), `targeting: crowd`, and `pulse` with `hex` (toad), `drum` (lasting damage for the whole side) or `mirror` (copies the priciest enemy). `first` in a pulse is the wait before it first goes off.
+  - Bosses: `boss` (immune to fear, pushing, hexes and mirrors), `breath` (a cone after a `windup`), and `phases`, a list that starts at HP share `below` and does one of `summon`, `ward` (untouchable until the summoned guards die) or `fly` (lands on the farthest enemy). `shout` is the text shown.
+- **Meta:** `factions` (none for neutral, two for a bridge card), `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
 - **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
 
-Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`.
+Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. A card shows only the names of its keywords (such as "Armor 4"), and hovering, tapping or holding it explains them; `CardText.rules()` holds both. If it has a radius, add its ring in `unit_radii.gd` too: `zones` for ones that always show (or, with `flash`, only when they go off), `_draw_details` for ones that show on hover. Stat symbols are listed in `ui/stat_line.gd`.
+
+## Encounter data fields
+
+`units.json` → `floors[]` has `kind` (`normal`, `elite`, `boss`), `relic` and `encounters`. Each encounter has a `name`, a `deck`, a `hint` for the player, and optionally `leader` (the unit shown on the map, by default the priciest), `regen`, `effects` (the same keys as relic effects, for the enemy side) and `copies` (also fields that many of the player's most expensive cards).
+
+## Relic data fields
+
+`relics.json` → `relics.<id>`: `name`, `icon`, `accent` (icon color), `text` and `effect`.
+
+- `effect` holds numbers under keys that no other relic uses. A relic can also name a faction there (`"fang_faction": "warband"`), which the sim checks with `SideState.relic_covers("key", def)`. A run merges them into one dictionary (`RunState.relic_effects`). Battle effects are read in `battle_sim.gd` through `SideState.relic("key")`, which is 0 without the relic; card reward effects are read in `run_state.gd`.
+- `text` fills in effect numbers from `{key}`, or `{key_pct}` for a share shown as a percentage.
+- Call `state.note_relic("key")` when an effect goes off, and its icon flashes in battle.
+- The sim takes effects for either side, so enemies could carry relics too.
 
 ## Balance tools
 
 ```powershell
 godot --headless --path . --script res://tools/sim_runner.gd -- --games=200 --enemy=orc_warband --player-cards=ballista --set="archer.range=150"
-godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity drafting bots
+godot --headless --path . --script res://tools/run_sim.gd -- --runs=80              # whole runs with skip/random/rarity/focus drafting bots, random relics; --relics=none or --relics=id,id; --from=N to split a batch over processes
 godot --headless --path . --script res://tools/trace.gd -- --seed=7 --enemy=orc_scouts   # one battle timeline
 ```
 
-Current targets:
+Current targets, from before relics were added (check them with `--relics=none`):
 
 - The starter deck beats floor 1 about 70% of the time.
 - Drafting must matter: the skip bot should clearly lose to the random bot, which should lose to the rarity bot.
 - A well-drafted deck should beat the boss about 45% of the time.
 - In the "starter deck plus one card vs `orc_warband`" test (baseline about 8%), commons should land around 12–15%, uncommons 15–22%, and rares 20–30%.
+
+`sim_runner` and `trace` take `--tower=1` for a battle with the energy tower, and `run_sim` takes `--tower-chance=0` (or any other share).
 
 ## Gotchas
 
@@ -83,16 +140,14 @@ git push -u origin HEAD                 # then open the pull request on GitHub
 
 ## Status and next ideas
 
-Working: the battle sim, 16 draftable cards, 4 tokens, 8 enemy units, the run loop, drafting, the deck viewer, and icon art.
+Working: the battle sim, 33 draftable cards, 5 tokens, 17 encounters including 4 bosses, the run loop, drafting, 17 relics, the deck viewer, icon art, and battle effects (particles, damage numbers, hit-stop).
 
 Next candidates:
 
-- Battle effects: particles, damage numbers, hit-stop, deploy slide-in.
+- Battle effects: deploy slide-in.
+- New faction cards, see [docs/factions.md](docs/factions.md).
 - New card themes:
-  - Deploy order and energy: Quartermaster, Herald, Scout, Trumpeter, Rearguard Captain.
-  - Undead: Bone Rattler, Grave Digger, Martyr, Lich.
-  - Fear: Dread Knight, Drummer, Skirmisher, Scarecrow.
-  - Positioning: Engineer, Cavalry, Phalanx.
-  - Snowballing: Squire, Vampire Lord, Mercenary.
-  - Status effects: Frost Mage, Poisoner, Shield Priest.
-- Run features: unit tags and draft bias, a pre-battle peek at the first cards, a branching map, relics, upgrades and card removal, and an in-game credits screen.
+  - Deploy order and energy: Quartermaster, Scout, Trumpeter.
+  - Fear: Drummer, Skirmisher.
+  - Snowballing: Mercenary.
+- Run features: a pre-battle peek at the first cards, a branching map, card upgrades, and an in-game credits screen.

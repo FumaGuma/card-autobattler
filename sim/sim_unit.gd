@@ -13,9 +13,27 @@ var pos := Vector2.ZERO
 var prev_pos := Vector2.ZERO
 var hp := 1.0
 var max_hp := 1.0
+## Multiplies damage and healing. Relics raise it.
+var power := 1.0
 var radius := 12.0
 var cooldown := 0.0
 var spawn_timer := 0.0
+var pulse_timer := 0.0
+var energy_timer := 0.0
+## Damage gained during the battle: flat from growing, and a share from blessings.
+var bonus_damage := 0.0
+var bless := 0.0
+## Absorbs damage before HP does.
+var shield := 0.0
+## Seconds left of being chilled or panicked.
+var slow_left := 0.0
+var fear_left := 0.0
+var slow_factor := 1.0
+## Active doses: {"dps": float, "left": float, "source": String}. Doses stack.
+var poisons: Array[Dictionary] = []
+var poison_timer := 0.0
+## Distance walked since the last attack, for charges.
+var run_up := 0.0
 var state: State = State.IDLE
 var target: SimUnit
 var facing := 1
@@ -23,6 +41,30 @@ var attack_count := 0
 var hurt_count := 0
 var heal_count := 0
 var death_tick := -1
+## Seconds left of being a toad: no attacks, no abilities, just hopping about.
+var hex_left := 0.0
+## Counts down to the unit turning into something else, for eggs and bone piles.
+var hatch_left := 0.0
+## How many of the unit's phases have begun.
+var phase := 0
+## Can't be hurt or targeted while the things that guard it stand.
+var warded := false
+var warded_at := 0
+## A Mirror Queen's copy of another unit.
+var mirrored := false
+var breath_timer := 0.0
+## Seconds until a breath being drawn is let out, and where it will go.
+var breath_windup := 0.0
+var breath_dir := Vector2.LEFT
+## Seconds left in the air, and where the flight started and ends.
+var air_left := 0.0
+var air_from := Vector2.ZERO
+var air_to := Vector2.ZERO
+
+
+## Whether enemies can target and hurt it right now.
+func is_exposed() -> bool:
+	return is_alive() and not warded and air_left <= 0.0
 
 
 func is_alive() -> bool:
