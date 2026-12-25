@@ -1,0 +1,56 @@
+{
+  "campfire": {
+    "name": "Quiet Campfire", "icon": "campfire",
+    "about": "Rest your army, or send someone home.",
+    "text": "A ring of stones, dry wood and no enemy in sight. The army looks at you, hoping for a short night.",
+    "choices": [
+      {"title": "Rest", "text": "Heal {hp} HP.", "effect": {"hp": 8}},
+      {"title": "Say farewell", "text": "Dismiss a unit.", "effect": {"dismiss": true}}
+    ]
+  },
+  "shrine": {
+    "name": "Hungry Shrine", "icon": "candle-skull",
+    "about": "A relic, for those willing to bleed for it.",
+    "text": "The candles light themselves as you come closer. Something under the altar is breathing.",
+    "choices": [
+      {"title": "Offer blood", "text": "Lose {hp} HP and choose a relic.", "effect": {"hp": -6, "relic": true}},
+      {"title": "Scrape up the coins", "text": "Gain {gold} gold.", "effect": {"gold": 25}}
+    ]
+  },
+  "deserters": {
+    "name": "Band of Deserters", "icon": "run",
+    "about": "Skilled fighters looking for a new banner.",
+    "text": "They left their last army in a hurry and won't say why. They do fight well, and they do have full purses.",
+    "choices": [
+      {"title": "Hire one", "text": "Pay {gold} gold and choose an uncommon or rare card.", "effect": {"gold": -30, "card": "uncommon"}},
+      {"title": "Shake them down", "text": "Gain {gold} gold.", "effect": {"gold": 35}}
+    ]
+  },
+  "training": {
+    "name": "Training Ground", "icon": "checked-shield",
+    "about": "Your best unit can teach a second one.",
+    "text": "Straw dummies, blunt swords and an old sergeant who has seen worse recruits than yours.",
+    "choices": [
+      {"title": "Train a double", "text": "Add a copy of a unit in your deck.", "effect": {"copy": true}},
+      {"title": "Do the sergeant's chores", "text": "Gain {gold} gold.", "effect": {"gold": 25}}
+    ]
+  },
+  "crossroads": {
+    "name": "Press Gang", "icon": "swap-bag",
+    "about": "Trade one of your units for another.",
+    "text": "A captain with a long list of names is short one soldier. You can have one of the captain's in return.",
+    "choices": [
+      {"title": "Trade", "text": "Dismiss a unit, then choose a card.", "effect": {"dismiss": true, "card": "common"}},
+      {"title": "Walk on", "text": "Nothing happens.", "effect": {}}
+    ]
+  },
+  "dice": {
+    "name": "Loaded Dice", "icon": "dice",
+    "about": "A friendly game for not so friendly stakes.",
+    "text": "\"Even odds,\" says the goblin, and hides the other pair of dice behind its back.",
+    "choices": [
+      {"title": "Play", "text": "Stake {stake} gold. Half the time you win {prize}.", "effect": {"stake": 30, "prize": 75, "chance": 0.5}},
+      {"title": "Take the dice away", "text": "Gain {gold} gold.", "effect": {"gold": 15}}
+    ]
+  }
+}

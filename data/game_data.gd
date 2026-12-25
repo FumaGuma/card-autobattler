@@ -4,13 +4,18 @@ extends RefCounted
 const DATA_PATH := "res://data/units.json"
 const RELICS_PATH := "res://data/relics.json"
 const SHOPS_PATH := "res://data/shops.json"
+const EVENTS_PATH := "res://data/events.json"
+const MAP_PATH := "res://data/map.json"
 
 
-## Everything from units.json, plus the relics under "relics" and gold, prices and shops under "shops".
+## Everything from units.json, plus the relics under "relics" gold, prices and shops under "shops",
+## events under "events" and the layout of the map under "map".
 static func load_data() -> Dictionary:
 	var data := _load_json(DATA_PATH)
 	data["relics"] = _load_json(RELICS_PATH).get("relics", {})
 	data["shops"] = _load_json(SHOPS_PATH)
+	data["events"] = _load_json(EVENTS_PATH)
+	data["map"] = _load_json(MAP_PATH)
 	return data
 
 

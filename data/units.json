@@ -8,7 +8,7 @@
   },
   "energy_tower": {"radius": 110, "capture_time": 1.5, "interval": 1.5, "amount": 1},
   "floors": [
-    {"kind": "normal", "shop": "general", "encounters": [
+    {"kind": "normal", "encounters": [
       {"name": "Orc Scouts", "deck": "orc_scouts", "hint": "A plain fight, evenly matched."},
       {"name": "Wolf Hunt", "deck": "wolf_hunt", "hint": "Fast wolves run down whoever is weakest. Get bodies on the field early."}
     ]},
@@ -16,7 +16,7 @@
       {"name": "Goblin Raid", "deck": "goblin_raid", "hint": "A swarm of small bodies. Splash damage eats it up."},
       {"name": "Powder Rats", "deck": "powder_rats", "leader": "powder_rat", "hint": "Goblins with powder kegs blow up in your ranks. Shoot them before they arrive, or send someone cheap ahead."}
     ]},
-    {"kind": "normal", "shop": "general", "encounters": [
+    {"kind": "normal", "encounters": [
       {"name": "Orc Warband", "deck": "orc_warband", "hint": "A broad army with a Brute at its heart. Raw strength decides it."},
       {"name": "The Iron Line", "deck": "iron_line", "hint": "Armor shrugs off small hits. Bring heavy blows or poison."},
       {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "leader": "cutpurse", "hint": "Every hit from a thief steals your energy. Expensive hands get stuck."}
@@ -26,7 +26,7 @@
       {"name": "The Siege Line", "deck": "siege_line", "leader": "mortar", "hint": "Mortars behind a palisade shell your biggest crowd. Reach the back, or spread out."},
       {"name": "Hex Coven", "deck": "hex_coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
     ]},
-    {"kind": "normal", "shop": "general", "encounters": [
+    {"kind": "normal", "encounters": [
       {"name": "War Camp", "deck": "war_camp", "hint": "A bit of everything, and a lot of it."},
       {"name": "The Restless Barrow", "deck": "restless_barrow", "hint": "Fallen wights crumble into bones and stand up again unless the bones are smashed in time."},
       {"name": "War Drums", "deck": "war_drums", "leader": "war_drummer", "hint": "Every drumbeat makes the whole horde hit harder. Win quickly or not at all."}

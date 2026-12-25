@@ -46,22 +46,12 @@ func _init() -> void:
 
 	run = RunState.new()
 	run.start(data, 2)
-	var earned := run.resolve_battle(BattleSim.Result.PLAYER, 0)
-	_check("a win pays, earns a card and leads to a shop", earned and run.gold == 60 and run.shop_due == "general")
+	run.enter(0)
+	_check("a win pays and earns a card", run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.gold == 60)
 	run.resolve_battle(BattleSim.Result.ENEMY, 1)
-	_check("a loss pays a little, and floor 2 has no shop", run.gold == 70 and run.shop_due.is_empty())
-	var with_relic := 0
-	for i in 200:
-		var other := RunState.new()
-		other.start(data, i)
-		var holds := other.route.map(func(encounter: Dictionary) -> bool: return encounter["relic"])
-		with_relic += int(holds[3])
-		holds.remove_at(3)
-		if holds.has(true):
-			with_relic = -1000
-	_check("only the elite can hold a relic, about half the time", with_relic > 70 and with_relic < 130)
+	_check("a loss pays a little", run.gold == 70)
 	data["run"]["card_after_win"] = false
-	_check("the free card can be switched off", not run.resolve_battle(BattleSim.Result.PLAYER, 0) and run.shop_due == "general")
+	_check("the free card can be switched off", not run.resolve_battle(BattleSim.Result.PLAYER, 0))
 	print("All shop checks passed" if _failed == 0 else "%d shop checks failed" % _failed)
 	quit(mini(_failed, 1))
 

@@ -58,8 +58,7 @@ func _show_page() -> void:
 
 	# Side by side, which leaves room for the longest cards.
 	var footer := _row(24)
-	var next := _run.current_encounter()
-	var ahead := UiKit.label("Next battle: %s. %s" % [next["name"], next["hint"]], 18)
+	var ahead := UiKit.label(_run.ahead_text(), 18)
 	ahead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ahead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ahead.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

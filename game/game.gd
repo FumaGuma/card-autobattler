@@ -1,8 +1,10 @@
 extends Node
-## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) (-> card dismissal) (-> shop) -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --screen=start|relic|run|battle|draft|dismiss|shop|deck|end --screenshot=path.png --hover=x,y --touch=1
+## Run flow: starting card pick -> relic pick -> map -> a stop on it -> map ... -> end screen. A stop is a battle
+## (-> card draft) (-> relic pick) (-> card dismissal), a shop, or an event with whatever picks it brings.
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --shop=kind --event=id --steps=N --screen=start|relic|run|battle|draft|dismiss|shop|event|deck|end --screenshot=path.png --hover=x,y --touch=1
 
 const DismissScreen := preload("res://ui/dismiss_screen.gd")
+const EventScreen := preload("res://ui/event_screen.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const LeaveNote := preload("res://ui/leave_note.gd")
 const RelicScreen := preload("res://ui/relic_screen.gd")
@@ -15,6 +17,8 @@ var _screen: Node
 var _deck_viewer: DeckViewer
 var _args: Dictionary
 var _leave_note: LeaveNote
+## The row of the battle that `--encounter` asks for, or -1.
+var _asked_row := -1
 
 
 func _ready() -> void:
@@ -72,11 +76,19 @@ func _start_run() -> void:
 	_run.relic_due = true
 	if _args.has("gold"):
 		_run.gold = int(_args["gold"])
-	if _args.has("encounter") and not _run.jump_to(_args["encounter"]):
-		push_warning("No encounter with deck %s" % _args["encounter"])
+	for i in int(_args.get("steps", "0")):
+		_run.enter(_run.reachable()[-1])
+	_run.shop_due = ""
+	_run.event_due = ""
+	if _args.has("encounter"):
+		_asked_row = _run.jump_to(_args["encounter"])
+		if _asked_row < 0:
+			push_warning("No encounter with deck %s" % _args["encounter"])
 	if _args.has("tower"):
-		for encounter: Dictionary in _run.encounters():
-			encounter["tower"] = _args["tower"] == "1"
+		for column in _run.columns:
+			for stop: Dictionary in column:
+				if stop["stop"] == "battle":
+					stop["tower"] = _args["tower"] == "1"
 	_show_start_pick()
 
 
@@ -96,7 +108,12 @@ func _show_draft() -> void:
 
 
 func _show_card_pick(is_start: bool) -> void:
-	var screen := DraftScreen.new().setup(_run, _run.make_offers(), is_start)
+	_show_offers(_run.make_offers(), is_start)
+
+
+## `title` replaces "Victory!" for cards that no battle was won for.
+func _show_offers(offers: Array[String], is_start: bool, title := "") -> void:
+	var screen := DraftScreen.new().setup(_run, offers, is_start, title)
 	screen.picked.connect(func(id: String) -> void:
 		_run.take_card(id)
 		_continue_run())
@@ -105,17 +122,47 @@ func _show_card_pick(is_start: bool) -> void:
 	_set_screen(screen)
 
 
-## After a pick: the relic pick if one is due, then the chance to dismiss a card, then the shop,
-## otherwise on to the map.
+## Whatever is due next: picks from a battle or an event, then the shop or event of this stop, otherwise the map.
 func _continue_run() -> void:
 	if _run.relic_due:
 		_show_relic_pick()
 	elif _run.dismissal_due:
 		_show_dismissal()
+	elif _run.copy_due:
+		_show_copy_pick()
+	elif not _run.card_due.is_empty():
+		_show_event_cards()
+	elif not _run.event_due.is_empty():
+		_show_event(_run.event_due)
 	elif not _run.shop_due.is_empty():
 		_show_shop(Shop.new().open(_run, _run.shop_due))
 	else:
 		_show_run_screen()
+
+
+## The cards an event brings, on the same screen as the ones from a battle.
+func _show_event_cards() -> void:
+	var offers := _run.make_event_offers()
+	_run.card_due = ""
+	_show_offers(offers, false, "A new recruit")
+
+
+func _show_event(id: String) -> void:
+	var screen := EventScreen.new().setup(_run, id)
+	screen.done.connect(_continue_run)
+	screen.deck_pressed.connect(_open_deck)
+	_set_screen(screen)
+
+
+func _show_copy_pick() -> void:
+	var screen := DismissScreen.new().setup(_run, "Never mind", "Train a double", "Your deck gets a second copy of the unit you choose")
+	screen.picked.connect(func(id: String) -> void:
+		_run.copy_card(id)
+		_continue_run())
+	screen.skipped.connect(func() -> void:
+		_run.copy_due = false
+		_continue_run())
+	_set_screen(screen)
 
 
 func _show_relic_pick() -> void:
@@ -160,9 +207,17 @@ func _show_shop_dismissal(shop: Shop) -> void:
 
 func _show_run_screen() -> void:
 	var screen := RunScreen.new().setup(_run)
-	screen.fight_pressed.connect(_start_battle)
+	screen.stop_chosen.connect(_enter_stop)
 	screen.deck_pressed.connect(_open_deck)
 	_set_screen(screen)
+
+
+func _enter_stop(row: int) -> void:
+	_run.enter(row)
+	if _run.current_stop()["stop"] == "battle":
+		_start_battle()
+	else:
+		_continue_run()
 
 
 func _start_battle() -> void:
@@ -202,23 +257,31 @@ func _apply_debug_args() -> void:
 		"run":
 			_show_run_screen()
 		"battle":
-			_start_battle()
+			_enter_stop(maxi(_asked_row, _run.reachable()[0]))
 		"draft":
 			_show_draft()
 		"dismiss":
 			_show_dismissal()
 		"shop":
-			_run.shop_due = "general"
+			_run.shop_due = _args.get("shop", "general")
 			_run.relic_due = false
 			_continue_run()
+		"event":
+			_show_event(_args.get("event", "campfire"))
 		"deck":
 			_open_deck()
 		"end":
 			_run.defeated = true
-			_run.floor_index = 3
-			_show_end()
+			_enter_debug_end()
 	if _args.has("screenshot") and screen != "battle":
 		_save_screenshot(_args["screenshot"])
+
+
+## A run that was lost in its fourth column.
+func _enter_debug_end() -> void:
+	while _run.trail.size() < 4:
+		_run.enter(_run.reachable()[0])
+	_show_end()
 
 
 func _save_screenshot(path: String) -> void:

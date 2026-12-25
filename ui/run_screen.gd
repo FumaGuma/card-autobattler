@@ -1,17 +1,29 @@
 class_name RunScreen
 extends Control
-## Between battles: run HP, the floor path, and a preview of the next enemy army.
+## Between stops: the map with its roads, and a preview of the stop that is chosen on it.
 
-signal fight_pressed
+## The army has arrived at a stop in the next column.
+signal stop_chosen(row: int)
 signal deck_pressed
 
-const EnergyTower := preload("res://sim/energy_tower.gd")
-const InfoPanel := preload("res://ui/info_panel.gd")
 const Badge := preload("res://ui/badge.gd")
+const BattleMood := preload("res://view/battle_mood.gd")
+const FactionRow := preload("res://ui/faction_row.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const RouteMap := preload("res://ui/route_map.gd")
+const StopPreview := preload("res://ui/stop_preview.gd")
+const SHEET := Rect2(48, 70, 1184, 626)
+const PREVIEW_HEIGHT := 176.0
+## Where the boss waits on the map, and how far its mood reaches from there: at first, and more with each stop.
+const BOSS_AT := Vector2(1160, 270)
+const MOOD_REACH := 300.0
+const MOOD_STEP := 50.0
 
 var _run: RunState
+var _map: RouteMap
+var _preview_box: Control
+var _row := -1
+var _leaving := false
 
 
 func setup(run: RunState) -> RunScreen:
@@ -21,71 +33,58 @@ func setup(run: RunState) -> RunScreen:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(UiKit.background(Rect2(48, 70, 1184, 566)))
-	var margin := UiKit.margins(48, 12, 48, 12)
+	add_child(UiKit.background(SHEET))
+	add_child(BattleMood.new().setup(_run.boss()["name"], SHEET, BOSS_AT, MOOD_REACH + MOOD_STEP * _run.trail.size()))
+	var margin := UiKit.margins(48, 12, 48, 34)
 	add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 8)
 	margin.add_child(column)
-
 	column.add_child(_header())
 
-	var map := UiKit.margins(28, 14, 28, 0)
-	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(map)
+	var inside := UiKit.margins(30, 18, 30, 0)
+	inside.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(inside)
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 8)
-	map.add_child(page)
-	page.add_child(RouteMap.new().setup(_run))
-
-	var encounter := _run.current_encounter()
-	var kind: String = encounter.get("kind", "normal")
-	var title_row := HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 12)
-	title_row.add_child(UiKit.heading("Next battle: %s" % encounter["name"], 32, Palette.INK))
-	if kind != "normal":
-		title_row.add_child(UiKit.heading(kind.capitalize(), 24, Palette.WAX if kind == "boss" else Palette.BRASS.darkened(0.45)))
-	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	page.add_child(title_row)
-
-	var deck := _run.enemy_deck()
-	var hint := UiKit.label(encounter["hint"], 20, Palette.INK)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	page.add_child(hint)
-	if encounter["tower"]:
-		var tower := UiKit.label("Energy Tower in the middle. " + EnergyTower.text_of(_run.tower_config()), 18, InfoPanel.TOWER)
-		tower.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		page.add_child(tower)
-	var summary := UiKit.label("%d cards, %d energy total. Openers deploy first, Reserves last, the rest shuffled." % [deck.size(), _deck_cost(deck)], 18, Palette.INK_SOFT)
-	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	page.add_child(summary)
-	var space := Control.new()
-	space.custom_minimum_size.y = 8
-	page.add_child(space)
-	var enemies := HFlowContainer.new()
-	enemies.alignment = FlowContainer.ALIGNMENT_CENTER
-	enemies.add_theme_constant_override("h_separation", 14)
-	enemies.add_theme_constant_override("v_separation", 10)
-	var defs: Dictionary = _run.data["units"]
-	for entry in UiKit.group_cards(deck, defs):
-		enemies.add_child(CardView.new().setup(entry["id"], defs, 1, entry["count"], "small"))
-	page.add_child(enemies)
-
+	page.add_theme_constant_override("separation", 6)
+	inside.add_child(page)
+	_map = RouteMap.new().setup(_run)
+	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map.picked.connect(_choose)
+	_map.confirmed.connect(_set_out)
+	_map.arrived.connect(func() -> void: stop_chosen.emit(_row))
+	page.add_child(_map)
 	if _run.last_damage > 0:
 		var loss := UiKit.label("Your last battle was lost: the army took %d damage and found %d gold." % [_run.last_damage, _run.last_gold], 18, Palette.WAX)
 		loss.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		page.add_child(loss)
+	_preview_box = MarginContainer.new()
+	_preview_box.custom_minimum_size.y = PREVIEW_HEIGHT
+	page.add_child(_preview_box)
+	_choose(_run.reachable()[0])
 
-	var fight := UiKit.button("  Fight!  ", func() -> void: fight_pressed.emit(), 28, true)
-	fight.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(fight)
+
+func _choose(row: int) -> void:
+	if _leaving or row == _row:
+		return
+	_row = row
+	_map.choose(row)
+	for child in _preview_box.get_children():
+		child.queue_free()
+	var preview := StopPreview.new().setup(_run, _run.columns[_run.trail.size()][row])
+	preview.go_pressed.connect(_set_out)
+	_preview_box.add_child(preview)
+
+
+func _set_out() -> void:
+	if not _leaving:
+		_leaving = true
+		_map.set_out()
 
 
 func _header() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	row.add_child(UiKit.heading("Floor %d of %d" % [_run.floor_index + 1, _run.floor_count()], 24))
-	row.add_child(UiKit.gap(14))
 	row.add_child(Badge.new().setup("heart", "", 24))
 	row.add_child(UiKit.heading("%d / %d" % [_run.hp, _run.max_hp], 24))
 	row.add_child(UiKit.gap(4))
@@ -94,12 +93,7 @@ func _header() -> Control:
 	row.add_child(UiKit.gap(14))
 	row.add_child(RelicRow.new().setup(_run.data["relics"], _run.relics, 38.0))
 	row.add_child(UiKit.spacer(false))
+	row.add_child(FactionRow.new().setup(_run.deck, _run.data["units"]))
+	row.add_child(UiKit.gap(6))
 	row.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	return row
-
-
-func _deck_cost(deck: Array) -> int:
-	var total := 0
-	for id in deck:
-		total += int(_run.data["units"][id].get("cost", 0))
-	return total

@@ -7,10 +7,64 @@
   },
   "kinds": {
     "general": {
-      "name": "Wandering Merchant",
+      "name": "Wandering Merchant", "icon": "shiny-purse", "about": "A bit of everything, and two relics.",
       "slots": ["faction", "faction", "flexible", "wild", "wild"],
       "weights": {"common": 45, "uncommon": 37, "rare": 18},
       "relics": 2
+    },
+    "market": {
+      "name": "Village Market", "icon": "farmer", "about": "Commons and uncommons only, easy on the purse.",
+      "slots": ["faction", "faction", "any", "any", "any"],
+      "weights": {"common": 70, "uncommon": 30},
+      "relics": 0
+    },
+    "curios": {
+      "name": "Curio Dealer", "icon": "bottled-bolt", "about": "Uncommon and rare units only, and two relics.",
+      "slots": ["faction", "any", "any"],
+      "weights": {"uncommon": 60, "rare": 40},
+      "relics": 2
+    },
+    "ranged": {
+      "name": "Archery Range", "icon": "quiver", "about": "Units that fight from a distance.",
+      "slots": ["any", "any", "any", "any"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "theme": "ranged", "relics": 1
+    },
+    "summons": {
+      "name": "Summoner's Circle", "icon": "totem-mask", "about": "Units that bring others along.",
+      "slots": ["any", "any", "any", "any"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "theme": "summons", "relics": 1
+    },
+    "undead": {
+      "name": "Open Graves", "icon": "faction-undead", "about": "Undead units only.",
+      "slots": ["any", "any", "any", "any"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "factions": ["undead"], "relics": 1
+    },
+    "kingdom": {
+      "name": "Royal Armory", "icon": "faction-kingdom", "about": "Kingdom units only.",
+      "slots": ["any", "any", "any", "any"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "factions": ["kingdom"], "relics": 1
+    },
+    "warband": {
+      "name": "Raiders' Spoils", "icon": "faction-warband", "about": "Warband units only.",
+      "slots": ["any", "any", "any", "any"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "factions": ["warband"], "relics": 1
+    },
+    "workshop": {
+      "name": "Tinker's Yard", "icon": "faction-workshop", "about": "Workshop units only.",
+      "slots": ["any", "any", "any", "any"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "factions": ["workshop"], "relics": 1
+    },
+    "coven": {
+      "name": "Witches' Hut", "icon": "faction-coven", "about": "Coven units only.",
+      "slots": ["any", "any", "any", "any"],
+      "weights": {"common": 45, "uncommon": 37, "rare": 18},
+      "factions": ["coven"], "relics": 1
     }
   }
 }

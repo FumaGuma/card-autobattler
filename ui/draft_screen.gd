@@ -15,12 +15,14 @@ const Ribbon := preload("res://ui/ribbon.gd")
 var _run: RunState
 var _offers: Array[String] = []
 var _is_start := false
+var _title := ""
 
 
-func setup(run: RunState, offers: Array[String], is_start := false) -> DraftScreen:
+func setup(run: RunState, offers: Array[String], is_start := false, title := "") -> DraftScreen:
 	_run = run
 	_offers = offers
 	_is_start = is_start
+	_title = title
 	return self
 
 
@@ -50,9 +52,11 @@ func _ready() -> void:
 	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!", 46))
+	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!" if _title.is_empty() else _title, 46))
 	var subtitle_text := "It joins your starting deck for the whole run" if _is_start else "You earned %d gold. Choose a card to add to your deck" % _run.last_gold
-	if _run.reward_min_rarity() != "common":
+	if not _title.is_empty():
+		subtitle_text = "Choose a card to add to your deck"
+	elif _run.reward_min_rarity() != "common":
 		subtitle_text += "  (elite reward: uncommon or better)"
 	if _run.relic_effects().has("common_copies"):
 		subtitle_text += "  (Silver Mirror: two copies of a common)"
@@ -77,8 +81,7 @@ func _ready() -> void:
 	column.add_child(offers_row)
 	column.add_child(UiKit.spacer())
 
-	var next := _run.current_encounter()
-	var ahead := UiKit.label("Next battle: %s. %s" % [next["name"], next["hint"]], 18)
+	var ahead := UiKit.label(_run.ahead_text(), 18)
 	ahead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(ahead)
 	if _is_start:
