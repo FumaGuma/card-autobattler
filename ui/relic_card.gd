@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal pressed(id: String)
 
+const CardSurface := preload("res://ui/card_surface.gd")
 const RelicIcon := preload("res://ui/relic_icon.gd")
 const CARD_SIZE := Vector2(244, 310)
 
@@ -38,6 +39,7 @@ func setup(id: String, def: Dictionary) -> PanelContainer:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(body)
+	add_child(CardSurface.new().setup(_style, CardSurface.LEAVES["rare"]))
 	return self
 
 

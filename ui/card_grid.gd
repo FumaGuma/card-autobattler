@@ -46,6 +46,13 @@ func show_cards(deck: Array, defs: Dictionary, clickable := false) -> void:
 	_scroll.scroll_vertical = 0
 
 
+func card_of(id: String) -> CardView:
+	for card: CardView in _grid.get_children():
+		if card.unit_id == id and not card.is_queued_for_deletion():
+			return card
+	return null
+
+
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
 		return

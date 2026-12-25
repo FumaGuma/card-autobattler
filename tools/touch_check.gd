@@ -139,6 +139,7 @@ func _check_card_removal(hover: Node) -> void:
 	_check("swiping there scrolls and keeps every card", grid._scroll.scroll_vertical > 50 and run.deck.size() == cards)
 	await _wait(1.0)
 	await _tap(Vector2(500, 450))
+	await _wait(DEAL_TIME)
 	_check("tapping a card dismisses one copy", run.deck.size() == cards - 1 and _game._screen is RunScreen)
 
 
@@ -176,6 +177,7 @@ func _check_shop(hover: Node) -> void:
 	await _tap(_center(_button("Dismiss a unit: 40 gold")))
 	await _wait(0.2)
 	await _tap(_center(_find(CardView)))
+	await _wait(DEAL_TIME)
 	_check("dismissing a card costs gold and leads back to the shop", "_shop" in _game._screen and run.gold == gold - 40 and run.deck.size() == cards - 1)
 	screen = _game._screen
 	# Without a window Godot reports lines of text twice as high as they are, so only a window shows what fits.

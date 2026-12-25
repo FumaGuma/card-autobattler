@@ -164,12 +164,11 @@ func _draw_back(i: int) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-## A band of light that sweeps over a card every few seconds.
+## A band of light that sweeps over a card once, as it is turned over.
 class Gleam:
 	extends Control
 
 	const SWEEP := 0.75
-	const PAUSE := 2.6
 	const WIDTH := 54.0
 	const SLANT := 70.0
 
@@ -183,9 +182,10 @@ class Gleam:
 		return self
 
 	func _process(delta: float) -> void:
-		_time = fmod(_time + delta, SWEEP + PAUSE)
-		if _time < SWEEP + 0.1:
-			queue_redraw()
+		_time += delta
+		queue_redraw()
+		if _time >= SWEEP:
+			queue_free()
 
 	func _draw() -> void:
 		if _time >= SWEEP:

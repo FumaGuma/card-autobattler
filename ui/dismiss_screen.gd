@@ -4,6 +4,7 @@ extends Control
 signal picked(id: String)
 signal skipped
 
+const CardBurn := preload("res://ui/card_burn.gd")
 const CardGrid := preload("res://ui/card_grid.gd")
 const FactionRow := preload("res://ui/faction_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
@@ -44,4 +45,14 @@ func _ready() -> void:
 	var grid := CardGrid.new()
 	column.add_child(grid)
 	grid.show_cards(_run.deck, defs, true)
-	grid.pressed.connect(func(id: String) -> void: picked.emit(id))
+	grid.pressed.connect(func(id: String) -> void: _burn(grid.card_of(id), id))
+
+
+func _burn(card: CardView, id: String) -> void:
+	var fire := CardBurn.new()
+	add_child(fire)
+	fire.done.connect(func() -> void: picked.emit(id))
+	fire.start(card, CardView.GEM_SIZE["small"])
+	# With more copies in the deck, the next one is seen underneath.
+	if _run.deck.count(id) == 1:
+		card.modulate.a = 0.0
