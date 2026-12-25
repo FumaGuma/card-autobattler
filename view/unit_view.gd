@@ -3,6 +3,7 @@ extends Node2D
 ## Draws a unit procedurally: shape = role, color = side, glyph = unit type.
 ## It moves like a wooden piece on a table: it rocks as it walks, lands with weight and topples over when it falls.
 
+const TableLife := preload("res://view/table_life.gd")
 const NameTag := preload("res://view/name_tag.gd")
 
 const LUNGE_TIME := 0.18
@@ -177,10 +178,22 @@ func _fade() -> float:
 
 func _draw() -> void:
 	var size := unit.radius * DRAW_SCALE
+	_draw_cast_shadow(size)
 	var shade := 1.0 - 0.4 * _height()
 	draw_set_transform(Vector2(_body.position.x if not unit.is_alive() else 0.0, size * 0.9), 0.0, Vector2(1.0, 0.35) * shade)
 	draw_circle(Vector2.ZERO, size, Color(0, 0, 0, 0.35 * _fade()))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## The long shadow the candles cast, pointing away from them and most from the nearer one.
+func _draw_cast_shadow(size: float) -> void:
+	var away := Vector2.ZERO
+	for candle: Vector2 in TableLife.CANDLES:
+		var gap := position - candle - TableLife.WICK
+		away += gap / maxf(gap.length_squared(), 1.0)
+	var flicker := 1.0 + 0.05 * sin(_time * 7.0)
+	draw_set_transform(Vector2(_body.position.x, 0) * float(not unit.is_alive()) + Vector2(0, size * 0.55) + away.normalized() * size * 0.95 * flicker, away.angle(), Vector2(1.25 * flicker, 0.72))
+	draw_circle(Vector2.ZERO, size, Color(0, 0, 0, 0.17 * _fade() * (1.0 - _height())))
 
 
 func _draw_body() -> void:
