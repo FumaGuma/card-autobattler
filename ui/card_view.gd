@@ -5,13 +5,18 @@ extends PanelContainer
 signal pressed(id: String)
 
 const Badge := preload("res://ui/badge.gd")
+const CardSurface := preload("res://ui/card_surface.gd")
+const Factions := preload("res://data/factions.gd")
 const FactionStrip := preload("res://ui/faction_strip.gd")
+const InkPrint := preload("res://ui/ink_print.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
 const StatLine := preload("res://ui/stat_line.gd")
 const SIZES := {"large": Vector2(244, 310), "small": Vector2(180, 226)}
 const HEADER_HEIGHT := {"large": 100.0, "small": 74.0}
 ## Keeps "Armor 4" together at the end of a line.
 const NO_BREAK := "\u00a0"
+## Size of the faction's mark printed at the bottom.
+const PRINT_SIZE := {"large": 92.0, "small": 58.0}
 const GEM_SIZE := {"large": 50.0, "small": 38.0}
 
 var unit_id := ""
@@ -38,6 +43,11 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 	add_theme_stylebox_override("panel", _style)
 	mouse_filter = Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_PASS
 
+	var factions := Factions.of(def)
+	if not factions.is_empty():
+		var ink := Factions.color(factions[0]).darkened(0.25)
+		add_child(InkPrint.new().setup(Factions.all()[factions[0]]["icon"], PRINT_SIZE[size_name], ink))
+
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 0)
@@ -58,6 +68,9 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 	body.add_child(text)
 	text.add_child(StatLine.new().setup(def, 20 if large else 16))
 	_add_rules(text, CardText.rules(def, defs), 18 if large else 14)
+
+	var leaf: Color = CardSurface.LEAVES.get(def.get("rarity", ""), Color.TRANSPARENT) if side == 0 else Color.TRANSPARENT
+	add_child(CardSurface.new().setup(_style, leaf))
 
 	var gem_size: float = GEM_SIZE[size_name]
 	var corner := Control.new()

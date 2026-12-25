@@ -26,7 +26,7 @@ func _ready() -> void:
 	add_child(column)
 
 	var won := _run.is_victory()
-	column.add_child(Ribbon.new().setup("Victory" if won else "Defeat", 64, Palette.BRASS.darkened(0.35) if won else Palette.WAX))
+	column.add_child(Ribbon.new().setup("Victory" if won else "Defeat", 64, Palette.GOLD_CLOTH if won else Palette.WAX))
 	var detail := "%s falls. Your %d-card army holds the field with %d HP left." % [_run.boss()["name"], _run.deck.size(), _run.hp]
 	if not won:
 		detail = "Your army was broken at its stop %d of %d: %s." % [_run.trail.size(), _run.columns.size(), _run.current_stop()["name"]]

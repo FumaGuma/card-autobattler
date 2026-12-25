@@ -40,7 +40,7 @@ func _show_page(text: String, outcome: String) -> void:
 	column.add_theme_constant_override("separation", 14)
 	_page.add_child(column)
 	column.add_child(_header())
-	column.add_child(Ribbon.new().setup(_event["name"], 40, Palette.BRASS.darkened(0.45)))
+	column.add_child(Ribbon.new().setup(_event["name"], 40, Palette.TEAL_CLOTH))
 	var icon := TextureRect.new()
 	icon.texture = IconLibrary.get_icon(_event["icon"])
 	icon.modulate = Palette.INK

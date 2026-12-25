@@ -4,6 +4,7 @@ extends Control
 signal picked(id: String)
 signal skipped
 
+const CardBurn := preload("res://ui/card_burn.gd")
 const CardGrid := preload("res://ui/card_grid.gd")
 const FactionRow := preload("res://ui/faction_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
@@ -12,13 +13,16 @@ var _run: RunState
 var _skip_text := ""
 var _title := ""
 var _subtitle := ""
+var _burns := true
 
 
-func setup(run: RunState, skip_text := "Keep them all", title := "Dismiss a unit", subtitle := "One copy leaves your deck for good, and a smaller deck focuses your strategy") -> Control:
+## `burns` is off when the picked card stays in the deck.
+func setup(run: RunState, skip_text := "Keep them all", title := "Dismiss a unit", subtitle := "One copy leaves your deck for good, and a smaller deck focuses your strategy", burns := true) -> Control:
 	_run = run
 	_skip_text = skip_text
 	_title = title
 	_subtitle = subtitle
+	_burns = burns
 	return self
 
 
@@ -41,11 +45,24 @@ func _ready() -> void:
 	header.add_child(UiKit.button(_skip_text, func() -> void: skipped.emit(), 18))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup(_title, 40, Palette.BRASS.darkened(0.45)))
+	column.add_child(Ribbon.new().setup(_title, 40, Palette.TEAL_CLOTH))
 	var subtitle := UiKit.label(_subtitle, 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
 	var grid := CardGrid.new()
 	column.add_child(grid)
 	grid.show_cards(_run.deck, defs, true)
-	grid.pressed.connect(func(id: String) -> void: picked.emit(id))
+	grid.pressed.connect(func(id: String) -> void:
+		if _burns:
+			_burn(grid.card_of(id), id)
+		else:
+			picked.emit(id))
+
+
+func _burn(card: CardView, id: String) -> void:
+	var fire := CardBurn.new()
+	add_child(fire)
+	fire.done.connect(func() -> void: picked.emit(id))
+	fire.start(card, CardView.GEM_SIZE["small"])
+	# Hidden even with more copies in the deck: the same card underneath would make the fire hard to see.
+	card.modulate.a = 0.0

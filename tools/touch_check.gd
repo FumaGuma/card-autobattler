@@ -4,6 +4,8 @@ extends SceneTree
 
 var _game: Node
 var _failed := 0
+## Dealing the cards on offer, or sealing the one that is picked, takes less than this.
+const DEAL_TIME := 1.3
 
 
 func _initialize() -> void:
@@ -13,7 +15,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_game)
-	await _wait(0.2)
+	await _wait(DEAL_TIME)
 	var hover: Node = _game.get_children().filter(func(n: Node) -> bool: return "_press_time" in n)[0]
 
 	var card := _find(CardView)
@@ -27,11 +29,15 @@ func _run() -> void:
 	await _lift(_center(card) + Vector2(0, 60))
 	_check("swiping over a card picks nothing", _game._screen is DraftScreen)
 	await _tap(_center(card))
+	await _wait(DEAL_TIME)
 	_check("tapping a card picks it", not _game._screen is DraftScreen)
 
 	var relic := _find(load("res://ui/relic_card.gd"))
 	_check("nothing on the next screen is lit up", relic != null and is_equal_approx(relic.scale.x, 1.0))
 	await _tap(_center(relic))
+	await _wait(0.8)
+	await _tap(_center(relic))
+	await _wait(DEAL_TIME)
 	_check("tapping a relic picks it", _game._screen is RunScreen)
 
 	var icon := _find(load("res://ui/relic_icon.gd"))
@@ -133,6 +139,7 @@ func _check_card_removal(hover: Node) -> void:
 	_check("swiping there scrolls and keeps every card", grid._scroll.scroll_vertical > 50 and run.deck.size() == cards)
 	await _wait(1.0)
 	await _tap(Vector2(500, 450))
+	await _wait(DEAL_TIME)
 	_check("tapping a card dismisses one copy", run.deck.size() == cards - 1 and _game._screen is RunScreen)
 
 
@@ -140,8 +147,9 @@ func _check_shop(hover: Node) -> void:
 	var run: RunState = _game._run
 	run.current_encounter()["card"] = true
 	_game._on_battle_finished(BattleSim.Result.PLAYER, 0)
-	await _wait(0.2)
+	await _wait(DEAL_TIME)
 	await _tap(_center(_find(CardView)))
+	await _wait(DEAL_TIME)
 	var screen: Node = _game._screen
 	_check("the shop opens after the card of a won battle", "_shop" in screen)
 	run.gold = 1000
@@ -170,6 +178,7 @@ func _check_shop(hover: Node) -> void:
 	await _tap(_center(_button("Dismiss a unit: 40 gold")))
 	await _wait(0.2)
 	await _tap(_center(_find(CardView)))
+	await _wait(DEAL_TIME)
 	_check("dismissing a card costs gold and leads back to the shop", "_shop" in _game._screen and run.gold == gold - 40 and run.deck.size() == cards - 1)
 	screen = _game._screen
 	# Without a window Godot reports lines of text twice as high as they are, so only a window shows what fits.

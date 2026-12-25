@@ -4,6 +4,7 @@ extends Control
 signal picked(id: String)
 signal deck_pressed
 
+const CardDeal := preload("res://ui/card_deal.gd")
 const Badge := preload("res://ui/badge.gd")
 const RelicCard := preload("res://ui/relic_card.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
@@ -37,12 +38,13 @@ func _ready() -> void:
 	header.add_child(Badge.new().setup("coin", "", 24))
 	header.add_child(UiKit.heading(str(_run.gold), 24, Palette.ELITE))
 	header.add_child(UiKit.gap(14))
-	header.add_child(RelicRow.new().setup(defs, _run.relics, 38.0))
+	var kept := RelicRow.new().setup(defs, _run.relics, 38.0)
+	header.add_child(kept)
 	header.add_child(UiKit.spacer(false))
 	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
-	column.add_child(Ribbon.new().setup("Choose a relic" if _offers.size() > 1 else "You found a relic", 46, Palette.BRASS.darkened(0.45)))
+	column.add_child(Ribbon.new().setup("Choose a relic" if _offers.size() > 1 else "You found a relic", 46, Palette.TEAL_CLOTH))
 	var subtitle := UiKit.label("It helps your army for the whole run", 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
@@ -50,9 +52,17 @@ func _ready() -> void:
 	var offers_row := HBoxContainer.new()
 	offers_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	offers_row.add_theme_constant_override("separation", 24)
+	var deal := CardDeal.new()
+	var cards: Array[Control] = []
+	var gleams: Array[Color] = []
 	for id in _offers:
 		var card := RelicCard.new()
 		card.setup(id, defs[id])
-		card.pressed.connect(func(relic_id: String) -> void: picked.emit(relic_id))
+		# It joins the end of the row of relics.
+		card.pressed.connect(func(relic_id: String) -> void: deal.pick(card, relic_id, kept.global_position + Vector2(kept.size.x + 24.0, 19.0)))
+		cards.append(card)
+		gleams.append(Color.TRANSPARENT)
 		offers_row.add_child(card)
 	column.add_child(offers_row)
+	deal.done.connect(func(id: String) -> void: picked.emit(id))
+	add_child(deal.setup(cards, gleams))

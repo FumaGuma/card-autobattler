@@ -155,7 +155,7 @@ func _show_event(id: String) -> void:
 
 
 func _show_copy_pick() -> void:
-	var screen := DismissScreen.new().setup(_run, "Never mind", "Train a double", "Your deck gets a second copy of the unit you choose")
+	var screen := DismissScreen.new().setup(_run, "Never mind", "Train a double", "Your deck gets a second copy of the unit you choose", false)
 	screen.picked.connect(func(id: String) -> void:
 		_run.copy_card(id)
 		_continue_run())
@@ -286,8 +286,7 @@ func _enter_debug_end() -> void:
 
 
 func _save_screenshot(path: String) -> void:
-	for i in 30:
-		await get_tree().process_frame
+	await get_tree().create_timer(float(_args.get("screenshot-at", "2.5"))).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
