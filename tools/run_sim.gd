@@ -66,7 +66,7 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 				run.fight_due = false
 			var index: String = run.current_encounter()["deck"]
 			var sim := BattleSim.new()
-			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen(), run.battle_effects(), run.enemy_effects(), run.tower_config())
+			sim.setup(data["units"], run.deck, run.enemy_deck(), run.battle_seed(), 1.0, run.enemy_regen(), run.battle_effects(), run.enemy_effects(), run.tower_config(), data["siege"])
 			while not sim.is_finished():
 				sim.step()
 			fought[index] = int(fought.get(index, 0)) + 1
@@ -74,7 +74,7 @@ func _simulate(data: Dictionary, policy: String, runs: int, favorite: String, re
 			if sim.winner == BattleSim.Result.PLAYER:
 				won[index] = int(won.get(index, 0)) + 1
 				floors_cleared += 1
-			var earned := run.resolve_battle(sim.winner, sim.army_value(1))
+			var earned := run.resolve_battle(sim.winner, sim.defeat_damage())
 			sim.dispose()
 			if earned:
 				var choice := _choose(run, policy, picker, data["units"], favorite)

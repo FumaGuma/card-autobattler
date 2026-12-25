@@ -15,7 +15,7 @@ extends SceneTree
 ## more health and damage.
 ## --set="archer.hp=30;archer.damage=5" changes numbers of units.
 ## --field=N changes how many cards of the deck are drawn for a battle, 0 for all.
-## "margin" is the average army value left (ours minus theirs), which says more than win rates in few games.
+## "margin" is the average camp health left in percent (ours minus theirs), which says more than win rates in few games.
 
 const Trial := preload("res://sim/trial.gd")
 const LATE := "war_camp,restless_barrow,war_drums,warlord,barrow_king,ashwing,mirror_queen"
@@ -105,7 +105,7 @@ func _check_combos(args: Dictionary) -> void:
 					if not against.is_empty() and battle["id"] not in against:
 						continue
 					var sim := BattleSim.new()
-					sim.setup(_data["units"], deck, battle["army"], g, 1.0, battle["regen"], effects, battle["effects"])
+					sim.setup(_data["units"], deck, battle["army"], g, 1.0, battle["regen"], effects, battle["effects"], {}, _data["siege"])
 					while not sim.is_finished():
 						sim.step()
 					var win := int(sim.winner == BattleSim.Result.PLAYER)
@@ -130,11 +130,11 @@ func _report(title: String, deck: Array, relics: Array) -> void:
 		var wins := 0
 		for g in _games:
 			var sim := BattleSim.new()
-			sim.setup(_data["units"], deck, enemy, g + 1, _pace, _pace * _regen * float(encounter.get("regen", 1.0)), effects, enemy_effects)
+			sim.setup(_data["units"], deck, enemy, g + 1, _pace, _pace * _regen * float(encounter.get("regen", 1.0)), effects, enemy_effects, {}, _data["siege"])
 			while not sim.is_finished():
 				sim.step()
 			wins += int(sim.winner == BattleSim.Result.PLAYER)
-			margin_total += sim.army_value(0) - sim.army_value(1)
+			margin_total += 100.0 * (sim.camp_share(0) - sim.camp_share(1))
 			seconds += sim.elapsed()
 			sim.dispose()
 		wins_total += wins

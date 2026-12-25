@@ -74,3 +74,5 @@ icons are tinted in-game.
 | high-shot.svg | Lorc |
 | stopwatch.svg | Lorc |
 | run.svg | Lorc |
+
+`scythe.svg`, `chain-ball.svg` and `torch-breath.svg` are simple shapes written as code for this game.

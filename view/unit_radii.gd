@@ -148,6 +148,8 @@ func _draw_details(view: UnitView, fade: float) -> void:
 		_draw_detail(_views[unit.target.uid].position, float(def["splash"]), "Splash", BLAST, unit.look_dir(), fade)
 	if def.has("breath"):
 		_draw_detail(at, float(def["breath"]["range"]), "Fire breath", BLAST, unit.look_dir(), fade)
+	if def.has("sweep"):
+		_draw_detail(at, unit.radius + float(def["range"]), "Sweep", BLAST, unit.facing, fade)
 	if def.has("shield_wall"):
 		_draw_detail(at, float(def["shield_wall"]["radius"]), "Shield wall", GUARD, unit.look_dir(), fade)
 	var on_death: Dictionary = def.get("on_death", {})

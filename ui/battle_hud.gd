@@ -42,6 +42,8 @@ var _root: Control
 var _relic_row: RelicRow
 var _clock: BattleClock
 var _seed_label: Label
+## Says when lost ground starts to burn, and then whose camp does.
+var _ground_label: Label
 var _result_shown := false
 var _result_box: ColorRect
 var _result_ribbon: Ribbon
@@ -57,6 +59,13 @@ func _ready() -> void:
 	for side in 2:
 		root.add_child(_build_side_panel(side))
 	root.add_child(_build_center_panel())
+	_ground_label = UiKit.heading("", 20)
+	_ground_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ground_label.position = Vector2(400, 128)
+	_ground_label.size = Vector2(480, 28)
+	_ground_label.add_theme_constant_override("outline_size", 6)
+	_ground_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	root.add_child(_ground_label)
 	root.add_child(_build_result())
 
 
@@ -83,8 +92,8 @@ func refresh(sim: BattleSim) -> void:
 		if _waiting[side] == 0 and _departed[side] < _played[side]:
 			_advance_row(side)
 		var paid := 0.0
-		while _played[side] < state.discard.size():
-			var id := state.discard[_played[side]]
+		while _played[side] < state.played.size():
+			var id := state.played[_played[side]]
 			var cost := sim.card_cost(side, id)
 			_show_played(side, sim.defs[id], cost)
 			paid += cost
@@ -92,18 +101,19 @@ func refresh(sim: BattleSim) -> void:
 		_energy_counts[side].speed = _anim_speed
 		_energy_counts[side].set_energy(state.energy, paid, state.max_energy)
 		var gone: int = _played[side] - _departed[side]
-		var upcoming: Array[String] = state.discard.slice(_departed[side])
+		var upcoming: Array[String] = state.played.slice(_departed[side])
 		upcoming.append_array(state.peek(PREVIEW_SIZE))
 		for i in PREVIEW_SIZE:
 			var card: QueueCard = _cards[side][i]
 			if i < gone:
 				card.show_note("")
 			elif i >= upcoming.size():
-				card.show_note("Deck empty" if i == 0 else "")
+				card.show_note("Shuffle" if i == upcoming.size() else "")
 			else:
 				card.show_card(sim.defs[upcoming[i]], sim.card_cost(side, upcoming[i]))
 	_relic_row.show_triggers(sim.sides[0].relic_triggers)
-	_clock.show_time(maxf(0.0, BattleSim.TIME_LIMIT - sim.elapsed()), BattleSim.TIME_LIMIT)
+	_clock.show_time(maxf(0.0, sim.time_limit() - sim.elapsed()), sim.time_limit())
+	_show_ground(sim)
 	_seed_label.text = "seed %d" % sim.seed_value
 	if sim.is_finished() and not _result_shown:
 		_result_shown = true
@@ -115,6 +125,20 @@ func refresh(sim: BattleSim) -> void:
 		_result_box.visible = true
 		_result_ribbon.setup(RESULT_TEXT[sim.winner], 60)
 		_result_detail.text = _result_line(sim)
+
+
+func _show_ground(sim: BattleSim) -> void:
+	var left := float(sim.siege["burn_after"]) - sim.elapsed()
+	var burning := sim.burning_side()
+	var color := Palette.CREAM
+	if left > 0.0:
+		_ground_label.text = "Lost ground burns in %d" % ceili(left)
+	elif burning < 0:
+		_ground_label.text = "Even ground"
+	else:
+		_ground_label.text = "You hold less ground: your camp burns!" if burning == 0 else "They hold less ground: their camp burns!"
+		color = Palette.SIDE[burning].lightened(0.35)
+	_ground_label.add_theme_color_override("font_color", color)
 
 
 ## The played card pops out of its preview slot, absorbs the energy it cost and drops toward the field.
@@ -163,7 +187,7 @@ func _place_cards(shift: float, side: int, count: int) -> void:
 func _result_line(sim: BattleSim) -> String:
 	match sim.winner:
 		BattleSim.Result.ENEMY:
-			return "Surviving enemies deal %d damage to your run" % sim.army_value(1)
+			return "Your camp %s, which costs your run %d HP" % ["has fallen" if sim.camps[0].hp <= 0.0 else "is worse off at the end", sim.defeat_damage()]
 	return "Both armies are spent"
 
 

@@ -9,6 +9,7 @@ const EnergyTower := preload("res://sim/energy_tower.gd")
 const BattleFx := preload("res://view/battle_fx.gd")
 const BattleMood := preload("res://view/battle_mood.gd")
 const BossEntrance := preload("res://view/boss_entrance.gd")
+const CampView := preload("res://view/camp_view.gd")
 const Battlefield := preload("res://view/battlefield.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
@@ -39,6 +40,7 @@ var _enemy_effects: Dictionary = {}
 var _tower_config: Dictionary = {}
 var _tower_view: TowerView
 var _sim: BattleSim
+var _camps: CampView
 var _views: Dictionary = {}
 var _accumulator := 0.0
 var _speed := 1.0
@@ -105,7 +107,9 @@ func _ready() -> void:
 	_entrance.landed.connect(_on_boss_landed)
 	add_child(_entrance)
 	_sim = BattleSim.new()
-	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.army_effects(_data, _relics), _enemy_effects, _tower_config)
+	_sim.setup(_data["units"], _player_deck, _enemy_deck, _seed, 1.0, _enemy_regen, RunState.army_effects(_data, _relics), _enemy_effects, _tower_config, _data["siege"])
+	_camps = CampView.new().setup(_sim)
+	add_child(_camps)
 	if _sim.tower:
 		_tower_view = TowerView.new().setup(_sim.tower)
 		add_child(_tower_view)
@@ -126,7 +130,7 @@ func _ready() -> void:
 	_hud.show_relics(_data["relics"], _relics)
 	_hud.speed_changed.connect(func(value: float) -> void: _speed = value)
 	_hud.deck_pressed.connect(deck_pressed.emit)
-	_hud.result_closed.connect(func() -> void: finished.emit(_sim.winner, _sim.army_value(1)))
+	_hud.result_closed.connect(func() -> void: finished.emit(_sim.winner, _sim.defeat_damage()))
 	_hud.set_defs(_data["units"])
 	add_to_group(HoverInfo.FIELD_GROUP)
 
@@ -151,6 +155,7 @@ func _process(delta: float) -> void:
 	# Effects speed up less than the battle does, so they stay visible at 4x.
 	_fx.sync(_sim, _alpha(), delta * sqrt(_speed))
 	_light.sync(_fx.carried_lights(), delta * sqrt(_speed))
+	_camps.sync(delta * sqrt(_speed))
 	_marks.sync(_sim, delta * sqrt(_speed))
 	_entrance.sync(delta * sqrt(_speed))
 	for ripple: Burst in _ripples.duplicate():
@@ -232,8 +237,23 @@ func hover_at(point: Vector2) -> Dictionary:
 		_hovered = 0
 		if _tower_view and _tower_view.body_rect().grow(Touch.REACH if Touch.on else 0.0).has_point(point):
 			return _tower_details()
+		for side in 2:
+			if _camps.camp_rect(side).has_point(point):
+				return _camp_details(side)
 		return {}
 	return _unit_details(best.unit.uid)
+
+
+func _camp_details(side: int) -> Dictionary:
+	var siege := _sim.siege
+	var text := "The battle is lost when it falls. It never heals. At half health it sounds an alarm once, which throws attackers back and gives %d energy. After %d seconds the camp of the army with less ground burns, faster and faster." % [int(siege["alarm_energy"]), int(siege["burn_after"])]
+	return {
+		"id": -2 - side,
+		"follow": _camp_details.bind(side),
+		"key": "camp %d" % side,
+		"build": func() -> Control: return InfoPanel.new().show_note("Your camp" if side == 0 else "Enemy camp", text),
+		"rect": _camps.camp_rect(side),
+	}
 
 
 func _tower_details() -> Dictionary:

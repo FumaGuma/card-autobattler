@@ -148,10 +148,10 @@ func _watch_attacks(hit_dirs: Dictionary) -> void:
 			_add_swing(u, hit_dirs)
 
 
-## Breathing fire counts as an attack, but it isn't a swing.
+## Breathing fire and sweeping count as attacks, but have a look of their own.
 func _just_breathed(u: SimUnit) -> bool:
 	for effect in _sim.effects:
-		if effect["kind"] == "breath" and int(effect["tick"]) > _last_tick and effect["pos"] == u.pos:
+		if effect["kind"] in ["breath", "sweep"] and int(effect["tick"]) > _last_tick and effect["pos"] == u.pos:
 			return true
 	return false
 
@@ -212,7 +212,7 @@ func _watch_projectiles(hit_dirs: Dictionary, delta: float) -> void:
 			if ORBS.has(kind):
 				_shots.append({"kind": "ring", "pos": p.prev_pos, "size": 13.0, "color": ORBS[kind], "age": 0.0, "time": 0.2})
 		var info: Dictionary = _tracked[p]
-		var dir := (p.target.pos - p.pos).normalized()
+		var dir := (p.goal() - p.pos).normalized()
 		if dir != Vector2.ZERO:
 			info["dir"] = dir
 		# Chance per second rather than per frame, so trails look the same at any frame rate.
@@ -379,6 +379,16 @@ func _watch_blasts() -> void:
 				continue
 			"breath":
 				_add_breath(at, radius, effect["dir"], effect["angle"])
+				continue
+			"sweep":
+				_shots.append({"kind": "sweep", "pos": at, "dir": effect["dir"], "angle": effect["angle"], "size": radius + 14.0, "color": Palette.STEEL, "age": 0.0, "time": 0.4})
+				thumped.emit(at, 0.2, 140.0)
+				continue
+			"alarm":
+				_add_wave(at, radius, Palette.SIDE[effect["side"]], -40.0)
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -90.0), "text": "To arms!", "size": 30.0, "color": Palette.SIDE[effect["side"]].lightened(0.45), "age": 0.0, "time": SHOUT_TIME})
+				thumped.emit(at, 1.0, 700.0)
+				_hold = maxf(_hold, HOLD_BIG)
 				continue
 			"slam":
 				thumped.emit(at, 1.0, 700.0)
@@ -555,6 +565,8 @@ func _draw_shot(shot: Dictionary) -> void:
 	match shot["kind"]:
 		"swing":
 			_draw_swing(pos, shot["dir"], size, color, shot["flip"], t)
+		"sweep":
+			_draw_sweep(pos, shot["dir"], shot["angle"], size, color, t)
 		"thrust":
 			var dir: Vector2 = shot["dir"]
 			var tip := pos + dir * size * (1.4 + 1.8 * minf(1.0, t * 2.5))
@@ -651,6 +663,21 @@ func _draw_swing(pos: Vector2, dir: Vector2, size: float, color: Color, flip: fl
 			PackedVector2Array())
 
 
+## A blade that travels the whole arc it hits, with the area behind it lit up.
+func _draw_sweep(pos: Vector2, dir: Vector2, half: float, reach: float, color: Color, t: float) -> void:
+	var lead := lerpf(-half, half, ease(minf(1.0, t * 1.6), 0.6))
+	var tail := lerpf(-half, half, clampf((t - 0.3) / 0.7, 0.0, 1.0))
+	var fade := 1.0 - t * t
+	var from := dir.angle()
+	for i in 20:
+		var a := Vector2.from_angle(from + lerpf(tail, lead, i / 20.0))
+		var b := Vector2.from_angle(from + lerpf(tail, lead, (i + 1) / 20.0))
+		var glow := fade * (i + 1) / 20.0
+		draw_primitive(
+			PackedVector2Array([pos + a * reach, pos + b * reach, pos + b * reach * 0.62, pos + a * reach * 0.62]),
+			PackedColorArray([Color(color, glow), Color(color, glow), Color(color, 0.0), Color(color, 0.0)]), PackedVector2Array())
+
+
 ## A spike: wide at `from`, pointed at `to`.
 func _draw_taper(from: Vector2, to: Vector2, half_width: float, color: Color) -> void:
 	var normal := (to - from).normalized().orthogonal() * half_width
@@ -663,7 +690,7 @@ func _projectile_point(p: BattleSim.Projectile, info: Dictionary) -> Vector2:
 	if info["kind"] != "bomb" or p.target == null:
 		return at
 	var flown := at.distance_to(info["start"])
-	var total := flown + at.distance_to(p.target.pos)
+	var total := flown + at.distance_to(p.goal())
 	return at - Vector2(0, sin(PI * flown / maxf(total, 1.0)) * total * BOMB_LOB)
 
 

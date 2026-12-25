@@ -181,7 +181,7 @@ static func summary(sim: BattleSim, battle_name: String) -> Dictionary:
 		parts.append("%s %d" % [sim.defs[id]["name"] if sim.defs.has(id) else id.capitalize(), roundi(ours[id])])
 	var outcome: String = {BattleSim.Result.PLAYER: "Won", BattleSim.Result.ENEMY: "Lost"}.get(sim.winner, "Drew")
 	return {
-		"result": "%s against %s in %d seconds" % [outcome, battle_name, roundi(sim.elapsed())],
+		"result": "%s against %s in %d seconds. Camps at the end: yours %d%%, theirs %d%%" % [outcome, battle_name, roundi(sim.elapsed()), roundi(sim.camp_share(0) * 100.0), roundi(sim.camp_share(1) * 100.0)],
 		"damage": "Most damage: " + ", ".join(parts),
 	}
 

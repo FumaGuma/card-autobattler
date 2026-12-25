@@ -120,6 +120,6 @@ func hover_key() -> String:
 
 
 func hover_panel() -> Control:
-	var cards := "%d %s left to play" % [_cards, "card" if _cards == 1 else "cards"]
+	var cards := "%d %s until the next shuffle" % [_cards, "card" if _cards == 1 else "cards"]
 	var units := "%d %s on the field" % [_units, "unit" if _units == 1 else "units"]
 	return InfoPanel.new().show_note(_title, "%s, %s." % [cards, units])
