@@ -21,8 +21,11 @@ func setup(def: Dictionary, side: int) -> UnitIcon:
 
 
 func _draw() -> void:
-	var r := minf(size.x, size.y) * 0.36
+	var r := minf(size.x, size.y) * 0.35
 	var center := size * 0.5
+	draw_set_transform(center + Vector2(0, r * 1.02), 0.0, Vector2(1.0, 0.3))
+	draw_circle(Vector2.ZERO, r, Color(0, 0, 0, 0.35))
+	draw_set_transform(Vector2.ZERO)
 	var color: Color = Palette.SIDE[_side]
 	var facing := 1 if _side == 0 else -1
 	UnitShape.draw(self, _shape, center, r, facing, color, color.darkened(0.55))

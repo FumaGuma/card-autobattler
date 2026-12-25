@@ -9,9 +9,9 @@ const TARGETING := {
 	"backline": "Dives ranged and support units",
 }
 const RARITY_COLORS := {
-	"common": Color(0.78, 0.78, 0.8),
-	"uncommon": Color(0.35, 0.72, 1.0),
-	"rare": Color(1.0, 0.8, 0.25),
+	"common": Color(0.42, 0.35, 0.28),
+	"uncommon": Color(0.13, 0.38, 0.62),
+	"rare": Color(0.68, 0.45, 0.06),
 }
 
 

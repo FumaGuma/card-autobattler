@@ -1,0 +1,104 @@
+extends Control
+## The run's floors as a route inked on the map: crossed-out battles behind, the next one ringed, the boss at the end.
+
+const NODE_RADIUS := 25.0
+const BOSS_RADIUS := 31.0
+## Up and down steps that keep the route from looking like a straight progress bar.
+const WAVE := [10.0, -12.0, 8.0, -10.0, 12.0, -4.0]
+const RED_INK := Color(0.60, 0.12, 0.08)
+
+var _run: RunState
+var _current := 0
+var _lost_at := -1
+
+
+## `lost_at` marks the floor where the run ended, or -1.
+func setup(run: RunState, lost_at := -1) -> Control:
+	_run = run
+	_current = run.floor_index
+	_lost_at = lost_at
+	custom_minimum_size = Vector2(0, 124)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	resized.connect(queue_redraw)
+	return self
+
+
+func _point(i: int) -> Vector2:
+	var step := size.x / _run.floor_count()
+	return Vector2(step * (i + 0.5), 46.0 + WAVE[i % WAVE.size()])
+
+
+func _draw() -> void:
+	var floors := _run.encounters()
+	for i in floors.size() - 1:
+		_draw_road(_point(i), _point(i + 1), i + 1 <= (_current if _lost_at < 0 else _lost_at), 1.0 if i % 2 == 0 else -1.0)
+	for i in floors.size():
+		_draw_floor(i, floors[i])
+
+
+func _draw_road(from: Vector2, to: Vector2, walked: bool, bend: float) -> void:
+	var control := (from + to) * 0.5 + Vector2(0, 26.0 * bend)
+	var steps := 26
+	for i in range(5, steps - 5, 2):
+		var a := _curve(from, control, to, float(i) / steps)
+		var b := _curve(from, control, to, float(i + 1) / steps)
+		draw_line(a, b, RED_INK if walked else Color(Palette.INK, 0.65), 3.5 if walked else 2.5, true)
+
+
+func _curve(a: Vector2, b: Vector2, c: Vector2, t: float) -> Vector2:
+	return a.lerp(b, t).lerp(b.lerp(c, t), t)
+
+
+func _draw_floor(i: int, encounter: Dictionary) -> void:
+	var at := _point(i)
+	var kind: String = encounter.get("kind", "normal")
+	var r := BOSS_RADIUS if kind == "boss" else NODE_RADIUS
+	var next := i == _current and _lost_at < 0
+	var done := i < _current
+	var rim := Palette.INK
+	if kind == "elite":
+		rim = Palette.BRASS.darkened(0.25)
+	elif kind == "boss":
+		rim = RED_INK
+	if next:
+		draw_circle(at, r + 9.0, Color(Palette.PAPER_LIGHT, 0.45), true, -1.0, true)
+		draw_arc(at, r + 7.0, 0.3, TAU + 0.1, 48, Palette.SIDE[0].darkened(0.25), 3.0, true)
+	draw_circle(at + Vector2(1, 3), r, Color(0, 0, 0, 0.3), true, -1.0, true)
+	draw_circle(at, r, Palette.PAPER_DARK if done else Palette.PAPER_LIGHT, true, -1.0, true)
+	draw_arc(at, r, 0, TAU, 40, rim, 3.0, true)
+	if kind != "normal":
+		draw_arc(at, r - 4.5, 0, TAU, 40, Color(rim, 0.7), 1.3, true)
+	var icon := IconLibrary.get_icon(_leader(encounter).get("icon", ""))
+	if icon:
+		var half := r * 0.66
+		draw_texture_rect(icon, Rect2(at - Vector2.ONE * half, Vector2.ONE * half * 2.0), false, Color(rim, 0.4 if done else 1.0))
+	if done:
+		var d := r * 0.75
+		draw_line(at + Vector2(-d, -d), at + Vector2(d, d * 0.9), RED_INK, 4.0, true)
+		draw_line(at + Vector2(d * 0.9, -d), at + Vector2(-d, d), RED_INK, 4.0, true)
+	var font := UiKit.HEADING_FONT
+	var width := size.x / _run.floor_count()
+	var name_color := Palette.INK if next else Palette.INK_SOFT
+	var y := 46.0 + BOSS_RADIUS + 31.0
+	draw_string(font, Vector2(at.x - width * 0.5, y), encounter["name"], HORIZONTAL_ALIGNMENT_CENTER, width, 19 if next else 17, name_color)
+	var note := ""
+	if i == _lost_at:
+		note = "Fell here"
+	elif done:
+		note = "Fought"
+	elif next:
+		note = "You are here"
+	elif kind != "normal":
+		note = kind.capitalize()
+	draw_string(ThemeDB.fallback_font, Vector2(at.x - width * 0.5, y + 16.0), note, HORIZONTAL_ALIGNMENT_CENTER, width, 13, RED_INK if kind == "boss" or i == _lost_at else Palette.INK_SOFT)
+
+
+## The costliest unit in the army stands for it on the map.
+func _leader(encounter: Dictionary) -> Dictionary:
+	var best := {}
+	for id in _run.data["decks"][encounter["deck"]]:
+		var def: Dictionary = _run.data["units"][id]
+		if best.is_empty() or float(def.get("cost", 0)) > float(best.get("cost", 0)):
+			best = def
+	return best

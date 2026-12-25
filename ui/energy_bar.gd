@@ -16,6 +16,7 @@ var _spent_to := 0.0
 var _spend_age := SPEND_TIME
 ## {"from": Vector2, "to": Vector2, "bend": Vector2, "age": float}. Age starts below zero as a delay.
 var _motes: Array[Dictionary] = []
+var _frame := UiKit.panel_style(Palette.LEATHER.darkened(0.35), Palette.BRASS.darkened(0.2), 1, 6)
 var _empty := _pip_style(Palette.BAR_BG, Color(Palette.ENERGY, 0.3))
 var _charging := _pip_style(Color(Palette.ENERGY.darkened(0.35), 0.9))
 var _full := _pip_style(Palette.ENERGY, Palette.ENERGY.lightened(0.35))
@@ -79,6 +80,7 @@ func _pip_rect(index: int) -> Rect2:
 
 
 func _draw() -> void:
+	draw_style_box(_frame, Rect2(Vector2.ZERO, size).grow(4.0))
 	var count := maxi(1, ceili(_max_value))
 	for i in count:
 		var rect := _pip_rect(i)

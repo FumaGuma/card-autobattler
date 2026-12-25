@@ -17,33 +17,40 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.05, 0.03, 0.94)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var margin := UiKit.margin(32)
-	dim.add_child(margin)
+	var table := UiKit.background(Rect2(48, 104, 1184, 584))
+	table.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(table)
+	var margin := UiKit.margins(48, 14, 48, 40)
+	table.add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 4)
 	margin.add_child(column)
 
 	var header := HBoxContainer.new()
-	_title = UiKit.label("", 28)
+	_title = UiKit.heading("", 30)
 	header.add_child(_title)
 	header.add_child(UiKit.spacer(false))
 	header.add_child(UiKit.button("Close  [D / Esc]", close, 16))
 	column.add_child(header)
-	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 14, Palette.MUTED))
+	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 16, Palette.MUTED))
+	var space := Control.new()
+	space.custom_minimum_size.y = 8
+	column.add_child(space)
 
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
+	var inset := UiKit.margins(18, 0, 10, 0)
+	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(inset)
+	inset.add_child(scroll)
 	_grid = GridContainer.new()
 	_grid.columns = 6
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
-	scroll.add_child(_grid)
+	# Room for the gems that stick out of the cards, which the scroll area would cut off.
+	var room := UiKit.margins(0, 14, 0, 10)
+	scroll.add_child(room)
+	room.add_child(_grid)
 
 
 func open(deck: Array) -> void:

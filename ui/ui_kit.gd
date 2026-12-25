@@ -1,9 +1,14 @@
 class_name UiKit
 extends RefCounted
-## Small builders so screens built in code stay short and consistent.
+## Small builders so screens built in code stay short and share one look: ink on parchment,
+## light text on wood, leather buttons with brass edges.
+
+const Battlefield := preload("res://view/battlefield.gd")
+const HEADING_FONT := preload("res://assets/fonts/AlegreyaSC-Bold.ttf")
+const TEXT_FONT := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
 
 
-static func label(text: String, font_size := 16, color := Color.WHITE) -> Label:
+static func label(text: String, font_size := 16, color := Palette.CREAM) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
@@ -11,14 +16,54 @@ static func label(text: String, font_size := 16, color := Color.WHITE) -> Label:
 	return l
 
 
-static func button(text: String, on_press: Callable, font_size := 18) -> Button:
+static func heading(text: String, font_size := 28, color := Palette.CREAM) -> Label:
+	var l := label(text, font_size, color)
+	l.add_theme_font_override("font", HEADING_FONT)
+	return l
+
+
+## Largest heading size up to `font_size` at which `text` fits in `width`.
+static func fit_font_size(text: String, font_size: int, width: float) -> int:
+	while font_size > 8 and HEADING_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		font_size -= 1
+	return font_size
+
+
+## `primary` marks the one button that moves the game on, in wax red.
+static func button(text: String, on_press: Callable, font_size := 18, primary := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", font_size)
-	b.custom_minimum_size = Vector2(0, font_size * 2.2)
+	b.custom_minimum_size = Vector2(0, font_size * 2.0)
+	style_button(b, Palette.WAX if primary else Palette.LEATHER, font_size * 0.9)
 	b.pressed.connect(on_press)
 	return b
+
+
+static func style_button(b: Button, color := Palette.LEATHER, side_margin := 10.0) -> void:
+	b.add_theme_font_override("font", HEADING_FONT)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var looks := {
+		"normal": [color, Palette.BRASS.darkened(0.2)],
+		"hover": [color.lightened(0.12), Palette.BRASS.lightened(0.25)],
+		"pressed": [color.darkened(0.3), Palette.BRASS],
+	}
+	for state: String in looks:
+		var style := panel_style(looks[state][0], looks[state][1], 2, 6)
+		style.content_margin_left = side_margin
+		style.content_margin_right = side_margin
+		style.content_margin_top = 2
+		style.content_margin_bottom = 4
+		# A thicker lower edge makes the button stand off the table until it is pressed.
+		style.border_width_bottom = 2 if state == "pressed" else 4
+		style.shadow_color = Color(0, 0, 0, 0.4)
+		style.shadow_size = 1 if state == "pressed" else 4
+		style.shadow_offset = Vector2(0, 1 if state == "pressed" else 3)
+		b.add_theme_stylebox_override(state, style)
+	b.add_theme_stylebox_override("hover_pressed", b.get_theme_stylebox("pressed"))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, Palette.CREAM)
 
 
 static func panel_style(bg: Color, border := Color.TRANSPARENT, border_width := 0, radius := 8) -> StyleBoxFlat:
@@ -31,19 +76,24 @@ static func panel_style(bg: Color, border := Color.TRANSPARENT, border_width := 
 	return style
 
 
-static func background() -> ColorRect:
-	var rect := ColorRect.new()
-	rect.color = Palette.GROUND
-	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
+## Wooden table with a map on it. `sheet` is where the map lies on the 1280x720 screen.
+static func background(sheet: Rect2) -> Control:
+	var table := Battlefield.new()
+	table.setup_menu(sheet)
+	return table
 
 
 static func margin(amount: int) -> MarginContainer:
+	return margins(amount, amount, amount, amount)
+
+
+static func margins(left: int, top: int, right: int, bottom: int) -> MarginContainer:
 	var m := MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + side, amount)
+	m.add_theme_constant_override("margin_left", left)
+	m.add_theme_constant_override("margin_top", top)
+	m.add_theme_constant_override("margin_right", right)
+	m.add_theme_constant_override("margin_bottom", bottom)
 	return m
 
 
@@ -53,6 +103,12 @@ static func spacer(vertical := true) -> Control:
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	else:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return c
+
+
+static func gap(width: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.x = width
 	return c
 
 

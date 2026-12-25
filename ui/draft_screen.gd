@@ -6,6 +6,9 @@ signal picked(id: String)
 signal skipped
 signal deck_pressed
 
+const Badge := preload("res://ui/badge.gd")
+const Ribbon := preload("res://ui/ribbon.gd")
+
 var _run: RunState
 var _offers: Array[String] = []
 
@@ -18,32 +21,32 @@ func setup(run: RunState, offers: Array[String]) -> DraftScreen:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(UiKit.background())
-	var margin := UiKit.margin(36)
+	add_child(UiKit.background(Rect2(210, 116, 860, 452)))
+	var margin := UiKit.margins(48, 12, 48, 24)
 	add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 20)
+	column.add_theme_constant_override("separation", 12)
 	margin.add_child(column)
 
 	var header := HBoxContainer.new()
-	header.add_child(UiKit.label("HP %d / %d" % [_run.hp, _run.max_hp], 20, Palette.HP))
+	header.add_theme_constant_override("separation", 10)
+	header.add_child(Badge.new().setup("heart", "", 24))
+	header.add_child(UiKit.heading("%d / %d" % [_run.hp, _run.max_hp], 24))
 	header.add_child(UiKit.spacer(false))
 	header.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
-	var title := UiKit.label("Victory!", 44)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
+	column.add_child(Ribbon.new().setup("Victory!", 46))
 	var subtitle_text := "Choose a card to add to your deck"
 	if _run.reward_min_rarity() != "common":
 		subtitle_text += "  (elite reward: uncommon or better)"
-	var subtitle := UiKit.label(subtitle_text, 18, Palette.MUTED)
+	var subtitle := UiKit.label(subtitle_text, 20, Palette.INK)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
 
 	var offers_row := HBoxContainer.new()
 	offers_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	offers_row.add_theme_constant_override("separation", 28)
+	offers_row.add_theme_constant_override("separation", 24)
 	var defs: Dictionary = _run.data["units"]
 	for id in _offers:
 		var card := CardView.new().setup(id, defs, 0, 1, "large", true)

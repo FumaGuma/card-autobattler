@@ -11,7 +11,7 @@ Godot is on PATH as `godot` (`C:\Work\godot\godot.exe`).
 ```powershell
 godot --path .                      # play
 godot --path . --editor             # open editor
-godot --headless --path . --import  # rebuild class cache after adding a class_name script
+godot --headless --path . --import  # rebuild class cache after adding a class_name script or an asset
 ```
 
 Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen=battle|draft|deck|end`, `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
@@ -23,10 +23,11 @@ Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--screen
 | `data/units.json` | All content: units, decks, encounters, run settings |
 | `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `run_state.gd` (HP, floors, deck, draft offers), `card_text.gd` (rules text generated from data) |
 | `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
-| `ui/` | Screens and widgets built in code: run screen, draft, deck viewer (D key), end screen, battle HUD, card widget |
+| `ui/` | Screens and widgets built in code: run screen, draft, deck viewer (D key), end screen, battle HUD, card widget. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
 | `game/game.gd` | Screen flow: run screen → battle → draft → … → end |
 | `tools/` | Headless balance tools (see below) |
 | `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
+| `assets/fonts/` | Alegreya SC (headings) and Alegreya Sans (text), both under the SIL Open Font License |
 
 ## Core rules
 

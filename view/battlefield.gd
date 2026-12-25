@@ -1,6 +1,6 @@
 extends TextureRect
-## Battlefield scenery: an old map on a wooden table, with the units as game pieces.
-## Painted once into a texture when the battle starts, then only shown.
+## An old map on a wooden table. Battles are fought on it, and the menus lay their contents out on it.
+## Painted once into a texture when the screen opens, then only shown.
 ## Objects lie outside BattleSim.FIELD, so nothing looks like an obstacle units ignore.
 
 const SHADER := preload("res://view/battlefield.gdshader")
@@ -9,7 +9,16 @@ const SCREEN := Vector2i(1280, 720)
 const DETAIL := 2
 
 
+## Backdrop for a menu, with `sheet` as the map's place on the table.
+func setup_menu(sheet: Rect2, seed_value := 1) -> void:
+	_paint(sheet, seed_value, true)
+
+
 func setup(seed_value: int) -> void:
+	_paint(BattleSim.FIELD, seed_value, false)
+
+
+func _paint(sheet: Rect2, seed_value: int, menu: bool) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = -10
 	size = SCREEN
@@ -25,16 +34,23 @@ func setup(seed_value: int) -> void:
 	ground.size = SCREEN
 	var paint := ShaderMaterial.new()
 	paint.shader = SHADER
-	paint.set_shader_parameter("field_center", BattleSim.FIELD.get_center())
-	paint.set_shader_parameter("field_half", BattleSim.FIELD.size * 0.5)
+	paint.set_shader_parameter("field_center", sheet.get_center())
+	paint.set_shader_parameter("field_half", sheet.size * 0.5)
 	paint.set_shader_parameter("side_a", Palette.SIDE[0])
 	paint.set_shader_parameter("side_b", Palette.SIDE[1])
+	if menu:
+		paint.set_shader_parameter("side_tint", 0.0)
+		paint.set_shader_parameter("ink_lines", 0.55)
+		paint.set_shader_parameter("paper_light", 1.27)
 	ground.material = paint
 	port.add_child(ground)
 	var props := Props.new()
 	props.rng.seed = seed_value
+	props.menu = menu
+	props.sheet = sheet
 	port.add_child(props)
-	port.add_child(_top_shade())
+	if not menu:
+		port.add_child(_top_shade())
 	texture = port.get_texture()
 
 
@@ -60,6 +76,8 @@ class Props:
 	const INK := Color(0.2, 0.13, 0.08)
 	const F := BattleSim.FIELD
 	var rng := RandomNumberGenerator.new()
+	var menu := false
+	var sheet := F
 
 	func _r(a: float, b: float) -> float:
 		return rng.randf_range(a, b)
@@ -70,6 +88,24 @@ class Props:
 		draw_set_transform(Vector2.ZERO)
 
 	func _draw() -> void:
+		if menu:
+			_draw_menu()
+		else:
+			_draw_battle()
+
+	## Menus put text on the map, so only the table around it gets objects.
+	func _draw_menu() -> void:
+		_candle(Vector2(30, 684))
+		_candle(Vector2(1250, 684))
+		if sheet.position.x > 200.0:
+			for i in 5:
+				_coin(Vector2(110 + (i % 3) * 21 + _r(-4, 4), 560 + (i / 2) * 19 + _r(-3, 3)))
+			_scroll(Vector2(140, 190))
+			_dagger(Vector2(1130, 215), 1.2)
+			_die(Vector2(1120, 545), 0.3, 5)
+			_die(Vector2(1160, 566), -0.5, 3)
+
+	func _draw_battle() -> void:
 		var mid := F.get_center().x
 		var y := F.position.y + 12.0
 		while y < F.end.y - 12.0:

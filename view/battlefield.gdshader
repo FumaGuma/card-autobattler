@@ -3,6 +3,9 @@ shader_type canvas_item;
 
 uniform vec2 field_center = vec2(640.0, 380.0);
 uniform vec2 field_half = vec2(570.0, 220.0);
+uniform float side_tint = 0.15; // 0 for menus, where the map belongs to nobody
+uniform float ink_lines = 1.0;
+uniform float paper_light = 1.0;
 uniform vec3 side_a : source_color;
 uniform vec3 side_b : source_color;
 
@@ -52,13 +55,13 @@ vec3 table(vec2 p, float edge) {
 	// Vellum with height contours and a grid
 	float h = fbm(p * vec2(0.0042, 0.0052) + 4.0);
 	vec3 paper = mix(vec3(0.435, 0.355, 0.240), vec3(0.545, 0.455, 0.315), band(fbm(p * 0.008 + 70.0), 7.0));
-	paper *= 0.94 + 0.10 * noise(p * 0.7);
+	paper *= (0.94 + 0.10 * noise(p * 0.7)) * paper_light;
 	float lines = h * 15.0;
 	float contour = 1.0 - smoothstep(0.0, 1.0, abs(fract(lines - 0.5) - 0.5) / fwidth(lines) - 0.35);
 	vec2 g = abs(fract((p - field_center) / 95.0 - 0.5) - 0.5) * 95.0;
 	float grid = 1.0 - smoothstep(0.4, 1.1, min(g.x, g.y));
 	vec3 ink = vec3(0.215, 0.140, 0.085);
-	paper = mix(paper, ink, contour * 0.30 + grid * 0.10);
+	paper = mix(paper, ink, (contour * 0.30 + grid * 0.10) * ink_lines);
 	paper *= mix(0.62, 1.0, smoothstep(0.0, -46.0, e));
 	float frame = abs(edge + 4.0);
 	paper = mix(paper, ink, (1.0 - smoothstep(0.8, 1.6, frame)) * 0.7);
@@ -72,8 +75,8 @@ void fragment() {
 	// Each side's home edge carries a hint of its color.
 	float x = (p.x - field_center.x) / field_half.x;
 	float inside = 1.0 - smoothstep(-6.0, 6.0, edge);
-	c = mix(c, side_a, 0.15 * inside * smoothstep(-0.72, -1.02, x));
-	c = mix(c, side_b, 0.15 * inside * smoothstep(0.72, 1.02, x));
+	c = mix(c, side_a, side_tint * inside * smoothstep(-0.72, -1.02, x));
+	c = mix(c, side_b, side_tint * inside * smoothstep(0.72, 1.02, x));
 	// Quiet the corners.
 	c *= 1.0 - 0.38 * smoothstep(0.75, 1.25, length((p - vec2(640.0, 380.0)) / vec2(720.0, 420.0)));
 	COLOR = vec4(c, 1.0);
