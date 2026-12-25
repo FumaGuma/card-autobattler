@@ -1,6 +1,6 @@
 class_name DeckViewer
 extends CanvasLayer
-## Full-screen roster of the current deck. Pauses the game while open; D or Esc closes it.
+## Full-screen roster of the current deck. Pauses the game while open; D, Esc or the phone's back button closes it.
 
 const CardGrid := preload("res://ui/card_grid.gd")
 const FactionRow := preload("res://ui/faction_row.gd")
@@ -37,7 +37,7 @@ func _ready() -> void:
 	_factions = HBoxContainer.new()
 	header.add_child(_factions)
 	header.add_child(UiKit.spacer(false))
-	header.add_child(UiKit.button("Close  [D / Esc]", close, 16))
+	header.add_child(UiKit.button(Touch.with_key("Close", "D / Esc"), close, 16))
 	column.add_child(header)
 	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 16, Palette.MUTED))
 	var space := Control.new()

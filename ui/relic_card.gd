@@ -42,7 +42,6 @@ func setup(id: String, def: Dictionary) -> PanelContainer:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+	if Touch.is_pick(event, self):
 		pressed.emit(_id)
 		accept_event()

@@ -1,9 +1,10 @@
 extends Node
 ## Run flow: starting card pick -> relic pick -> run screen -> battle -> card draft (-> relic pick) (-> card dismissal) -> run screen ... -> end screen.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --screen=start|relic|run|battle|draft|dismiss|deck|end --screenshot=path.png --hover=x,y
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --screen=start|relic|run|battle|draft|dismiss|deck|end --screenshot=path.png --hover=x,y --touch=1
 
 const DismissScreen := preload("res://ui/dismiss_screen.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
+const LeaveNote := preload("res://ui/leave_note.gd")
 const RelicScreen := preload("res://ui/relic_screen.gd")
 
 var _data: Dictionary
@@ -11,11 +12,13 @@ var _run: RunState
 var _screen: Node
 var _deck_viewer: DeckViewer
 var _args: Dictionary
+var _leave_note: LeaveNote
 
 
 func _ready() -> void:
 	UiKit.use_default_font()
 	_args = Args.parse()
+	Touch.detect(_args)
 	if _args.has("screenshot"):
 		# Keeps screenshots at the base size instead of the monitor's.
 		get_window().mode = Window.MODE_WINDOWED
@@ -24,6 +27,8 @@ func _ready() -> void:
 	_deck_viewer = DeckViewer.new().setup(_data["units"])
 	add_child(_deck_viewer)
 	add_child(HoverInfo.new())
+	_leave_note = LeaveNote.new()
+	add_child(_leave_note)
 	_start_run()
 	_apply_debug_args()
 	if _args.has("hover"):
@@ -40,6 +45,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_ESCAPE:
 		get_tree().quit()
+
+
+## The back button or gesture on Android. Leaving loses the run, so it takes a second press.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if _deck_viewer.is_open():
+		_deck_viewer.close()
+	elif _leave_note.is_showing():
+		get_tree().quit()
+	else:
+		_leave_note.pop_up()
 
 
 func _start_run() -> void:
@@ -122,6 +139,7 @@ func _start_battle() -> void:
 	var encounter := _run.current_encounter()
 	var battle := BattleView.new().setup(_data, _run.deck, _run.enemy_deck(), _run.battle_seed(), _run.enemy_regen(), encounter["name"], _run.relics, _run.enemy_effects())
 	battle.finished.connect(_on_battle_finished)
+	battle.deck_pressed.connect(_open_deck)
 	_set_screen(battle)
 
 

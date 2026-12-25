@@ -4,6 +4,7 @@ extends RefCounted
 ## light text on wood, leather buttons with brass edges.
 
 const Battlefield := preload("res://view/battlefield.gd")
+const RoomyButton := preload("res://ui/roomy_button.gd")
 
 static var heading_font := _load_font("AlegreyaSC-Bold")
 static var text_font := _load_font("AlegreyaSans-Medium")
@@ -65,7 +66,7 @@ static func fit_font_size(text: String, font_size: int, width: float) -> int:
 
 ## `primary` marks the one button that moves the game on, in wax red.
 static func button(text: String, on_press: Callable, font_size := 18, primary := false) -> Button:
-	var b := Button.new()
+	var b := RoomyButton.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", font_size)

@@ -51,6 +51,9 @@ class FactionTag:
 		row.add_child(UiKit.number(str(count), roundi(height * 0.6), Palette.CREAM))
 		return self
 
+	func _has_point(point: Vector2) -> bool:
+		return Touch.covers(self, point, 3.0)
+
 	func hover_key() -> String:
 		return "faction " + _id
 

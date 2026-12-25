@@ -1,5 +1,5 @@
 extends MarginContainer
-## Scrolling grid of small cards. Scrolls with the mouse wheel; shaded edges show where there are more.
+## Scrolling grid of small cards. Scrolls with the mouse wheel or a swipe; shaded edges show where there are more.
 
 signal pressed(id: String)
 
@@ -39,7 +39,7 @@ func show_cards(deck: Array, defs: Dictionary, clickable := false) -> void:
 		child.queue_free()
 	for entry in UiKit.group_cards(deck, defs):
 		var card := CardView.new().setup(entry["id"], defs, 0, entry["count"], "small", clickable)
-		# Lets the mouse wheel through to the scroll area.
+		# Lets the mouse wheel and swipes through to the scroll area.
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.pressed.connect(func(id: String) -> void: pressed.emit(id))
 		_grid.add_child(card)

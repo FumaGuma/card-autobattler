@@ -34,6 +34,9 @@ func _point(i: int) -> Vector2:
 
 ## Hovering a battle tells what it is about, so the deck can be built for what lies ahead.
 func hover_key() -> String:
+	# A lifted finger is nowhere, so the floor it tapped stays the one in question.
+	if Touch.on and _hovered >= 0 and not get_global_rect().has_point(get_global_mouse_position()):
+		return "floor %d" % _hovered
 	_hovered = -1
 	for i in _run.floor_count():
 		if get_local_mouse_position().distance_to(_point(i)) <= BOSS_RADIUS + 6.0:

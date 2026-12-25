@@ -44,7 +44,7 @@ func _ready() -> void:
 	header.add_child(UiKit.spacer(false))
 	header.add_child(FactionRow.new().setup(_run.deck, _run.data["units"]))
 	header.add_child(UiKit.gap(6))
-	header.add_child(UiKit.button("Deck (%d)  [D]" % _run.deck.size(), func() -> void: deck_pressed.emit(), 16))
+	header.add_child(UiKit.button(Touch.with_key("Deck (%d)" % _run.deck.size(), "D"), func() -> void: deck_pressed.emit(), 16))
 	column.add_child(header)
 
 	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!", 46))
