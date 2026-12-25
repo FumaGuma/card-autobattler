@@ -8,7 +8,6 @@ signal deck_pressed
 
 const Badge := preload("res://ui/badge.gd")
 const FactionRow := preload("res://ui/faction_row.gd")
-const Factions := preload("res://data/factions.gd")
 const RelicRow := preload("res://ui/relic_row.gd")
 const Ribbon := preload("res://ui/ribbon.gd")
 
@@ -51,7 +50,7 @@ func _ready() -> void:
 	column.add_child(header)
 
 	column.add_child(Ribbon.new().setup("Choose your first card" if _is_start else "Victory!", 46))
-	var subtitle_text := "It joins your starting deck for the whole run" if _is_start else "You earned %d gold. Choose a card to add to your deck" % _run.last_gold
+	var subtitle_text := "It joins your starting deck for the whole run" if _is_start else "You earned %d gold. Choose one of these %s cards" % [_run.last_gold, _run.data["loot"][_run.loot_due]["name"]]
 	if _run.reward_min_rarity() != "common":
 		subtitle_text += "  (elite reward: uncommon or better)"
 	if _run.relic_effects().has("common_copies"):
@@ -69,8 +68,6 @@ func _ready() -> void:
 		var offer := VBoxContainer.new()
 		offer.add_theme_constant_override("separation", 8)
 		offers_row.add_child(offer)
-		if not _is_start:
-			offer.add_child(_slot_label(id, _run.offer_slots[i]))
 		var card := CardView.new().setup(id, defs, 0, 1, "large", true)
 		card.pressed.connect(func(card_id: String) -> void: picked.emit(card_id))
 		offer.add_child(card)
@@ -86,23 +83,3 @@ func _ready() -> void:
 	var skip := UiKit.button("Skip", func() -> void: skipped.emit(), 18)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(skip)
-
-
-## Says why a card is on offer.
-func _slot_label(id: String, slot: String) -> Label:
-	var text := "Wild card"
-	var color := Palette.INK_SOFT
-	if slot == "flexible":
-		text = "Flexible"
-	elif slot == "faction":
-		var factions := Factions.of(_run.data["units"][id])
-		var leading := _run.leading_factions()
-		var match_id: String = factions[0]
-		for faction: String in factions:
-			if leading.has(faction):
-				match_id = faction
-		text = "For your %s" % Factions.all()[match_id]["name"] if not leading.is_empty() else "A faction to follow"
-		color = Factions.color(match_id)
-	var label := UiKit.heading(text, 20, color)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return label

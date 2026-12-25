@@ -51,7 +51,7 @@ func hover_key() -> String:
 
 func hover_panel() -> Control:
 	var encounter: Dictionary = _run.encounters()[_hovered]
-	return InfoPanel.new().show_encounter(encounter, EnergyTower.text_of(_run.data["energy_tower"]) if encounter["tower"] else "")
+	return InfoPanel.new().show_encounter(encounter, EnergyTower.text_of(_run.data["energy_tower"]) if encounter["tower"] else "", _run.reward_text(encounter))
 
 
 func hover_rect() -> Rect2:
@@ -148,8 +148,15 @@ func _draw_floor(i: int, encounter: Dictionary) -> void:
 		note = "You are here"
 	elif kind != "normal":
 		note = kind.capitalize()
-	if encounter["relic"] and i >= _current and i != _lost_at:
-		note = "Relic" if note.is_empty() else note + ", relic"
+	if i >= _current and i != _lost_at:
+		var extras := PackedStringArray()
+		if not note.is_empty():
+			extras.append(note)
+		if encounter["card"]:
+			extras.append("%s card" % _run.loot_name(encounter))
+		if encounter["relic"]:
+			extras.append("relic")
+		note = ", ".join(extras)
 	draw_string(ThemeDB.fallback_font, Vector2(at.x - width * 0.5, y + 16.0), note, HORIZONTAL_ALIGNMENT_CENTER, width, 13, RED_INK if kind == "boss" or i == _lost_at else Palette.INK_SOFT)
 
 

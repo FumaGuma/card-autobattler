@@ -59,6 +59,11 @@ func _ready() -> void:
 	var summary := UiKit.label("%d cards, %d energy total. Openers deploy first, Reserves last, the rest shuffled." % [deck.size(), _deck_cost(deck)], 18, Palette.INK_SOFT)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	page.add_child(summary)
+	var reward := _run.reward_text(encounter)
+	if not reward.is_empty():
+		var loot := UiKit.label("Winning brings %s." % reward, 18, Palette.BRASS.darkened(0.55))
+		loot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		page.add_child(loot)
 	var space := Control.new()
 	space.custom_minimum_size.y = 8
 	page.add_child(space)
