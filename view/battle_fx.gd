@@ -14,7 +14,7 @@ signal boss_arrived(u: SimUnit)
 const Burst := preload("res://view/burst.gd")
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const SWING_TIME := 0.24
-const BLAST_TIME := 0.7
+const BLAST_TIME := 0.55
 const HEAL_TIME := 0.4
 const DEPLOY_TIME := 0.55
 const SUMMON_TIME := 0.5

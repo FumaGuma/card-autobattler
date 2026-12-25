@@ -8,6 +8,15 @@ uniform float ink_lines = 1.0;
 uniform float paper_light = 1.0;
 uniform vec3 side_a : source_color;
 uniform vec3 side_b : source_color;
+// The land, from terrain.gd.
+const int HILLS = 10;
+const int LABELS = 4;
+uniform vec4 hills[HILLS];
+uniform vec4 ridges[HILLS];
+uniform float phase = 0.0;
+uniform float height_step = 0.1;
+uniform float index_every = 5.0;
+uniform vec3 labels[LABELS]; // x and y, and how wide a gap the lines leave there
 
 #include "res://view/paper.gdshaderinc"
 
@@ -15,6 +24,33 @@ float band(float v, float steps) {
 	float s = v * steps;
 	float w = fwidth(s);
 	return (floor(s) + smoothstep(1.0 - w, 1.0, fract(s))) / steps;
+}
+
+// The same as height() in terrain.gd.
+float height(vec2 p) {
+	vec2 q = p + 13.0 * vec2(sin(p.y / 47.0 + phase), sin(p.x / 53.0 + phase * 1.7));
+	q += 4.0 * vec2(sin(p.y / 17.0 + phase * 2.3), sin(p.x / 19.0 + phase * 0.6));
+	float h = 0.5 + 0.13 * sin(q.x / 131.0 + phase) * sin(q.y / 103.0 + phase * 1.3) + 0.07 * sin((q.x + q.y) / 83.0 + phase * 2.1);
+	for (int i = 0; i < HILLS; i++) {
+		vec2 gap = q - hills[i].xy;
+		float along = dot(gap, ridges[i].xy);
+		float across = gap.y * ridges[i].x - gap.x * ridges[i].y;
+		h += hills[i].w * exp(-(along * along * ridges[i].z + across * across) * hills[i].z);
+	}
+	return h;
+}
+
+// Contour lines at even height steps, all equally wide however steep the ground is.
+float contours(vec2 p) {
+	float h = height(p) / height_step;
+	vec2 slope = vec2(height(p + vec2(0.5, 0.0)) - height(p - vec2(0.5, 0.0)), height(p + vec2(0.0, 0.5)) - height(p - vec2(0.0, 0.5))) / height_step;
+	float away = abs(fract(h + 0.5) - 0.5) / max(length(slope), 0.004);
+	float major = 1.0 - step(0.5, mod(floor(h + 0.5), index_every));
+	float line = (1.0 - smoothstep(mix(0.35, 0.75, major), mix(1.05, 1.5, major), away)) * mix(0.72, 1.15, major);
+	for (int i = 0; i < LABELS; i++) {
+		line *= mix(1.0, smoothstep(labels[i].z - 3.0, labels[i].z, distance(p, labels[i].xy)), step(0.5, labels[i].z));
+	}
+	return line;
 }
 
 vec3 table(vec2 p, float edge) {
@@ -26,11 +62,9 @@ vec3 table(vec2 p, float edge) {
 	float e = torn_edge(p, edge);
 	wood *= mix(0.45, 1.0, smoothstep(0.0, 26.0, box(p - field_center - vec2(4.0, 9.0), field_half + 14.0, 6.0)));
 	// Vellum with height contours and a grid
-	float h = fbm(p * vec2(0.0042, 0.0052) + 4.0);
 	vec3 paper = mix(vec3(0.435, 0.355, 0.240), vec3(0.545, 0.455, 0.315), band(fbm(p * 0.008 + 70.0), 7.0));
 	paper *= (0.94 + 0.10 * noise(p * 0.7)) * paper_light;
-	float lines = h * 15.0;
-	float contour = 1.0 - smoothstep(0.0, 1.0, abs(fract(lines - 0.5) - 0.5) / fwidth(lines) - 0.35);
+	float contour = contours(p);
 	vec2 g = abs(fract((p - field_center) / 95.0 - 0.5) - 0.5) * 95.0;
 	float grid = 1.0 - smoothstep(0.4, 1.1, min(g.x, g.y));
 	vec3 ink = vec3(0.215, 0.140, 0.085);
