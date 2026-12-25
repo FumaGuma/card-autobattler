@@ -4,7 +4,7 @@ extends RefCounted
 
 const NOBODY := -1
 ## Size of the building itself, which units walk around.
-const SIZE := 22.0
+const SIZE := 14.0
 ## A bigger lead takes the tower faster, up to this many units.
 const MAX_LEAD := 3
 

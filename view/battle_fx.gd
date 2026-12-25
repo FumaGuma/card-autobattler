@@ -311,10 +311,10 @@ func _watch_blasts() -> void:
 				continue
 			"capture":
 				_add_wave(at, radius, Palette.SIDE[effect["side"]], -50.0)
-				_shots.append({"kind": "shout", "pos": at + Vector2(0, -TowerView.CRYSTAL - 34.0), "text": "Tower taken!", "size": 22.0, "color": Palette.SIDE[effect["side"]].lightened(0.4), "age": 0.0, "time": 1.2})
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -TowerView.RADIUS - 30.0), "text": "Tower taken!", "size": 22.0, "color": Palette.SIDE[effect["side"]].lightened(0.4), "age": 0.0, "time": 1.2})
 				continue
 			"tower_energy":
-				_add_tower_energy(at + Vector2(0, -TowerView.CRYSTAL), effect["side"], effect["amount"])
+				_add_tower_energy(at + TowerView.GEM, effect["side"], effect["amount"])
 				continue
 			"lightning":
 				_add_lightning(at, radius)

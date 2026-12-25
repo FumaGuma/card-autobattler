@@ -3,6 +3,7 @@ extends Control
 
 const InfoPanel := preload("res://ui/info_panel.gd")
 const EnergyTower := preload("res://sim/energy_tower.gd")
+const TowerView := preload("res://view/tower_view.gd")
 const NODE_RADIUS := 25.0
 const BOSS_RADIUS := 31.0
 ## Up and down steps that keep the route from looking like a straight progress bar.
@@ -134,13 +135,15 @@ func _draw_relic_mark(at: Vector2) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)]), Palette.WAX)
 
 
-## A small tower with its crystal beside battles that have one.
+## The tower from the battlefield's token, beside battles that have one.
 func _draw_tower_mark(at: Vector2) -> void:
 	draw_circle(at + Vector2(1, 2), 11.0, Color(0, 0, 0, 0.3), true, -1.0, true)
 	draw_circle(at, 11.0, InfoPanel.TOWER, true, -1.0, true)
-	draw_arc(at, 11.0, 0, TAU, 24, InfoPanel.TOWER.darkened(0.5), 1.5, true)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, 8), at + Vector2(5, 8), at + Vector2(3, 0), at + Vector2(-3, 0)]), Palette.PAPER_LIGHT)
-	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -9), at + Vector2(4, -4), at + Vector2(0, 1), at + Vector2(-4, -4)]), Palette.ENERGY.lightened(0.4))
+	draw_arc(at, 11.0, 0, TAU, 24, Palette.ENERGY.lightened(0.3), 1.5, true)
+	var points := PackedVector2Array()
+	for point: Vector2 in TowerView.EMBLEM:
+		points.append(at + point * 11.0)
+	draw_colored_polygon(points, Color.WHITE)
 
 
 ## The costliest unit in the army stands for it on the map, unless the encounter names a "leader".
