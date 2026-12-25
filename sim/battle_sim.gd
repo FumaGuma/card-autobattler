@@ -37,6 +37,9 @@ const TOAD_SPEED := 26.0
 const WARD_EDGE := 50.0
 ## How far into the tower's ring units walk to take it, as a share of its radius.
 const TOWER_STAND := 0.65
+## How close to a turret or the tower a unit starts to walk around it, and for how many ticks it remembers which way.
+const WALL_GAP := 3.0
+const DETOUR_MEMORY := 20
 
 enum Result { ONGOING = -1, PLAYER = 0, ENEMY = 1, DRAW = 2 }
 
@@ -536,15 +539,43 @@ func _approach_tower(u: SimUnit, speed: float) -> void:
 	_move(u, (tower.pos - u.pos).normalized(), speed)
 
 
-## Turns a step into the tower into one along its wall.
-func _around_tower(u: SimUnit, dir: Vector2) -> Vector2:
-	if tower == null:
+## Turns a step into something that stands firm (a turret or the tower) into one along its side. The unit keeps
+## going around the same way, so that it also gets past a few of them in a row. What it is after never counts.
+func _around_obstacles(u: SimUnit, dir: Vector2) -> Vector2:
+	var walls: Array[Vector2] = []
+	if tower and u.pos.distance_to(tower.pos) <= EnergyTower.SIZE + u.radius + WALL_GAP:
+		walls.append((tower.pos - u.pos).normalized())
+	for other in units:
+		if other == u or other == u.target or not other.is_alive() or other.def.get("temperament", "") != "turret":
+			continue
+		if u.pos.distance_to(other.pos) <= other.radius + u.radius + WALL_GAP:
+			walls.append((other.pos - u.pos).normalized())
+	if not walls.any(func(wall: Vector2) -> bool: return dir.dot(wall) > 0.01):
 		return dir
-	var inward := tower.pos - u.pos
-	if inward.length() > EnergyTower.SIZE + u.radius + 3.0 or dir.dot(inward) <= 0.0:
-		return dir
-	var along := inward.normalized().orthogonal()
-	return along if dir.dot(along) >= 0.0 else -along
+	if u.detour_side == 0 or tick - u.detour_tick > DETOUR_MEMORY:
+		var left := _along_walls(dir, walls, -1)
+		var right := _along_walls(dir, walls, 1)
+		u.detour_side = -1 if dir.dot(left) > dir.dot(right) else 1
+	u.detour_tick = tick
+	var along := _along_walls(dir, walls, u.detour_side)
+	var ahead := u.pos + along * 2.0
+	if absf(along.y) > 0.3 and not is_equal_approx(_clamp_to_field(ahead, u.radius).y, ahead.y):
+		u.detour_side = -u.detour_side
+		along = _along_walls(dir, walls, u.detour_side)
+	return along
+
+
+## Turns a direction one way until it no longer leads into any of the walls.
+func _along_walls(dir: Vector2, walls: Array[Vector2], side: int) -> Vector2:
+	for i in walls.size() * 2:
+		var blocked := false
+		for wall in walls:
+			if dir.dot(wall) > 0.01:
+				dir = wall.rotated(side * PI * 0.5)
+				blocked = true
+		if not blocked:
+			break
+	return dir
 
 
 ## Walks in the thick of its army, so its aura or pulse reaches as many allies as it can. It never goes looking
@@ -600,12 +631,23 @@ func _hold_front_line(u: SimUnit, speed: float) -> void:
 
 
 func _walk_to(u: SimUnit, spot: Vector2, speed: float) -> void:
-	if u.pos.distance_to(spot) <= maxf(speed * DT, 4.0):
+	if u.pos.distance_to(spot) <= maxf(speed * DT, 4.0) or _is_taken(u, spot):
 		u.state = SimUnit.State.IDLE
 		u.facing = 1 if u.side == 0 else -1
 		return
 	u.state = SimUnit.State.MOVE
 	_move(u, (spot - u.pos).normalized(), speed)
+
+
+## Whether the unit already stands next to a turret that covers the spot it is heading for.
+func _is_taken(u: SimUnit, spot: Vector2) -> bool:
+	for other in units:
+		if other == u or not other.is_alive() or other.def.get("temperament", "") != "turret":
+			continue
+		var reach := other.radius + u.radius
+		if other.pos.distance_to(spot) < reach and other.pos.distance_to(u.pos) <= reach + WALL_GAP:
+			return true
+	return false
 
 
 ## Taunting enemies in reach come first, then enemies inside aggro range by the unit's targeting rule,
@@ -1425,7 +1467,7 @@ func _add_effect(kind: String, pos: Vector2, radius: float) -> void:
 
 
 func _move(u: SimUnit, dir: Vector2, speed: float) -> void:
-	dir = _around_tower(u, dir)
+	dir = _around_obstacles(u, dir)
 	u.run_up += speed * DT
 	u.pos = _clamp_to_field(u.pos + dir * speed * DT, u.radius)
 	if absf(dir.x) > 0.05:

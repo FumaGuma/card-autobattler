@@ -36,6 +36,9 @@ var poisons: Array[Dictionary] = []
 var poison_timer := 0.0
 ## Distance walked since the last attack, for charges.
 var run_up := 0.0
+## Which way the unit is walking around a turret or the tower (-1 or 1), and when it last touched one.
+var detour_side := 0
+var detour_tick := 0
 ## A thief only steals with its first hit, or a few of them would take all the energy a side makes.
 var has_stolen := false
 var state: State = State.IDLE
