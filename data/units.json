@@ -31,7 +31,7 @@
       {"name": "The Iron Line", "deck": "iron_line", "loot": "kingdom", "hint": "Armor shrugs off small hits. Bring heavy blows or poison."},
       {"name": "Cutpurse Gang", "deck": "cutpurse_gang", "loot": "cheap", "leader": "cutpurse", "hint": "Every hit from a thief steals your energy. Expensive hands get stuck."}
     ]},
-    {"kind": "elite", "card_chance": 1.0, "relic_chance": 0.5, "encounters": [
+    {"kind": "elite", "card_chance": 1.0, "relic_chance": 1.0, "encounters": [
       {"name": "Troll Hunters", "deck": "troll_hunters", "loot": "ranged", "hint": "The Troll heals as it hits and speeds up when hurt. Bring it down in one go."},
       {"name": "The Siege Line", "deck": "siege_line", "loot": "workshop", "leader": "mortar", "hint": "Mortars behind a palisade shell your biggest crowd. Reach the back, or spread out."},
       {"name": "Hex Coven", "deck": "hex_coven", "loot": "coven", "leader": "hex_witch", "hint": "Witches turn your most expensive unit into a toad. Don't lean on a single champion."}
