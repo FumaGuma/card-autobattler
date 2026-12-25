@@ -13,21 +13,12 @@ const COMBOS_PATH := "res://data/combos.json"
 ## events under "events", the layout of the map under "map" and the testing ground under "combos".
 static func load_data() -> Dictionary:
 	var data := _load_json(DATA_PATH)
-	_toughen(data)
 	data["relics"] = _load_json(RELICS_PATH).get("relics", {})
 	data["shops"] = _load_json(SHOPS_PATH)
 	data["events"] = _load_json(EVENTS_PATH)
 	data["map"] = _load_json(MAP_PATH)
 	data["combos"] = _load_json(COMBOS_PATH)
 	return data
-
-
-## Every unit but the bosses gets the share of its HP in run.health, so fights last long enough for combos.
-static func _toughen(data: Dictionary) -> void:
-	var health := float(data["run"].get("health", 1.0))
-	for def: Dictionary in data["units"].values():
-		if not def.has("boss"):
-			def["hp"] = roundf(float(def["hp"]) * health)
 
 
 static func _load_json(path: String) -> Dictionary:

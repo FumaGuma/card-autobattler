@@ -1,7 +1,6 @@
 {
   "run": {
     "start_hp": 30,
-    "health": 1.25,
     "start_deck": "player_starter",
     "tower_chance": 0.4
   },
@@ -52,158 +51,158 @@
   "units": {
     "swordsman": {
       "name": "Swordsman", "icon": "swordman", "rarity": "common", "cost": 2,
-      "hp": 60, "damage": 10, "attack_cooldown": 0.8, "range": 8, "speed": 60, "aggro": 240,
+      "hp": 110, "damage": 10, "attack_cooldown": 0.8, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "S", "accent": "#ffffff", "scale": 1.0
     },
     "archer": {
       "name": "Archer", "icon": "archer", "rarity": "common", "cost": 3,
-      "hp": 35, "damage": 6, "attack_cooldown": 1.0, "range": 160, "speed": 55, "aggro": 260,
+      "hp": 70, "damage": 6, "attack_cooldown": 1.0, "range": 160, "speed": 55, "aggro": 260,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 90, "projectile": "arrow",
       "shape": "triangle", "glyph": "A", "accent": "#ffffff", "scale": 1.0
     },
     "militia": {
       "name": "Militia Band", "icon": "pitchfork", "factions": ["kingdom"], "rarity": "common", "cost": 3, "keywords": ["opener"],
-      "hp": 50, "damage": 7, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
+      "hp": 90, "damage": 7, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"summon": {"unit": "militiaman", "count": 2}},
       "shape": "circle", "glyph": "M", "accent": "#ffffff", "scale": 1.0
     },
     "pikeman": {
       "name": "Pikeman", "icon": "pikeman", "rarity": "common", "cost": 2,
-      "hp": 70, "damage": 16, "attack_cooldown": 1.1, "range": 30, "speed": 58, "aggro": 240,
+      "hp": 130, "damage": 16, "attack_cooldown": 1.1, "range": 30, "speed": 58, "aggro": 240,
       "targeting": "strongest", "temperament": "aggressive",
       "shape": "circle", "glyph": "P", "accent": "#ffffff", "scale": 1.0
     },
     "plague_zombie": {
       "name": "Plague Zombie", "icon": "shambling-zombie", "factions": ["undead", "workshop"], "rarity": "common", "cost": 2,
-      "hp": 80, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 40, "aggro": 240,
+      "hp": 150, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 40, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_death": {"explode": {"radius": 65, "damage": 35}},
       "shape": "circle", "glyph": "Z", "accent": "#9be36b", "scale": 1.0
     },
     "hunter": {
       "name": "Hunter", "icon": "bowman", "factions": ["warband"], "rarity": "uncommon", "cost": 3,
-      "hp": 30, "damage": 11, "attack_cooldown": 1.4, "range": 180, "speed": 55, "aggro": 320,
+      "hp": 55, "damage": 11, "attack_cooldown": 1.4, "range": 180, "speed": 55, "aggro": 320,
       "targeting": "weakest", "temperament": "scared", "flee_radius": 110, "projectile": "arrow",
       "shape": "diamond", "glyph": "H", "accent": "#ffe27a", "scale": 1.0
     },
     "veteran": {
       "name": "Veteran", "icon": "visored-helm", "rarity": "uncommon", "cost": 5,
-      "hp": 150, "damage": 14, "attack_cooldown": 1.0, "range": 10, "speed": 50, "aggro": 240,
+      "hp": 280, "damage": 14, "attack_cooldown": 1.0, "range": 10, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "square", "glyph": "V", "accent": "#ffe27a", "scale": 1.3
     },
     "shieldbearer": {
       "name": "Shieldbearer", "icon": "checked-shield", "factions": ["kingdom"], "rarity": "uncommon", "cost": 3,
-      "hp": 200, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
+      "hp": 380, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "square", "glyph": "D", "accent": "#ffffff", "scale": 1.15
     },
     "cleric": {
       "name": "Cleric", "icon": "holy-symbol", "rarity": "uncommon", "cost": 3,
-      "hp": 40, "heal": 9, "attack_cooldown": 1.2, "range": 140, "speed": 55, "aggro": 300,
+      "hp": 80, "heal": 9, "attack_cooldown": 1.2, "range": 140, "speed": 55, "aggro": 300,
       "temperament": "scared", "flee_radius": 80,
       "shape": "pentagon", "glyph": "+", "accent": "#ffffff", "scale": 1.0
     },
     "bombardier": {
       "name": "Bombardier", "icon": "unlit-bomb", "factions": ["workshop"], "rarity": "uncommon", "cost": 4,
-      "hp": 35, "damage": 15, "attack_cooldown": 2.0, "range": 170, "speed": 50, "aggro": 260,
+      "hp": 70, "damage": 15, "attack_cooldown": 2.0, "range": 170, "speed": 50, "aggro": 260,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 90, "projectile": "bomb",
       "splash": 55,
       "shape": "triangle", "glyph": "*", "accent": "#ffe27a", "scale": 1.0
     },
     "berserker": {
       "name": "Berserker", "icon": "barbarian", "factions": ["warband"], "rarity": "uncommon", "cost": 3,
-      "hp": 95, "damage": 10, "attack_cooldown": 0.9, "range": 8, "speed": 70, "aggro": 240,
+      "hp": 180, "damage": 10, "attack_cooldown": 0.9, "range": 8, "speed": 70, "aggro": 240,
       "targeting": "nearest", "temperament": "berserker", "lifesteal": 0.3,
       "shape": "circle", "glyph": "B", "accent": "#ffe27a", "scale": 1.05
     },
     "packmaster": {
       "name": "Packmaster", "icon": "wolf-howl", "factions": ["warband"], "rarity": "uncommon", "cost": 4,
-      "hp": 60, "damage": 8, "attack_cooldown": 0.9, "range": 8, "speed": 65, "aggro": 240,
+      "hp": 110, "damage": 8, "attack_cooldown": 0.9, "range": 8, "speed": 65, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"summon": {"unit": "wolf", "count": 2}},
       "shape": "circle", "glyph": "W", "accent": "#ffe27a", "scale": 1.0
     },
     "shadow_blade": {
       "name": "Shadow Blade", "icon": "hooded-assassin", "factions": ["coven", "warband"], "rarity": "rare", "cost": 4,
-      "hp": 75, "damage": 22, "attack_cooldown": 0.9, "range": 8, "speed": 95, "aggro": 700,
+      "hp": 140, "damage": 22, "attack_cooldown": 0.9, "range": 8, "speed": 95, "aggro": 700,
       "targeting": "backline", "temperament": "aggressive",
       "shape": "diamond", "glyph": "K", "accent": "#ffe27a", "scale": 0.95
     },
     "banner_bearer": {
       "name": "Banner Bearer", "icon": "flying-flag", "factions": ["kingdom"], "rarity": "rare", "cost": 3,
-      "hp": 90, "damage": 4, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
+      "hp": 170, "damage": 4, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
       "targeting": "nearest", "temperament": "escort",
       "aura": {"radius": 170, "damage_bonus": 0.4, "fearless": true},
       "shape": "pentagon", "glyph": "F", "accent": "#ffe27a", "scale": 1.05
     },
     "necromancer": {
       "name": "Necromancer", "icon": "raise-skeleton", "factions": ["undead"], "rarity": "rare", "cost": 5,
-      "hp": 50, "damage": 6, "attack_cooldown": 1.2, "range": 150, "speed": 50, "aggro": 260,
+      "hp": 90, "damage": 6, "attack_cooldown": 1.2, "range": 150, "speed": 50, "aggro": 260,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 100, "projectile": "bolt",
       "spawner": {"unit": "skeleton", "interval": 6.0, "max": 2},
       "shape": "triangle", "glyph": "N", "accent": "#c79bff", "scale": 1.05
     },
     "ballista": {
       "name": "Ballista", "icon": "ballista", "factions": ["workshop"], "rarity": "rare", "cost": 5,
-      "hp": 90, "damage": 30, "attack_cooldown": 2.4, "range": 520, "speed": 20, "aggro": 700,
+      "hp": 170, "damage": 30, "attack_cooldown": 2.4, "range": 520, "speed": 20, "aggro": 700,
       "targeting": "strongest", "temperament": "aggressive", "projectile": "bolt",
       "shape": "hexagon", "glyph": "Y", "accent": "#ffe27a", "scale": 1.2
     },
 
     "grave_digger": {
       "name": "Grave Digger", "icon": "hasty-grave", "factions": ["undead"], "rarity": "common", "cost": 3,
-      "hp": 75, "damage": 8, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
+      "hp": 140, "damage": 8, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "raise_fallen": {"unit": "skeleton", "count": 1},
       "shape": "circle", "glyph": "G", "accent": "#c79bff", "scale": 1.0
     },
     "martyr": {
       "name": "Martyr", "icon": "prayer", "factions": ["kingdom", "undead"], "rarity": "common", "cost": 2,
-      "hp": 55, "damage": 5, "attack_cooldown": 0.9, "range": 8, "speed": 65, "aggro": 240,
+      "hp": 100, "damage": 5, "attack_cooldown": 0.9, "range": 8, "speed": 65, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_death": {"bless": {"radius": 150, "heal": 30, "damage_bonus": 0.3}},
       "shape": "circle", "glyph": "+", "accent": "#fff2a8", "scale": 0.95
     },
     "squire": {
       "name": "Squire", "icon": "sword-brandish", "factions": ["kingdom", "warband"], "rarity": "common", "cost": 1,
-      "hp": 45, "damage": 7, "attack_cooldown": 0.8, "range": 8, "speed": 68, "aggro": 260,
+      "hp": 80, "damage": 7, "attack_cooldown": 0.8, "range": 8, "speed": 68, "aggro": 260,
       "targeting": "weakest", "temperament": "aggressive",
       "on_kill": {"grow": {"hp": 25, "damage": 4}},
       "shape": "circle", "glyph": "Q", "accent": "#ffffff", "scale": 0.8
     },
     "phalanx": {
       "name": "Phalanx", "icon": "roman-shield", "factions": ["kingdom"], "rarity": "common", "cost": 2,
-      "hp": 75, "damage": 9, "attack_cooldown": 1.0, "range": 24, "speed": 55, "aggro": 220,
+      "hp": 140, "damage": 9, "attack_cooldown": 1.0, "range": 24, "speed": 55, "aggro": 220,
       "targeting": "nearest", "temperament": "aggressive",
       "shield_wall": {"radius": 70, "per_ally": 0.15, "max": 0.6},
       "shape": "square", "glyph": "X", "accent": "#ffffff", "scale": 0.95
     },
     "scarecrow": {
       "name": "Scarecrow", "icon": "scarecrow", "factions": ["workshop", "coven"], "rarity": "common", "cost": 2,
-      "hp": 100, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "hp": 190, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
       "temperament": "turret", "deploy_at": "front", "taunt": 140,
       "shape": "square", "glyph": "C", "accent": "#ffe27a", "scale": 1.05
     },
     "poisoner": {
       "name": "Poisoner", "icon": "poison-bottle", "factions": ["coven"], "rarity": "common", "cost": 3,
-      "hp": 35, "damage": 2, "attack_cooldown": 1.3, "range": 160, "speed": 55, "aggro": 300,
+      "hp": 70, "damage": 2, "attack_cooldown": 1.3, "range": 160, "speed": 55, "aggro": 300,
       "targeting": "strongest", "temperament": "scared", "flee_radius": 90, "projectile": "poison",
       "on_hit": {"poison": {"dps": 5, "duration": 4}},
       "shape": "triangle", "glyph": "O", "accent": "#9be36b", "scale": 1.0
     },
     "plunderer": {
       "name": "Plunderer", "icon": "swap-bag", "factions": ["warband"], "rarity": "uncommon", "cost": 2, "keywords": ["opener"],
-      "hp": 100, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 300,
+      "hp": 190, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 300,
       "targeting": "nearest", "temperament": "aggressive",
       "energy": {"amount": 1, "interval": 5},
       "shape": "circle", "glyph": "$", "accent": "#ffe27a", "scale": 0.95
     },
     "bone_rattler": {
       "name": "Bone Rattler", "icon": "crossed-bones", "factions": ["undead"], "rarity": "uncommon", "cost": 4,
-      "hp": 60, "damage": 7, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
+      "hp": 110, "damage": 7, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"summon": {"unit": "skeleton", "count": 2}},
       "aura": {"radius": 190, "damage_bonus": 0.6, "faction": "undead"},
@@ -211,63 +210,63 @@
     },
     "cavalry": {
       "name": "Cavalry", "icon": "mounted-knight", "factions": ["warband"], "rarity": "uncommon", "cost": 4,
-      "hp": 100, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 125, "aggro": 320,
+      "hp": 190, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 125, "aggro": 320,
       "targeting": "nearest", "temperament": "aggressive",
       "charge": {"distance": 120, "multiplier": 3, "knockback": 45},
       "shape": "diamond", "glyph": "C", "accent": "#ffe27a", "scale": 1.2
     },
     "engineer": {
       "name": "Engineer", "icon": "gear-hammer", "factions": ["workshop"], "rarity": "uncommon", "cost": 4,
-      "hp": 65, "damage": 7, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
+      "hp": 120, "damage": 7, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "spawner": {"unit": "bolt_thrower", "interval": 7.0, "max": 2, "verb": "Builds"},
       "shape": "pentagon", "glyph": "E", "accent": "#ffe27a", "scale": 1.0
     },
     "frost_mage": {
       "name": "Frost Mage", "icon": "ice-bolt", "factions": ["coven"], "rarity": "uncommon", "cost": 3,
-      "hp": 35, "damage": 6, "attack_cooldown": 1.5, "range": 170, "speed": 52, "aggro": 280,
+      "hp": 70, "damage": 6, "attack_cooldown": 1.5, "range": 170, "speed": 52, "aggro": 280,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 90, "projectile": "frost",
       "splash": 45, "on_hit": {"slow": {"factor": 0.6, "duration": 2.5}},
       "shape": "triangle", "glyph": "F", "accent": "#a8ecff", "scale": 1.0
     },
     "shield_priest": {
       "name": "Shield Priest", "icon": "healing-shield", "factions": ["kingdom"], "rarity": "uncommon", "cost": 3,
-      "hp": 80, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
+      "hp": 150, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
       "targeting": "nearest", "temperament": "escort",
       "pulse": {"interval": 5, "radius": 150, "shield": 18},
       "shape": "pentagon", "glyph": "+", "accent": "#a8d8ff", "scale": 1.0
     },
     "rearguard_captain": {
       "name": "Rearguard Captain", "icon": "centurion-helmet", "factions": ["kingdom"], "rarity": "uncommon", "cost": 5, "keywords": ["reserve"],
-      "hp": 110, "damage": 12, "attack_cooldown": 0.9, "range": 10, "speed": 62, "aggro": 260,
+      "hp": 210, "damage": 12, "attack_cooldown": 0.9, "range": 10, "speed": 62, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"avenge": {"hp": 8, "damage": 1}},
       "shape": "square", "glyph": "R", "accent": "#ffe27a", "scale": 1.15
     },
     "herald": {
       "name": "Herald", "icon": "bugle-call", "factions": ["kingdom"], "rarity": "rare", "cost": 3, "keywords": ["opener"],
-      "hp": 60, "damage": 6, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
+      "hp": 110, "damage": 6, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"double_next": 1},
       "shape": "pentagon", "glyph": "H", "accent": "#ffe27a", "scale": 1.0
     },
     "dread_knight": {
       "name": "Dread Knight", "icon": "black-knight-helm", "factions": ["undead", "coven"], "rarity": "rare", "cost": 5,
-      "hp": 180, "damage": 16, "attack_cooldown": 1.1, "range": 10, "speed": 55, "aggro": 260,
+      "hp": 340, "damage": 16, "attack_cooldown": 1.1, "range": 10, "speed": 55, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
       "pulse": {"interval": 5, "first": 5, "radius": 140, "fear": 1.5},
       "shape": "hexagon", "glyph": "D", "accent": "#c79bff", "scale": 1.3
     },
     "vampire_lord": {
       "name": "Vampire Lord", "icon": "vampire-dracula", "factions": ["undead"], "rarity": "rare", "cost": 5,
-      "hp": 90, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 300,
+      "hp": 170, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 300,
       "targeting": "weakest", "temperament": "aggressive", "lifesteal": 0.4,
       "on_kill": {"grow": {"hp": 10, "damage": 2}},
       "shape": "diamond", "glyph": "V", "accent": "#ff8fa3", "scale": 1.15
     },
     "lich": {
       "name": "Lich", "icon": "crowned-skull", "factions": ["undead"], "rarity": "rare", "cost": 6,
-      "hp": 80, "damage": 15, "attack_cooldown": 1.5, "range": 180, "speed": 45, "aggro": 300,
+      "hp": 150, "damage": 15, "attack_cooldown": 1.5, "range": 180, "speed": 45, "aggro": 300,
       "targeting": "weakest", "temperament": "scared", "flee_radius": 80, "projectile": "bolt",
       "splash": 50, "on_kill": {"raise": {"unit": "skeleton", "count": 1}},
       "shape": "hexagon", "glyph": "L", "accent": "#c79bff", "scale": 1.2
@@ -275,7 +274,7 @@
 
     "gravelord": {
       "name": "Gravelord", "icon": "candle-skull", "factions": ["undead"], "rarity": "rare", "cost": 5,
-      "hp": 110, "damage": 11, "attack_cooldown": 1.1, "range": 12, "speed": 45, "aggro": 240,
+      "hp": 210, "damage": 11, "attack_cooldown": 1.1, "range": 12, "speed": 45, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"summon": {"unit": "skeleton", "count": 2}},
       "pulse": {"interval": 2, "first": 2, "radius": 170, "devour": "skeleton", "hp": 45, "damage": 6},
@@ -283,35 +282,35 @@
     },
     "demolitionist": {
       "name": "Demolitionist", "icon": "barrel", "factions": ["workshop"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
-      "hp": 80, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
+      "hp": 150, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
       "targeting": "nearest", "temperament": "escort",
       "volatile": {"blast": 85, "damage": 36},
       "shape": "pentagon", "glyph": "D", "accent": "#ff9a4d", "scale": 1.0
     },
     "coven_mother": {
       "name": "Coven Mother", "icon": "witch-hat", "factions": ["coven"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
-      "hp": 60, "damage": 6, "attack_cooldown": 1.4, "range": 170, "speed": 48, "aggro": 300,
+      "hp": 110, "damage": 6, "attack_cooldown": 1.4, "range": 170, "speed": 48, "aggro": 300,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 90, "projectile": "bolt",
       "contagion": {"radius": 125, "power": 2},
       "shape": "triangle", "glyph": "M", "accent": "#9be36b", "scale": 1.1
     },
     "ringleader": {
       "name": "Ringleader", "icon": "hunting-horn", "rarity": "rare", "cost": 5, "keywords": ["opener"],
-      "hp": 70, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
+      "hp": 130, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
       "targeting": "nearest", "temperament": "escort",
       "double_cheap": 2, "double_health": 0.5,
       "shape": "pentagon", "glyph": "R", "accent": "#ffe27a", "scale": 1.0
     },
     "spotter": {
       "name": "Spotter", "icon": "high-shot", "factions": ["warband"], "rarity": "uncommon", "cost": 3, "keywords": ["opener"],
-      "hp": 80, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 60, "aggro": 240,
+      "hp": 150, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "escort",
       "aura": {"radius": 260, "twin": 1.0},
       "shape": "pentagon", "glyph": "S", "accent": "#ffe27a", "scale": 1.0
     },
     "overseer": {
       "name": "Overseer", "icon": "stopwatch", "factions": ["workshop"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
-      "hp": 80, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
+      "hp": 150, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "escort",
       "on_deploy": {"summon": {"unit": "bolt_thrower", "count": 2}},
       "aura": {"radius": 260, "haste": 0.5, "crew": 1, "faction": "workshop"},
@@ -319,134 +318,134 @@
     },
     "warchief": {
       "name": "Warchief", "icon": "lightning-shout", "factions": ["warband"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
-      "hp": 100, "damage": 8, "attack_cooldown": 1.0, "range": 10, "speed": 60, "aggro": 240,
+      "hp": 190, "damage": 8, "attack_cooldown": 1.0, "range": 10, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "escort",
       "rampage": {"per_kill": 0.2, "max": 2.0},
       "shape": "hexagon", "glyph": "W", "accent": "#ff9a4d", "scale": 1.15
     },
     "blood_priest": {
       "name": "Blood Priest", "icon": "hearts", "factions": ["kingdom", "undead"], "rarity": "uncommon", "cost": 3, "keywords": ["opener"],
-      "hp": 70, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "hp": 130, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
       "targeting": "nearest", "temperament": "escort",
       "pulse": {"interval": 3, "first": 4, "radius": 170, "sacrifice": 3},
       "shape": "pentagon", "glyph": "B", "accent": "#ff7a7a", "scale": 1.0
     },
     "frost_reaper": {
       "name": "Frost Reaper", "icon": "sharp-axe", "factions": ["coven"], "rarity": "uncommon", "cost": 4,
-      "hp": 95, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 75, "aggro": 240,
+      "hp": 180, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 75, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shatter": 3,
       "shape": "diamond", "glyph": "R", "accent": "#a8ecff", "scale": 1.05
     },
     "oathkeeper": {
       "name": "Oathkeeper", "icon": "mailed-fist", "factions": ["kingdom"], "rarity": "rare", "cost": 4,
-      "hp": 140, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "hp": 260, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
       "targeting": "nearest", "temperament": "escort",
       "aura": {"radius": 190, "reflect": 1.0},
       "shape": "square", "glyph": "K", "accent": "#a8d8ff", "scale": 1.1
     },
     "bolt_thrower": {
       "name": "Bolt Thrower", "icon": "crossbow", "factions": ["workshop"], "token": true, "cost": 0,
-      "hp": 45, "damage": 6, "attack_cooldown": 1.3, "range": 230, "speed": 0, "aggro": 300,
+      "hp": 80, "damage": 6, "attack_cooldown": 1.3, "range": 230, "speed": 0, "aggro": 300,
       "targeting": "nearest", "temperament": "turret", "projectile": "arrow",
       "shape": "hexagon", "glyph": "t", "accent": "#ffe27a", "scale": 0.8
     },
     "militiaman": {
       "name": "Militiaman", "icon": "farmer", "factions": ["kingdom"], "plural": "Militiamen", "token": true, "cost": 0,
-      "hp": 28, "damage": 5, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
+      "hp": 55, "damage": 5, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "m", "accent": "#ffffff", "scale": 0.8
     },
     "wolf": {
       "name": "Wolf", "icon": "wolf-head", "factions": ["warband"], "plural": "Wolves", "token": true, "cost": 0,
-      "hp": 30, "damage": 6, "attack_cooldown": 0.7, "range": 8, "speed": 95, "aggro": 300,
+      "hp": 55, "damage": 6, "attack_cooldown": 0.7, "range": 8, "speed": 95, "aggro": 300,
       "targeting": "weakest", "temperament": "aggressive",
       "shape": "circle", "glyph": "w", "accent": "#ffe27a", "scale": 0.8
     },
     "skeleton": {
       "name": "Skeleton", "icon": "skeleton", "factions": ["undead"], "token": true, "cost": 0,
-      "hp": 30, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "hp": 55, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "s", "accent": "#c79bff", "scale": 0.85
     },
     "goblin": {
       "name": "Goblin", "icon": "goblin", "token": true, "cost": 0,
-      "hp": 22, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 260,
+      "hp": 40, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "g", "accent": "#ffffff", "scale": 0.75
     },
 
     "refugee": {
       "name": "Refugee", "icon": "farmer", "cost": 2,
-      "hp": 32, "damage": 3, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
+      "hp": 60, "damage": 3, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "R", "accent": "#d9c7a0", "scale": 0.9
     },
     "deserter": {
       "name": "Deserter", "icon": "run", "cost": 3,
-      "hp": 55, "damage": 6, "attack_cooldown": 1.2, "range": 60, "speed": 75, "aggro": 220,
+      "hp": 100, "damage": 6, "attack_cooldown": 1.2, "range": 60, "speed": 75, "aggro": 220,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 150, "projectile": "spear",
       "shape": "circle", "glyph": "D", "accent": "#c9b18a", "scale": 0.95
     },
     "restless_bones": {
       "name": "Restless Bones", "icon": "crossed-bones", "plural": "Restless Bones", "factions": ["undead"], "cost": 2,
-      "hp": 28, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
+      "hp": 55, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "r", "accent": "#c79bff", "scale": 0.85
     },
     "kettle_toad": {
       "name": "Toad", "icon": "toad", "cost": 1,
-      "hp": 20, "damage": 2, "attack_cooldown": 0.8, "range": 8, "speed": 70, "aggro": 240,
+      "hp": 40, "damage": 2, "attack_cooldown": 0.8, "range": 8, "speed": 70, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "t", "accent": "#9be36b", "scale": 0.8
     },
 
     "orc_grunt": {
       "name": "Orc Grunt", "icon": "orc-head", "cost": 2,
-      "hp": 80, "damage": 9, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
+      "hp": 150, "damage": 9, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "G", "accent": "#ffffff", "scale": 1.0
     },
     "orc_thrower": {
       "name": "Spear Thrower", "icon": "thrown-spear", "cost": 3,
-      "hp": 45, "damage": 7, "attack_cooldown": 1.1, "range": 150, "speed": 55, "aggro": 240,
+      "hp": 80, "damage": 7, "attack_cooldown": 1.1, "range": 150, "speed": 55, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive", "projectile": "spear",
       "shape": "triangle", "glyph": "T", "accent": "#ffffff", "scale": 1.0
     },
     "orc_raider": {
       "name": "Orc Raider", "icon": "sharp-axe", "cost": 3,
-      "hp": 65, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 105, "aggro": 400,
+      "hp": 120, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 105, "aggro": 400,
       "targeting": "weakest", "temperament": "aggressive",
       "shape": "diamond", "glyph": "R", "accent": "#ffe27a", "scale": 0.9
     },
     "orc_brute": {
       "name": "Orc Brute", "icon": "brute", "cost": 5,
-      "hp": 240, "damage": 20, "attack_cooldown": 1.4, "range": 10, "speed": 40, "aggro": 240,
+      "hp": 450, "damage": 20, "attack_cooldown": 1.4, "range": 10, "speed": 40, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "hexagon", "glyph": "B", "accent": "#ffe27a", "scale": 1.4
     },
     "goblin_pack": {
       "name": "Goblin Pack", "icon": "goblin-head", "cost": 3,
-      "hp": 30, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 75, "aggro": 260,
+      "hp": 55, "damage": 5, "attack_cooldown": 0.8, "range": 8, "speed": 75, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"summon": {"unit": "goblin", "count": 3}},
       "shape": "circle", "glyph": "L", "accent": "#ffe27a", "scale": 0.85
     },
     "orc_shaman": {
       "name": "Orc Shaman", "icon": "totem-mask", "cost": 3,
-      "hp": 55, "heal": 8, "attack_cooldown": 1.3, "range": 140, "speed": 50, "aggro": 300,
+      "hp": 100, "heal": 8, "attack_cooldown": 1.3, "range": 140, "speed": 50, "aggro": 300,
       "temperament": "aggressive",
       "shape": "pentagon", "glyph": "+", "accent": "#ffffff", "scale": 1.0
     },
     "troll": {
       "name": "Troll", "icon": "troll", "cost": 5,
-      "hp": 230, "damage": 15, "attack_cooldown": 1.1, "range": 10, "speed": 45, "aggro": 240,
+      "hp": 430, "damage": 15, "attack_cooldown": 1.1, "range": 10, "speed": 45, "aggro": 240,
       "targeting": "nearest", "temperament": "berserker", "lifesteal": 0.25,
       "shape": "hexagon", "glyph": "X", "accent": "#9be36b", "scale": 1.45
     },
     "orc_warlord": {
       "name": "Orc Warlord", "icon": "warlord-helmet", "cost": 8, "keywords": ["reserve"],
-      "boss": true, "hp": 450, "damage": 20, "attack_cooldown": 1.2, "range": 14, "speed": 42, "aggro": 260,
+      "boss": true, "hp": 680, "damage": 20, "attack_cooldown": 1.2, "range": 14, "speed": 42, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
       "aura": {"radius": 160, "damage_bonus": 0.25},
       "spawner": {"unit": "orc_grunt", "interval": 8.0, "max": 2},
@@ -455,72 +454,72 @@
 
     "dire_wolf": {
       "name": "Dire Wolf", "icon": "wolf-head", "plural": "Dire Wolves", "cost": 2,
-      "hp": 48, "damage": 8, "attack_cooldown": 0.7, "range": 8, "speed": 115, "aggro": 700,
+      "hp": 90, "damage": 8, "attack_cooldown": 0.7, "range": 8, "speed": 115, "aggro": 700,
       "targeting": "weakest", "temperament": "aggressive",
       "shape": "diamond", "glyph": "w", "accent": "#e6e0d2", "scale": 0.95
     },
     "alpha_wolf": {
       "name": "Alpha Wolf", "icon": "wolf-howl", "plural": "Alpha Wolves", "cost": 4,
-      "hp": 100, "damage": 11, "attack_cooldown": 0.8, "range": 8, "speed": 100, "aggro": 500,
+      "hp": 190, "damage": 11, "attack_cooldown": 0.8, "range": 8, "speed": 100, "aggro": 500,
       "targeting": "weakest", "temperament": "aggressive",
       "aura": {"radius": 150, "damage_bonus": 0.3},
       "shape": "diamond", "glyph": "A", "accent": "#ffe27a", "scale": 1.25
     },
     "powder_rat": {
       "name": "Powder Rat", "icon": "barrel", "cost": 2,
-      "hp": 34, "damage": 30, "attack_cooldown": 1.0, "range": 6, "speed": 88, "aggro": 260,
+      "hp": 60, "damage": 30, "attack_cooldown": 1.0, "range": 6, "speed": 88, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive", "self_destruct": true,
       "on_death": {"explode": {"radius": 62, "damage": 30}},
       "shape": "circle", "glyph": "b", "accent": "#ff9a4d", "scale": 0.9
     },
     "ironclad": {
       "name": "Ironclad", "icon": "spiked-armor", "cost": 3,
-      "hp": 85, "damage": 11, "attack_cooldown": 1.1, "range": 8, "speed": 42, "aggro": 240,
+      "hp": 160, "damage": 11, "attack_cooldown": 1.1, "range": 8, "speed": 42, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive", "armor": 4,
       "shape": "square", "glyph": "I", "accent": "#d5dbe8", "scale": 1.1
     },
     "cutpurse": {
       "name": "Cutpurse", "icon": "shiny-purse", "cost": 2,
-      "hp": 65, "damage": 7, "attack_cooldown": 1.3, "range": 8, "speed": 100, "aggro": 320,
+      "hp": 120, "damage": 7, "attack_cooldown": 1.3, "range": 8, "speed": 100, "aggro": 320,
       "targeting": "nearest", "temperament": "aggressive",
       "on_hit": {"steal": 1},
       "shape": "circle", "glyph": "$", "accent": "#d3a6ff", "scale": 0.9
     },
     "mortar": {
       "name": "Goblin Mortar", "icon": "unlit-bomb", "cost": 4,
-      "hp": 60, "damage": 15, "attack_cooldown": 3.4, "range": 350, "speed": 22, "aggro": 420,
+      "hp": 110, "damage": 15, "attack_cooldown": 3.4, "range": 350, "speed": 22, "aggro": 420,
       "targeting": "crowd", "temperament": "aggressive", "projectile": "bomb", "splash": 65,
       "shape": "hexagon", "glyph": "M", "accent": "#ffe27a", "scale": 1.2
     },
     "palisade": {
       "name": "Palisade", "icon": "roman-shield", "cost": 2, "keywords": ["opener"],
-      "hp": 130, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "hp": 240, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
       "temperament": "turret", "deploy_at": "front", "taunt": 120,
       "shape": "square", "glyph": "#", "accent": "#e8c9a0", "scale": 1.3
     },
     "hex_witch": {
       "name": "Hex Witch", "icon": "witch-hat", "plural": "Hex Witches", "cost": 4,
-      "hp": 60, "damage": 8, "attack_cooldown": 1.3, "range": 150, "speed": 50, "aggro": 300,
+      "hp": 110, "damage": 8, "attack_cooldown": 1.3, "range": 150, "speed": 50, "aggro": 300,
       "targeting": "nearest", "temperament": "scared", "flee_radius": 80, "projectile": "poison",
       "pulse": {"interval": 8, "radius": 330, "hex": 4.5},
       "shape": "triangle", "glyph": "H", "accent": "#b8f07a", "scale": 1.1
     },
     "barrow_wight": {
       "name": "Barrow Wight", "icon": "skeleton", "factions": ["undead"], "cost": 2,
-      "hp": 62, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "hp": 120, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_death": {"summon": {"unit": "bone_pile", "count": 1}},
       "shape": "circle", "glyph": "w", "accent": "#bfe8d8", "scale": 1.0
     },
     "bone_pile": {
       "name": "Bone Pile", "icon": "crossed-bones", "token": true, "factions": ["undead"], "cost": 0,
-      "hp": 30, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "hp": 55, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
       "temperament": "turret", "hatch": {"unit": "barrow_wight", "time": 4.5, "verb": "Rises again as"},
       "shape": "circle", "glyph": "x", "accent": "#bfe8d8", "scale": 0.8
     },
     "war_drummer": {
       "name": "War Drummer", "icon": "drum", "cost": 4, "keywords": ["opener"],
-      "hp": 120, "damage": 5, "attack_cooldown": 1.2, "range": 8, "speed": 35, "aggro": 160,
+      "hp": 230, "damage": 5, "attack_cooldown": 1.2, "range": 8, "speed": 35, "aggro": 160,
       "targeting": "nearest", "temperament": "escort",
       "pulse": {"interval": 6, "first": 6, "radius": 0, "drum": 0.12},
       "shape": "pentagon", "glyph": "D", "accent": "#ffb27a", "scale": 1.2
@@ -528,7 +527,7 @@
 
     "barrow_king": {
       "name": "The Barrow King", "icon": "crowned-skull", "boss": true, "factions": ["undead"], "cost": 9,
-      "hp": 420, "damage": 20, "attack_cooldown": 1.5, "range": 18, "speed": 38, "aggro": 260,
+      "hp": 630, "damage": 20, "attack_cooldown": 1.5, "range": 18, "speed": 38, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive", "splash": 45,
       "raise_foes": {"unit": "skeleton", "count": 1, "max": 5},
       "phases": [
@@ -539,13 +538,13 @@
     },
     "soul_candle": {
       "name": "Soul Candle", "icon": "candle-skull", "token": true, "cost": 0,
-      "hp": 60, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "hp": 110, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
       "temperament": "turret",
       "shape": "pentagon", "glyph": "c", "accent": "#8ff0d0", "scale": 1.05
     },
     "ashwing": {
       "name": "Ashwing", "icon": "dragon", "boss": true, "cost": 10, "keywords": ["opener"],
-      "hp": 640, "damage": 24, "attack_cooldown": 1.5, "range": 20, "speed": 45, "aggro": 300,
+      "hp": 960, "damage": 24, "attack_cooldown": 1.5, "range": 20, "speed": 45, "aggro": 300,
       "targeting": "nearest", "temperament": "aggressive",
       "breath": {"interval": 7, "first": 3, "windup": 1.1, "range": 230, "angle": 50, "damage": 26},
       "phases": [
@@ -556,19 +555,19 @@
     },
     "dragon_egg": {
       "name": "Dragon Egg", "icon": "dragon-egg", "cost": 3,
-      "hp": 70, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
+      "hp": 130, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
       "temperament": "turret", "hatch": {"unit": "whelp", "time": 9, "verb": "Hatches into"},
       "shape": "circle", "glyph": "o", "accent": "#ffc04d", "scale": 1.0
     },
     "whelp": {
       "name": "Whelp", "icon": "dragon", "token": true, "cost": 0,
-      "hp": 70, "damage": 9, "attack_cooldown": 1.3, "range": 110, "speed": 85, "aggro": 400,
+      "hp": 130, "damage": 9, "attack_cooldown": 1.3, "range": 110, "speed": 85, "aggro": 400,
       "targeting": "weakest", "temperament": "aggressive", "projectile": "fire", "splash": 35,
       "shape": "diamond", "glyph": "a", "accent": "#ffc04d", "scale": 0.95
     },
     "mirror_queen": {
       "name": "The Mirror Queen", "icon": "mirror-mirror", "boss": true, "cost": 8, "keywords": ["opener"],
-      "hp": 280, "damage": 12, "attack_cooldown": 1.2, "range": 170, "speed": 38, "aggro": 300,
+      "hp": 420, "damage": 12, "attack_cooldown": 1.2, "range": 170, "speed": 38, "aggro": 300,
       "targeting": "strongest", "temperament": "aggressive", "projectile": "frost",
       "pulse": {"interval": 16, "first": 8, "radius": 2000, "mirror": 0.4, "max": 1},
       "phases": [
@@ -578,7 +577,7 @@
     },
     "mirror_image": {
       "name": "The Mirror Queen", "card_name": "Mirror Image", "icon": "mirror-mirror", "plural": "Mirror Images", "cost": 0,
-      "hp": 60, "damage": 5, "attack_cooldown": 1.2, "range": 170, "speed": 38, "aggro": 300,
+      "hp": 110, "damage": 5, "attack_cooldown": 1.2, "range": 170, "speed": 38, "aggro": 300,
       "targeting": "strongest", "temperament": "aggressive", "projectile": "frost",
       "shape": "hexagon", "glyph": "Q", "accent": "#c8e6ff", "scale": 1.7
     }
