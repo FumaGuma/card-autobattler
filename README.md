@@ -55,7 +55,7 @@ godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run
 - **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six floors (`floors` in the JSON), with an elite on floor 4 and a boss on floor 6. Each floor lists several encounters and the run's seed picks one of them, so the whole route, boss included, is on the map from the start. Hovering a battle on the map shows its hint. Winning earns a draft of 3 offers by rarity weight with rare pity: one from the deck's strongest faction, one flexible and one wild; elite rewards are uncommon or better. The card can be skipped. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
 - **Factions:** every card is neutral, in one faction, or a bridge between two. The design, the card list and ideas for new cards are in [docs/factions.md](docs/factions.md).
 - **Relics:** pick 1 of 3 at the start of a run, after the first card, and after winning an encounter marked `"relic": true` (floors 2 and 4). Relics can't be skipped and never repeat within a run.
-- **Energy tower:** some battles have one in the middle of the field, and the map marks them beforehand. The side with more fighters in its ring takes it, gets energy at once and then keeps getting it until the other side takes it. Melee fighters walk to a tower their side doesn't hold when no enemy is near; archers, bosses, guardians and back row hunters ignore it. Its numbers are in `units.json` under `energy_tower`, and `run.tower_chance` sets how often it appears, rolled per battle from the run's seed.
+- **Energy tower:** some battles have one in the middle of the field, and the map marks them beforehand. The side with more fighters in its ring takes it, gets energy at once and then keeps getting it until the other side takes it. Melee fighters walk to a tower their side doesn't hold when no enemy is near; archers, bosses, guardians, escorts and back row hunters ignore it. Its numbers are in `units.json` under `energy_tower`, and `run.tower_chance` sets how often it appears, rolled per battle from the run's seed.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
 ## Unit data fields
@@ -63,7 +63,7 @@ godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run
 `units.json` → `units.<id>`:
 
 - **Stats:** `cost`, `hp`, `damage` or `heal`, `attack_cooldown`, `range` (gap between edges; under 40 counts as melee), `speed`, `aggro`.
-- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `guardian` (with `guard_radius`), `berserker`, `turret`.
+- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`), `guardian` (with `guard_radius`), `escort` (walks behind the biggest group of allies and only hits back), `berserker`, `turret`.
 - **Abilities:**
   - Attacks: `projectile` (`arrow`, `spear`, `bomb`, `bolt`, `frost`, `poison`), `splash`, `lifesteal`, `charge` (bonus damage after a run-up), `on_hit.slow` / `on_hit.poison`, `on_kill.grow` / `on_kill.raise`.
   - Defense: `shield_wall` (less damage per nearby ally), `taunt` (radius in which enemies must attack it).

@@ -220,7 +220,7 @@
     "shield_priest": {
       "name": "Shield Priest", "icon": "healing-shield", "factions": ["kingdom"], "rarity": "uncommon", "cost": 3,
       "hp": 80, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
-      "targeting": "nearest", "temperament": "guardian", "guard_radius": 100,
+      "targeting": "nearest", "temperament": "escort",
       "pulse": {"interval": 5, "radius": 150, "shield": 18},
       "shape": "pentagon", "glyph": "+", "accent": "#a8d8ff", "scale": 1.0
     },

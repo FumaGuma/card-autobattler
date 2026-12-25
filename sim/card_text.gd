@@ -66,6 +66,8 @@ static func ability_lines(def: Dictionary, defs: Dictionary) -> PackedStringArra
 		lines.append("Taunt: nearby enemies attack it first")
 	if def.has("heal"):
 		lines.append("Heals the most injured ally")
+	elif def.get("temperament", "") == "escort":
+		lines.append("Stays behind its allies")
 	elif float(def.get("damage", 0.0)) > 0.0:
 		lines.append(TARGETING.get(def.get("targeting", "nearest"), ""))
 	match def.get("temperament", "aggressive"):

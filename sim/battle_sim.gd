@@ -19,6 +19,9 @@ const FRONT_LINE_OFFSET := 80.0
 const SPLASH_FACTOR := 0.6
 const SUMMON_RING := 26.0
 const HEALER_FOLLOW_GAP := 60.0
+## How far an escort stays behind the ally it follows, and how close others have to be to count as that ally's group.
+const ESCORT_GAP := 45.0
+const ESCORT_CROWD := 150.0
 const POISON_TICK := 0.5
 ## Growing units also get bigger, up to this multiple of their normal size.
 const GROW_SIZE_STEP := 1.06
@@ -363,6 +366,8 @@ func _think(u: SimUnit) -> void:
 		return
 	if temperament == "guardian" and _think_guardian(u, speed):
 		return
+	if temperament == "escort" and _think_escort(u, speed):
+		return
 	if not _can_fight(u):
 		u.state = SimUnit.State.IDLE
 		return
@@ -428,7 +433,7 @@ func _count_at_tower(side: int) -> int:
 
 
 ## Melee fighters go and take a tower their side doesn't hold, unless there is somebody to fight first.
-## Archers, bosses, guardians and those who hunt the back row keep to their own plans.
+## Archers, bosses, guardians, escorts and those who hunt the back row keep to their own plans.
 func _wants_tower(u: SimUnit) -> bool:
 	if tower == null or tower.owner == u.side or not u.def.get("temperament", "aggressive") in ["aggressive", "berserker"]:
 		return false
@@ -470,6 +475,21 @@ func _think_guardian(u: SimUnit, speed: float) -> bool:
 	u.target = null
 	var spot := ward.pos + Vector2(_forward(u.side) * (ward.radius + u.radius + 6.0), 0.0)
 	_walk_to(u, spot, speed)
+	return true
+
+
+## Walks behind the thick of its army, so its pulse reaches as many allies as it can. It never goes looking
+## for a fight, but hits back at enemies in its reach. Returns false when it is on its own, so it fights normally.
+func _think_escort(u: SimUnit, speed: float) -> bool:
+	var leader := _thickest_ally(u, float(u.def.get("pulse", {}).get("radius", ESCORT_CROWD)))
+	if leader == null:
+		return false
+	var foe := _nearest_enemy_to(u.pos, u.side, INF)
+	if foe and u.pos.distance_to(foe.pos) - foe.radius - u.radius <= float(u.def["range"]):
+		_engage(u, foe, speed)
+		return true
+	u.target = null
+	_walk_to(u, leader.pos - Vector2(_forward(u.side) * ESCORT_GAP, 0.0), speed)
 	return true
 
 
@@ -600,6 +620,20 @@ func _nearest_ally(u: SimUnit) -> SimUnit:
 		var dist := u.pos.distance_to(a.pos)
 		if dist < best_dist:
 			best_dist = dist
+			best = a
+	return best
+
+
+## The ally with the most of its side around it, and the nearest of those. Other escorts don't count, or two would follow each other.
+func _thickest_ally(u: SimUnit, radius: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_score := -INF
+	for a in units:
+		if a == u or a.side != u.side or not a.is_alive() or a.def.get("temperament", "") == "escort":
+			continue
+		var score := _crowd_around(a, radius) * 10000.0 - u.pos.distance_to(a.pos)
+		if score > best_score:
+			best_score = score
 			best = a
 	return best
 
