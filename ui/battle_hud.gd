@@ -78,7 +78,7 @@ func set_defs(defs: Dictionary) -> void:
 func refresh(sim: BattleSim) -> void:
 	for side in 2:
 		var state := sim.sides[side]
-		_plates[side].show_counts(titles[side], state.draw_pile.size(), sim.alive_count(side))
+		_plates[side].show_counts(titles[side], state.draw_pile.size(), sim.alive_count(side), state.benched.size())
 		_energy_bars[side].set_energy(state.energy, state.max_energy)
 		if _waiting[side] == 0 and _departed[side] < _played[side]:
 			_advance_row(side)

@@ -18,6 +18,8 @@ var _side := 0
 var _title := ""
 var _cards := -1
 var _units := -1
+## Cards of the deck that sit this battle out.
+var _benched := 0
 ## Time left of the hop a number makes when it changes.
 var _cards_pop := 0.0
 var _units_pop := 0.0
@@ -46,7 +48,8 @@ func setup(side: int, title: String, plate: Vector2) -> Control:
 	return self
 
 
-func show_counts(title: String, cards: int, units: int) -> void:
+func show_counts(title: String, cards: int, units: int, benched := 0) -> void:
+	_benched = benched
 	if title == _title and cards == _cards and units == _units:
 		return
 	if cards != _cards and _cards >= 0:
@@ -122,4 +125,7 @@ func hover_key() -> String:
 func hover_panel() -> Control:
 	var cards := "%d %s left to play" % [_cards, "card" if _cards == 1 else "cards"]
 	var units := "%d %s on the field" % [_units, "unit" if _units == 1 else "units"]
-	return InfoPanel.new().show_note(_title, "%s, %s." % [cards, units])
+	var note := "%s, %s." % [cards, units]
+	if _benched > 0:
+		note += " %d %s not drawn for this battle." % [_benched, "card was" if _benched == 1 else "cards were"]
+	return InfoPanel.new().show_note(_title, note)

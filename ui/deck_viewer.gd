@@ -6,13 +6,16 @@ const CardGrid := preload("res://ui/card_grid.gd")
 const FactionRow := preload("res://ui/faction_row.gd")
 
 var _defs: Dictionary = {}
+var _field_cards := 0
 var _title: Label
 var _factions: HBoxContainer
 var _grid: CardGrid
 
 
-func setup(defs: Dictionary) -> DeckViewer:
+## `field_cards` is how many cards are drawn for a battle, 0 for the whole deck.
+func setup(defs: Dictionary, field_cards := 0) -> DeckViewer:
 	_defs = defs
+	_field_cards = field_cards
 	return self
 
 
@@ -39,7 +42,7 @@ func _ready() -> void:
 	header.add_child(UiKit.spacer(false))
 	header.add_child(UiKit.button(Touch.with_key("Close", "D / Esc"), close, 16))
 	column.add_child(header)
-	column.add_child(UiKit.label("Each battle shuffles your deck. Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 16, Palette.MUTED))
+	column.add_child(UiKit.label(("Each battle draws %d random cards from your deck. " % _field_cards if _field_cards > 0 else "Each battle shuffles your deck. ") + "Openers deploy first, Reserves last. A card deploys as soon as you have its energy.", 16, Palette.MUTED))
 	var space := Control.new()
 	# Keeps the cards and their gems below the line drawn along the edge of the map.
 	space.custom_minimum_size.y = 26

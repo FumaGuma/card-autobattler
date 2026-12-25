@@ -2,6 +2,7 @@
   "run": {
     "start_hp": 30,
     "start_deck": "player_starter",
+    "field_cards": 10,
     "tower_chance": 0.4
   },
   "energy_tower": {"radius": 110, "capture_time": 1.5, "interval": 1.5, "amount": 1},

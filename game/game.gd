@@ -30,7 +30,7 @@ func _ready() -> void:
 		get_window().mode = Window.MODE_WINDOWED
 		get_window().size = Vector2i(1280, 720)
 	_data = GameData.load_data()
-	_deck_viewer = DeckViewer.new().setup(_data["units"])
+	_deck_viewer = DeckViewer.new().setup(_data["units"], int(_data["run"].get("field_cards", 0)))
 	add_child(_deck_viewer)
 	add_child(HoverInfo.new())
 	_leave_note = LeaveNote.new()
