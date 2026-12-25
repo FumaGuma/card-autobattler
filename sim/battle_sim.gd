@@ -136,7 +136,8 @@ func card_cost(side: int, id: String) -> float:
 	var cost := float(defs[id]["cost"])
 	var state := sides[side]
 	if cost <= state.relic("cheap_cost"):
-		return maxf(0.0, cost - state.relic("cheap_discount"))
+		# Never below 1, and cards that cost less than that keep their cost.
+		return maxf(minf(cost, 1.0), cost - state.relic("cheap_discount"))
 	return cost
 
 
