@@ -8,6 +8,7 @@ const BattleFx := preload("res://view/battle_fx.gd")
 const Battlefield := preload("res://view/battlefield.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
+const UnitRadii := preload("res://view/unit_radii.gd")
 ## Hit-stop waits this long after a blow, so it freezes on a visible swing or blast instead of the frame before it.
 const HIT_STOP_DELAY := 0.05
 ## Shortest real time between hit-stops, so big melees don't stutter.
@@ -33,6 +34,7 @@ var _stop_gap := 0.0
 var _hovered := 0
 ## False again in every frame in which nobody asks for a unit, for example with the mouse on a card.
 var _hover_asked := false
+var _radii: UnitRadii
 var _unit_layer: Node2D
 var _fx: BattleFx
 var _hud: BattleHud
@@ -61,6 +63,8 @@ func _ready() -> void:
 	var field := Battlefield.new()
 	field.setup(_seed)
 	add_child(field)
+	_radii = UnitRadii.new()
+	add_child(_radii)
 	_unit_layer = Node2D.new()
 	add_child(_unit_layer)
 	_fx = BattleFx.new()
@@ -177,3 +181,4 @@ func _sync_views(delta: float) -> void:
 		if not present.has(uid):
 			_views[uid].queue_free()
 			_views.erase(uid)
+	_radii.sync(_views, _sim, _hovered, delta)
