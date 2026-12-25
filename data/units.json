@@ -327,7 +327,7 @@
       "name": "Blood Priest", "icon": "hearts", "factions": ["kingdom", "undead"], "rarity": "uncommon", "cost": 3, "keywords": ["opener"],
       "hp": 70, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
       "targeting": "nearest", "temperament": "escort",
-      "pulse": {"interval": 3, "first": 4, "radius": 170, "sacrifice": 2},
+      "pulse": {"interval": 3, "first": 4, "radius": 170, "sacrifice": 3},
       "shape": "pentagon", "glyph": "B", "accent": "#ff7a7a", "scale": 1.0
     },
     "frost_reaper": {

@@ -2,7 +2,9 @@ extends SceneTree
 ## Compares decks in battle: the starter deck plus some cards and relics, against a gauntlet of encounters.
 ## Usage: godot --headless --path . --script res://tools/build_lab.gd -- --mode=builds --games=6
 ## --mode=builds   every build in tools/builds.json, with and without its relics
-## --mode=combos   every combo of the testing ground against its battles, with its key card and with a plain card instead; --key=1 or --key=0 for one of the two
+## --mode=combos   every combo of the testing ground against its battles, next to the decks it is compared with:
+## the combo without its key card, and a plain rival of the same value. --decks=combo,rival picks some of them.
+## --from=N starts at another seed, to split the games over processes.
 ## --mode=cards    the starter deck plus one of each card
 ## --mode=relics   one deck with each relic in turn
 ## --mode=deck --cards=id,id --relics=id,id --without=id,id   one deck, to compare by hand
@@ -52,7 +54,7 @@ func _init() -> void:
 	for id in _list(args, "without"):
 		base.erase(id)
 	if mode == "combos":
-		_check_combos(_list(args, "only"))
+		_check_combos(args)
 		quit()
 		return
 	var jobs: Array[Array] = []
@@ -82,36 +84,36 @@ func _init() -> void:
 	quit()
 
 
-func _check_combos(only: Array) -> void:
+func _check_combos(args: Dictionary) -> void:
 	var combos: Dictionary = _data["combos"]["combos"]
+	var only := _list(args, "only")
+	var against := _list(args, "against")
+	var kinds := _list(args, "decks") if args.has("decks") else Trial.DECKS
+	var from := int(args.get("from", "1"))
 	for id: String in combos:
 		if not only.is_empty() and id not in only:
 			continue
-		for with_key: bool in [true, false]:
-			if not with_key and combos[id]["key"] == Trial.STAND_IN:
-				continue
-			if Args.parse().get("key", str(int(with_key))) != str(int(with_key)):
-				continue
-			var deck := Trial.deck_of(_data, combos[id], with_key)
-			var effects := RunState.merge_effects(_data["relics"], combos[id]["relics"])
+		for kind: String in kinds:
 			var cells := PackedStringArray()
 			var won := {true: 0, false: 0}
 			var fought := {true: 0, false: 0}
-			var seconds := 0.0
-			for battle in Trial.battles(_data, deck):
-				var wins := 0
-				for g in _games:
+			for g in range(from, from + _games):
+				# Another rival in every game, so that no lucky or unlucky one decides the comparison.
+				var deck := Trial.deck_of(_data, combos[id], kind, g)
+				var effects := RunState.merge_effects(_data["relics"], Trial.relics_of(combos[id], kind, g))
+				for battle in Trial.battles(_data, deck):
+					if not against.is_empty() and battle["id"] not in against:
+						continue
 					var sim := BattleSim.new()
-					sim.setup(_data["units"], deck, battle["army"], g + 1, 1.0, battle["regen"], effects, battle["effects"])
+					sim.setup(_data["units"], deck, battle["army"], g, 1.0, battle["regen"], effects, battle["effects"])
 					while not sim.is_finished():
 						sim.step()
-					wins += int(sim.winner == BattleSim.Result.PLAYER)
-					seconds += sim.elapsed()
+					var win := int(sim.winner == BattleSim.Result.PLAYER)
+					won[battle["late"]] += win
+					fought[battle["late"]] += 1
+					cells.append("%s=%d" % [battle["id"], win])
 					sim.dispose()
-				won[battle["late"]] += wins
-				fought[battle["late"]] += _games
-				cells.append("%s %3d" % [String(battle["id"]).left(8), roundi(100.0 * wins / _games)])
-			print("%-24s late=%3d%% tests=%3d%% %3.0fs | %s" % [id + ("" if with_key else " -key"), roundi(100.0 * won[true] / fought[true]), roundi(100.0 * won[false] / fought[false]), seconds / (fought[true] + fought[false]), "  ".join(cells)])
+			print("%-18s %-7s late=%d/%d tests=%d/%d | %s" % [id, kind, won[true], fought[true], won[false], fought[false], " ".join(cells)])
 
 
 func _report(title: String, deck: Array, relics: Array) -> void:

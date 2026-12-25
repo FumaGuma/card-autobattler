@@ -9,13 +9,15 @@ signal left
 const RelicRow := preload("res://ui/relic_row.gd")
 const Trial := preload("res://sim/trial.gd")
 const SHEET := Rect2(48, 62, 1184, 634)
+const RIVAL_ABOUT := "As many cards, as much energy and as many relics as the combo, but nothing works together. Every fight brings another one."
 const LIST_WIDTH := 190.0
 ## Room for the cards, and what one of them takes up at full size.
 const PAGE_WIDTH := 910.0
 const CARD_STEP := 190.0
 
 var _data: Dictionary
-## Kept by the game between battles: {"combo", "battle", "with_key", "score", "last"}.
+## Kept by the game between battles: {"combo", "battle", "deck", "rival", "score", "last"}. "deck" is one of
+## Trial.DECKS, and "rival" the seed of the rival deck, which changes with every fight.
 var _state: Dictionary
 var _page: VBoxContainer
 
@@ -97,15 +99,13 @@ func _fill_page() -> void:
 	title.add_theme_constant_override("separation", 14)
 	title.add_child(UiKit.heading(combo["name"], 30, Palette.INK))
 	title.add_child(UiKit.spacer(false))
-	title.add_child(RelicRow.new().setup(_data["relics"], combo["relics"], 36.0))
+	title.add_child(RelicRow.new().setup(_data["relics"], Trial.relics_of(combo, _state["deck"], _state["rival"]), 36.0))
 	_page.add_child(title)
-	_page.add_child(_text(combo["about"]))
+	_page.add_child(_text(RIVAL_ABOUT if _state["deck"] == "rival" else combo["about"]))
 
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 10)
-	var added: Array = [combo["key"]] + combo["cards"]
-	if not _state["with_key"]:
-		added = added.map(func(id: String) -> String: return Trial.STAND_IN if id == combo["key"] else id)
+	var added := Trial.added_cards(_data, combo, _state["deck"], _state["rival"])
 	var kinds := UiKit.group_cards(added, defs)
 	for entry in kinds:
 		cards.add_child(CardView.new().setup(entry["id"], defs, 0, entry["count"], "small"))
@@ -142,15 +142,12 @@ func _fill_page() -> void:
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 12)
 	var key_name: String = defs[combo["key"]]["name"]
-	bottom.add_child(UiKit.button("Try without the %s" % key_name if _state["with_key"] else "Bring back the %s" % key_name, _toggle_key, 18))
+	bottom.add_child(_choice("The combo" + _total_text("combo"), "deck", "combo"))
+	bottom.add_child(_choice("Without %s" % key_name + _total_text("no_key"), "deck", "no_key"))
+	bottom.add_child(_choice("Plain rival" + _total_text("rival"), "deck", "rival"))
 	bottom.add_child(UiKit.spacer(false))
 	bottom.add_child(UiKit.button("Fight", func() -> void: fight_pressed.emit(), 24, true))
 	_page.add_child(bottom)
-
-
-func _toggle_key() -> void:
-	_state["with_key"] = not _state["with_key"]
-	_fill_page()
 
 
 ## Fights won of those fought with this deck, once there are any.
@@ -159,8 +156,19 @@ func _score_text(battle: String) -> String:
 	return "" if score.is_empty() else "  %d/%d" % [score[0], score[1]]
 
 
+## The same over all battles, for one of the decks of this combo.
+func _total_text(deck: String) -> String:
+	var won := 0
+	var fought := 0
+	for key: String in _state["score"]:
+		if key.begins_with("%s %s " % [_state["combo"], deck]):
+			won += _state["score"][key][0]
+			fought += _state["score"][key][1]
+	return "" if fought == 0 else "  %d/%d" % [won, fought]
+
+
 static func score_key(state: Dictionary, battle: String) -> String:
-	return "%s %s %s" % [state["combo"], state["with_key"], battle]
+	return "%s %s %s" % [state["combo"], state["deck"], battle]
 
 
 ## What a finished battle says on this screen.

@@ -48,8 +48,7 @@ func _try_testing_ground() -> void:
 		var battles: Array = screen.Trial.battles(_game._data, [])
 		screen._choose("combo", combos[i])
 		screen._choose("battle", battles[i % battles.size()]["id"])
-		if i % 2 == 1:
-			screen._toggle_key()
+		screen._choose("deck", screen.Trial.DECKS[i % 3])
 		screen.fight_pressed.emit()
 		await create_timer(0.5).timeout
 		var battle: Node = _game._screen

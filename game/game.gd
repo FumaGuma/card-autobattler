@@ -2,7 +2,7 @@ extends Node
 ## Run flow: starting card pick -> map -> a stop on it -> map ... -> end screen. A stop is a battle
 ## (-> card draft) (-> relic pick) (-> card dismissal), a shop, or an event with
 ## whatever picks or battle it brings.
-## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --shop=kind --event=id --steps=N --combo=id --trial=battle --screen=start|trial|relic|run|battle|draft|dismiss|shop|event|deck|end --screenshot=path.png --hover=x,y --touch=1
+## Debug args: --run-seed=N --debug-deck=id,id --debug-relics=id,id --encounter=deck --tower=0|1 --gold=N --shop=kind --event=id --steps=N --combo=id --trial=battle --trial-deck=combo|no_key|rival --screen=start|trial|relic|run|battle|draft|dismiss|shop|event|deck|end --screenshot=path.png --hover=x,y --touch=1
 
 const DismissScreen := preload("res://ui/dismiss_screen.gd")
 const Event := preload("res://sim/event.gd")
@@ -24,7 +24,7 @@ var _leave_note: LeaveNote
 ## The row of the battle that `--encounter` asks for, or -1.
 var _asked_row := -1
 ## What is chosen on the testing ground and how its battles went, see trial_screen.gd.
-var _trial := {"combo": "two_for_one", "battle": "goblin_flood", "with_key": true, "score": {}, "last": {}}
+var _trial := {"combo": "two_for_one", "battle": "goblin_flood", "deck": "combo", "rival": 1, "score": {}, "last": {}}
 var _in_trial := false
 
 
@@ -275,7 +275,7 @@ func _leave_trial() -> bool:
 
 
 func _trial_deck() -> Array:
-	return Trial.deck_of(_data, _data["combos"]["combos"][_trial["combo"]], _trial["with_key"])
+	return Trial.deck_of(_data, _data["combos"]["combos"][_trial["combo"]], _trial["deck"], _trial["rival"])
 
 
 ## No run is touched: the fight only counts on the testing ground.
@@ -286,11 +286,12 @@ func _start_trial() -> void:
 	for fight in Trial.battles(_data, deck):
 		if fight["id"] != _trial["battle"]:
 			continue
-		var battle := BattleView.new().setup(_data, deck, fight["army"], randi(), fight["regen"], fight["name"], combo["relics"], fight["effects"])
+		var battle := BattleView.new().setup(_data, deck, fight["army"], randi(), fight["regen"], fight["name"], Trial.relics_of(combo, _trial["deck"], _trial["rival"]), fight["effects"])
 		battle.finished.connect(func(winner: int, _enemy_value: int) -> void:
 			var key: String = TrialScreen.score_key(_trial, fight["id"])
 			var score: Array = _trial["score"].get(key, [0, 0])
 			_trial["score"][key] = [score[0] + int(winner == BattleSim.Result.PLAYER), score[1] + 1]
+			_trial["rival"] += 1
 			_trial["last"] = TrialScreen.summary(battle.sim(), fight["name"])
 			_show_trial())
 		battle.deck_pressed.connect(_open_deck)
@@ -331,6 +332,7 @@ func _apply_debug_args() -> void:
 	var screen: String = _args.get("screen", "")
 	_trial["combo"] = _args.get("combo", _trial["combo"])
 	_trial["battle"] = _args.get("trial", _trial["battle"])
+	_trial["deck"] = _args.get("trial-deck", _trial["deck"])
 	match screen:
 		"trial":
 			_show_trial()

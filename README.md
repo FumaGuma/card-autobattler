@@ -16,7 +16,7 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run right before that battle, for example `ashwing`), `--gold=N`, `--steps=N` (starts N stops into the map), `--shop=kind` and `--event=id` (for those screens), `--combo=id` and `--trial=battle` (what the testing ground starts with; `--screen=battle` then fights it), `--screen=start|trial|relic|run|battle|draft|dismiss|shop|event|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; `--screenshot-at=<seconds>` says when, in sim seconds for battles).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run right before that battle, for example `ashwing`), `--gold=N`, `--steps=N` (starts N stops into the map), `--shop=kind` and `--event=id` (for those screens), `--combo=id` and `--trial=battle` and `--trial-deck=combo|no_key|rival` (what the testing ground starts with; `--screen=battle` then fights it), `--screen=start|trial|relic|run|battle|draft|dismiss|shop|event|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; `--screenshot-at=<seconds>` says when, in sim seconds for battles).
 
 ### Branch Player
 
@@ -144,9 +144,9 @@ Energy comes in at `ENERGY_RATE` in `sim/battle_sim.gd`, half a point per second
 
 ## Testing ground
 
-The first card pick has a "Testing ground" button. There you pick a ready-made combo deck and a battle, watch the fight and see which units did the damage, with or without the combo's key card. Combos, test battles and the late battles on offer are in `data/combos.json`; every combo joins the starter deck. Esc leaves a test fight.
+The first card pick has a "Testing ground" button. There you pick a ready-made combo deck and a battle, watch the fight and see which units did the damage. Each combo can be compared with the same deck without its key card, and with a plain rival: as many cards, as much energy and as many relics, but no synergy (`sim/trial.gd`). Every fight brings another rival. Combos, test battles and the late battles on offer are in `data/combos.json`; every combo joins the starter deck. Esc leaves a test fight.
 
-`--mode=combos` of the build lab fights the same battles many times: `godot --headless --path . --script res://tools/build_lab.gd -- --mode=combos --games=6 --only=rampage`.
+`--mode=combos` of the build lab fights the same battles many times: `godot --headless --path . --script res://tools/build_lab.gd -- --mode=combos --games=6 --only=rampage --decks=combo,rival`. A combo works when it wins clearly more late fights than its rival.
 
 ## Balance tools
 

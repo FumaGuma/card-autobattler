@@ -33,7 +33,7 @@
     "war_factory": {
       "name": "War Factory", "key": "overseer",
       "about": "The Overseer makes engineers build faster and their turrets shoot faster.",
-      "cards": ["engineer", "engineer", "engineer", "bombardier", "bombardier", "ballista"], "relics": ["muster_drum"]
+      "cards": ["engineer", "engineer", "engineer", "bombardier", "scarecrow", "scarecrow"], "relics": ["muster_drum"]
     },
     "rampage": {
       "name": "Rampage", "key": "warchief",
@@ -54,11 +54,6 @@
       "name": "Mirror Wall", "key": "oathkeeper",
       "about": "Shields and shield walls stop most of the damage, and the Oathkeeper sends it back.",
       "cards": ["phalanx", "phalanx", "phalanx", "phalanx", "shield_priest", "shield_priest"], "relics": ["thornmail"]
-    },
-    "no_plan": {
-      "name": "No Plan", "key": "veteran",
-      "about": "Seven solid cards that do nothing for each other. A good combo should beat this.",
-      "cards": ["hunter", "berserker", "cleric", "shieldbearer", "pikeman", "frost_mage"], "relics": []
     }
   },
   "battles": {
