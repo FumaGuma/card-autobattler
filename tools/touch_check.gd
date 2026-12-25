@@ -6,9 +6,14 @@ var _game: Node
 var _failed := 0
 ## Dealing the cards on offer, or sealing the one that is picked, takes less than this.
 const DEAL_TIME := 1.3
+## A script error stops the checks without ending the program, so this many seconds in, it gives up.
+const TIME_LIMIT := 58.0
 
 
 func _initialize() -> void:
+	create_timer(TIME_LIMIT, true).timeout.connect(func() -> void:
+		print("FAILED  the checks stopped before the end")
+		quit(1))
 	_run.call_deferred()
 
 
@@ -46,19 +51,19 @@ func _run() -> void:
 	_check("tapping near a relic opens its details, and they stay", hover._panel != null)
 	await _tap(_center(icon))
 	_check("tapping it again closes them", hover._panel == null)
-	await _tap(_center(_find(CardView)))
-	_check("tapping an enemy card opens its details", hover._panel != null)
+	await _tap(_center(_troop()))
+	_check("tapping an enemy under the map opens its details", hover._panel != null)
 	await _tap(Vector2(640, 90))
 	_check("tapping elsewhere closes them", hover._panel == null)
 
 	var map := _find(load("res://ui/route_map.gd"))
-	await _tap(map.global_position + map._point(1))
+	await _tap(map.global_position + map._point(Vector2i(1, 0)))
 	await _wait(0.5)
-	_check("tapping a battle on the map opens its hint, and it stays", hover._panel != null and hover._key == "floor 1")
-	await _tap(map.global_position + map._point(3))
+	_check("tapping a stop on the map opens its hint, and it stays", hover._panel != null and hover._key == "stop 1 0")
+	await _tap(map.global_position + map._point(Vector2i(3, 0)))
 	await _wait(0.3)
-	_check("tapping another battle switches to its hint", hover._panel != null and hover._key == "floor 3")
-	await _tap(map.global_position + map._point(3))
+	_check("tapping another stop switches to its hint", hover._panel != null and hover._key == "stop 3 0")
+	await _tap(map.global_position + map._point(Vector2i(3, 0)))
 	_check("tapping it again closes it", hover._panel == null)
 
 	_game._run.deck.append_array(_game._run.data["units"].keys().filter(func(id: String) -> bool: return _game._run.data["units"][id].has("rarity")))
@@ -145,13 +150,17 @@ func _check_card_removal(hover: Node) -> void:
 
 func _check_shop(hover: Node) -> void:
 	var run: RunState = _game._run
+	run.enter(0)
 	run.current_encounter()["card"] = true
 	_game._on_battle_finished(BattleSim.Result.PLAYER, 0)
 	await _wait(DEAL_TIME)
 	await _tap(_center(_find(CardView)))
 	await _wait(DEAL_TIME)
+	_check("the map opens after the card of a won battle", _game._screen is RunScreen)
+	run.shop_due = "general"
+	_game._continue_run()
+	await _wait(0.2)
 	var screen: Node = _game._screen
-	_check("the shop opens after the card of a won battle", "_shop" in screen)
 	run.gold = 1000
 	screen._show_page()
 	await _wait(0.2)
@@ -223,6 +232,11 @@ func _find(type: Script) -> Control:
 		if node.get_script() == type and (type != load("res://ui/relic_icon.gd") or node.mouse_filter == Control.MOUSE_FILTER_STOP):
 			return node
 	return null
+
+
+## The first kind of enemy on the strip under the map.
+func _troop() -> Control:
+	return _game._screen._preview_box.find_children("*", "HBoxContainer", true, false).filter(func(n: Node) -> bool: return n.has_method("hover_key"))[0]
 
 
 func _button(text: String) -> Button:
