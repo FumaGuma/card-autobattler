@@ -150,7 +150,7 @@ func _draw_details(view: UnitView, fade: float) -> void:
 	if on_death.has("bless"):
 		_draw_detail(at, float(on_death["bless"]["radius"]), "Last breath", HOLY, unit.facing, fade)
 	var keg := _sim.sides[unit.side].relic("keg_radius")
-	if keg > 0.0:
+	if keg > 0.0 and unit.owner_uid != 0:
 		_draw_detail(at, keg, "Powder keg", BLAST, -unit.facing, fade)
 
 

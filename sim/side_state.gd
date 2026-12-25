@@ -1,6 +1,8 @@
 class_name SideState
 extends RefCounted
 
+const Factions := preload("res://data/factions.gd")
+
 var side := 0
 var draw_pile: Array[String] = []
 var discard: Array[String] = []
@@ -18,6 +20,11 @@ var relic_triggers: Dictionary = {}
 var haste_left := 0.0
 var storm_timer := 0.0
 var risen := 0
+var mustered := 0
+## Cards played that are cheap enough for the Echo Horn.
+var cheap_played := 0
+## Cards in the deck of the Bottled Storm's faction.
+var storm_cards := 0
 var revived := 0
 var deck_size := 0
 
@@ -45,6 +52,11 @@ func reshuffle(rng: RandomNumberGenerator) -> void:
 ## Strength of a relic effect, 0 without the relic.
 func relic(key: String) -> float:
 	return float(relics.get(key, 0.0))
+
+
+## Whether a relic that names a faction under `key` works on this unit or card.
+func relic_covers(key: String, def: Dictionary) -> bool:
+	return Factions.of(def).has(relics.get(key, ""))
 
 
 func note_relic(key: String) -> void:

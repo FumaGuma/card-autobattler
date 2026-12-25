@@ -9,7 +9,7 @@ const RARITY_WEIGHTS := {"common": 60.0, "uncommon": 30.0, "rare": 10.0}
 const RARE_PITY_STEP := 5.0
 const OFFER_SIZE := 3
 const RELIC_OFFER_SIZE := 3
-## What each offer of a pick is for. A bigger pick adds wild ones.
+## What each offer of a pick is for. A bigger pick adds ones from the leading faction.
 const OFFER_SLOTS := ["faction", "flexible", "wild"]
 const DRAW_DAMAGE := 3
 
@@ -173,18 +173,16 @@ func make_offers() -> Array[String]:
 	var offers: Array[String] = []
 	var got_rare := false
 	var effects := relic_effects()
-	var sure_rare := effects.has("draft_size")
 	var leading := leading_factions()
 	var first_pick := floor_index == 0 and added_cards().is_empty()
 	offer_slots.clear()
 	for i in int(effects.get("draft_size", OFFER_SIZE)):
-		var slot: String = OFFER_SLOTS[mini(i, OFFER_SLOTS.size() - 1)]
+		var slot: String = OFFER_SLOTS[i] if i < OFFER_SLOTS.size() else "faction"
 		var fits := _fits_slot.bind(slot, leading)
 		if first_pick:
 			slot = ""
 			fits = _brings_new_faction.bind(Factions.count(offers, data["units"]))
-		var must_be_rare := sure_rare and i == 0
-		var id := _draw_card("rare" if must_be_rare else _roll_rarity(), offers, fits, must_be_rare)
+		var id := _draw_card(_roll_rarity(), offers, fits)
 		if id.is_empty():
 			break
 		if not first_pick and not fits.call(id):
@@ -197,12 +195,10 @@ func make_offers() -> Array[String]:
 
 
 ## A random card for one offer. Small factions lack some rarities, so another rarity that still fits comes
-## next, unless `keep_rarity` puts the rarity first. "" when every card is taken.
-func _draw_card(rarity: String, taken: Array[String], fits: Callable, keep_rarity: bool) -> String:
+## next. "" when every card is taken.
+func _draw_card(rarity: String, taken: Array[String], fits: Callable) -> String:
 	var anything := func(_id: String) -> bool: return true
 	var tries: Array = [[rarity, fits]]
-	if keep_rarity:
-		tries.append([rarity, anything])
 	for other: String in RARITY_ORDER.slice(RARITY_ORDER.find(_reward_min_rarity)):
 		tries.append([other, fits])
 	tries.append_array([[rarity, anything], ["", anything]])
@@ -271,7 +267,8 @@ func keep_all_cards() -> void:
 
 
 func take_card(id: String) -> void:
-	for i in int(relic_effects().get("draft_copies", 1)):
+	var common: bool = data["units"][id].get("rarity", "") == "common"
+	for i in int(relic_effects().get("common_copies", 1)) if common else 1:
 		deck.append(id)
 
 

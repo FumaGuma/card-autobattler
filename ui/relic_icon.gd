@@ -30,6 +30,8 @@ func setup(def: Dictionary, diameter: float, with_details := true) -> Control:
 static func text_of(def: Dictionary) -> String:
 	var values := {}
 	for key: String in def["effect"]:
+		if def["effect"][key] is String:
+			continue
 		var value := float(def["effect"][key])
 		values[key] = str(int(value)) if value == floorf(value) else str(value)
 		values[key + "_pct"] = str(roundi(value * 100.0))
