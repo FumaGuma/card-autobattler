@@ -43,11 +43,15 @@ const SIEGE_SPREAD := 185.0
 ## How many of a side's foremost fighters mark how far it has come, and how fast the line follows them.
 const VANGUARD := 3
 const LINE_SPEED := 90.0
-## Raiders ride along the wing this far from the edge of the field, fight whoever gets this close, and hunt shooters
-## within RAID_HUNT who have no fighter within RAID_GUARD of them.
-const RAID_WING := 45.0
-const RAID_CONTACT := 48.0
-const RAID_HUNT := 260.0
+## Raiders and flankers ride this far from the edge of the field, bend around fighters closer than SHY and only stop
+## for those in CONTACT. They cut in once they are LINE_PASSED beyond the front line or within CUT_IN of their goal.
+const WING := 45.0
+const SHY := 95.0
+const CONTACT := 24.0
+const LINE_PASSED := 50.0
+const CUT_IN := 150.0
+## Raiders also hunt shooters this near who have no fighter within RAID_GUARD of them.
+const RAID_HUNT := 220.0
 const RAID_GUARD := 110.0
 
 enum Result { ONGOING = -1, PLAYER = 0, ENEMY = 1, DRAW = 2 }
@@ -248,6 +252,7 @@ func is_hasted(u: SimUnit) -> bool:
 func dispose() -> void:
 	for u in units:
 		u.target = null
+		u.quarry = null
 	for p in projectiles:
 		p.target = null
 		p.source = null
@@ -510,13 +515,15 @@ func _think(u: SimUnit) -> void:
 		u.target = null
 		_approach_tower(u, speed)
 		return
-	var raids: bool = u.def.get("raider", false) and not siege.is_empty()
-	var target := _raid_target(u) if raids else _pick_target(u)
+	if not siege.is_empty():
+		if u.def.get("raider", false):
+			_raid(u, speed)
+			return
+		if u.def.get("flanker", false) and _flank(u, speed):
+			return
+	var target := _pick_target(u)
 	if target == null:
 		u.target = null
-		if raids:
-			_ride_to_camp(u, speed)
-			return
 		if temperament == "turret":
 			u.state = SimUnit.State.IDLE
 		elif not siege.is_empty():
@@ -563,43 +570,107 @@ func _storm_camp(u: SimUnit, speed: float) -> void:
 		_hurt_camp(camp, _camp_damage(u), u.def_id)
 
 
-## Whom a raider stops for: a taunt, whoever is in its face, or a shooter nobody protects.
-func _raid_target(u: SimUnit) -> SimUnit:
-	var target := _taunter_near(u)
+## Whom a raider or flanker stops for: a taunt, or whoever is in its face.
+func _in_the_way(u: SimUnit) -> SimUnit:
+	var bait := _taunter_near(u)
+	return bait if bait else _nearest_enemy_to(u.pos, u.side, u.radius + CONTACT)
+
+
+## Rides around the fight to the enemy's camp. On the way it only stops for shooters nobody protects.
+func _raid(u: SimUnit, speed: float) -> void:
+	var target := _in_the_way(u)
 	if target == null:
-		target = _nearest_enemy_to(u.pos, u.side, u.radius + RAID_CONTACT)
+		target = _lone_shooter(u)
 	if target:
-		return target
+		_engage(u, target, speed)
+		return
+	u.target = null
+	var wall := camps[1 - u.side].pos.x
+	if absf(wall - u.pos.x) > CUT_IN:
+		_ride_wing(u, speed)
+	else:
+		_storm_camp(u, speed)
+
+
+func _lone_shooter(u: SimUnit) -> SimUnit:
+	var best: SimUnit = null
 	var best_dist := RAID_HUNT
 	for e in units:
 		if e.side == u.side or not e.is_exposed() or not _is_ranged(e) or e.pos.distance_to(u.pos) >= best_dist:
 			continue
-		if not units.any(func(g: SimUnit) -> bool:
-			return g.side == e.side and g.is_alive() and not _is_ranged(g) and _can_fight(g) and g.pos.distance_to(e.pos) <= RAID_GUARD):
+		if not units.any(func(g: SimUnit) -> bool: return g.side == e.side and _is_fighter(g) and g.pos.distance_to(e.pos) <= RAID_GUARD):
 			best_dist = e.pos.distance_to(u.pos)
-			target = e
-	return target
+			best = e
+	return best
 
 
-## Along the wing with fewer enemies on it, then straight at the camp.
-func _ride_to_camp(u: SimUnit, speed: float) -> void:
-	var wall := camps[1 - u.side].pos.x
-	if u.wing == 0:
-		var above := 0
-		var below := 0
+## Rides around the fight to a ranged unit and stays on it until it dies. Returns false when there is none,
+## so that it fights like any other unit.
+func _flank(u: SimUnit, speed: float) -> bool:
+	if u.quarry and not u.quarry.is_exposed():
+		u.quarry = null
+	if u.quarry == null:
+		var best_dist := INF
 		for e in units:
-			if e.side != u.side and e.is_exposed():
-				if e.pos.y < FIELD.get_center().y:
-					above += 1
-				else:
-					below += 1
-		u.wing = signi(above - below) if above != below else (1 if u.pos.y > FIELD.get_center().y else -1)
-	var lane := FIELD.position.y + RAID_WING if u.wing < 0 else FIELD.end.y - RAID_WING
-	if absf(lane - u.pos.y) > 6.0 and absf(wall - u.pos.x) > 160.0:
-		u.state = SimUnit.State.MOVE
-		_move(u, Vector2(_forward(u.side) * 0.6, signf(lane - u.pos.y)).normalized(), speed)
-		return
-	_storm_camp(u, speed)
+			if e.side != u.side and e.is_exposed() and _is_ranged(e) and e.pos.distance_to(u.pos) < best_dist:
+				best_dist = e.pos.distance_to(u.pos)
+				u.quarry = e
+		u.wing = 0
+	if u.quarry == null:
+		return false
+	var prey := u.quarry
+	var close := u.pos.distance_to(prey.pos) <= CUT_IN
+	var blocker := _in_the_way(u)
+	if blocker and not (close and _is_ranged(blocker)):
+		_engage(u, blocker, speed)
+		return true
+	# Past the line, or level with its prey, it cuts in.
+	var past := (u.pos.x - front_x) * _forward(u.side) > LINE_PASSED or (u.pos.x - prey.pos.x) * _forward(u.side) > -LINE_PASSED
+	if close or past:
+		var gap := u.pos.distance_to(prey.pos) - prey.radius - u.radius
+		if gap <= float(u.def["range"]):
+			_engage(u, prey, speed)
+		else:
+			u.target = prey
+			u.state = SimUnit.State.MOVE
+			_move(u, _around_fighters(u, (prey.pos - u.pos).normalized()), speed)
+		return true
+	u.target = null
+	_ride_wing(u, speed)
+	return true
+
+
+## Out to the edge of the field with fewer enemy fighters on that half, and then along it.
+func _ride_wing(u: SimUnit, speed: float) -> void:
+	if u.wing == 0:
+		var lean := 0
+		for e in units:
+			if e.side != u.side and _is_fighter(e):
+				lean += -1 if e.pos.y < FIELD.get_center().y else 1
+		# With as many on both, the nearer edge.
+		u.wing = -signi(lean) if lean != 0 else (1 if u.pos.y > FIELD.get_center().y else -1)
+	var lane := FIELD.position.y + WING if u.wing < 0 else FIELD.end.y - WING
+	var out := clampf((lane - u.pos.y) / 60.0, -1.5, 1.5)
+	u.state = SimUnit.State.MOVE
+	_move(u, _around_fighters(u, Vector2(_forward(u.side), out).normalized()), speed)
+
+
+## Bends a step away from enemy fighters nearby, more the closer they are.
+func _around_fighters(u: SimUnit, dir: Vector2) -> Vector2:
+	var push := Vector2.ZERO
+	for e in units:
+		if e.side == u.side or not _is_fighter(e):
+			continue
+		var offset := u.pos - e.pos
+		var dist := offset.length()
+		if dist < SHY and dist > 0.001:
+			push += offset / dist * (1.0 - dist / SHY)
+	return (dir + push.limit_length(0.8)).normalized()
+
+
+## Someone who can stop a rider: alive, awake and fighting hand to hand.
+func _is_fighter(u: SimUnit) -> bool:
+	return u.is_alive() and not _is_ranged(u) and _can_fight(u) and u.hex_left <= 0.0
 
 
 ## Poison does all of its damage to a camp at once.
@@ -1653,6 +1724,8 @@ func _separate() -> void:
 				continue
 			var delta := b.pos - a.pos
 			var min_dist := a.radius + b.radius
+			if absf(delta.x) >= min_dist:
+				continue
 			var dist_sq := delta.length_squared()
 			if dist_sq >= min_dist * min_dist:
 				continue
@@ -1718,6 +1791,8 @@ func _cleanup() -> void:
 	for u in units:
 		if u.target and not u.target.is_alive():
 			u.target = null
+		if u.quarry and not u.quarry.is_alive():
+			u.quarry = null
 	for i in range(effects.size() - 1, -1, -1):
 		if tick - int(effects[i]["tick"]) > EFFECT_TICKS:
 			effects.remove_at(i)

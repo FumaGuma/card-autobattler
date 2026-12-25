@@ -61,9 +61,9 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	if def.has("boss"):
 		_keyword(out, "Boss", "can't be scared or pushed")
 	if keywords.has("opener"):
-		_keyword(out, "Opener", "always deployed first")
+		_keyword(out, "Opener", "comes first each time your deck is shuffled")
 	if keywords.has("reserve"):
-		_keyword(out, "Reserve", "always deployed last")
+		_keyword(out, "Reserve", "comes last each time your deck is shuffled")
 	if def.get("deploy_at", "") == "front":
 		_plain(out, "Deploys at the front line")
 	if def.has("taunt"):
@@ -72,6 +72,10 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "Heals the most injured ally")
 	elif def.get("temperament", "") == "escort":
 		_plain(out, "Stays with its allies")
+	elif def.get("flanker", false):
+		_keyword(out, "Flanker", "runs around the fight to attack ranged units")
+	elif def.get("raider", false):
+		_keyword(out, "Raider", "runs around the fight to attack the enemy camp")
 	elif float(def.get("damage", 0.0)) > 0.0:
 		_plain(out, TARGETING.get(def.get("targeting", "nearest"), ""))
 	match def.get("temperament", "aggressive"):
@@ -85,6 +89,10 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_keyword(out, "Slow", "moves at a crawl")
 	if def.has("splash"):
 		_keyword(out, "Splash", "also hits enemies near the target")
+	if def.has("sweep"):
+		var push := " and pushes them back" if def["sweep"].has("knockback") else ""
+		var where := "all around it" if float(def["sweep"]["angle"]) >= 360.0 else "in a wide arc in front"
+		_keyword(out, "Sweep", "every blow hits all enemies %s%s" % [where, push])
 	if def.has("lifesteal"):
 		var share := "%d%%" % _percent(def["lifesteal"])
 		_keyword(out, "Lifesteal", "heals itself for %s of the damage it deals" % share, share)
@@ -130,7 +138,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	if on_deploy.has("double_next"):
 		_trigger(out, "deploy", "your next card deploys twice")
 	if on_deploy.has("avenge"):
-		_trigger(out, "deploy", "gains %s per unit you have lost" % _growth_text(on_deploy["avenge"]))
+		_trigger(out, "deploy", "gains %s per unit you lost since your last shuffle" % _growth_text(on_deploy["avenge"]))
 	var on_death: Dictionary = def.get("on_death", {})
 	if on_death.has("explode"):
 		_trigger(out, "death", "explodes for %d" % int(on_death["explode"]["damage"]))

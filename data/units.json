@@ -6,9 +6,9 @@
     "tower_chance": 0.4
   },
   "siege": {
-    "camp_hp": 700, "energy_rate": 1.0, "max_units": 16,
+    "camp_hp": 450, "energy_rate": 1.0, "max_units": 16,
     "alarm_at": 0.5, "alarm_reach": 420, "alarm_fear": 1.5, "alarm_energy": 5,
-    "burn_after": 60, "burn_growth": 0.0022, "time_limit": 90,
+    "burn_after": 50, "burn_growth": 0.0022, "time_limit": 90,
     "defeat": 12, "min_defeat": 3
   },
   "energy_tower": {"radius": 110, "capture_time": 1.5, "interval": 3, "amount": 1},
@@ -135,7 +135,7 @@
     "shadow_blade": {
       "name": "Shadow Blade", "icon": "hooded-assassin", "factions": ["coven", "warband"], "rarity": "rare", "cost": 4,
       "hp": 75, "damage": 22, "attack_cooldown": 0.9, "range": 8, "speed": 95, "aggro": 700,
-      "targeting": "backline", "temperament": "aggressive",
+      "targeting": "backline", "temperament": "aggressive", "flanker": true,
       "shape": "diamond", "glyph": "K", "accent": "#ffe27a", "scale": 0.95
     },
     "banner_bearer": {
