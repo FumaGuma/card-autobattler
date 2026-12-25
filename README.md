@@ -16,7 +16,7 @@ godot --headless --path . --import  # rebuild class cache after adding a class_n
 
 The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc closes the viewer first). Runs with `--screenshot` use a 1280x720 window instead.
 
-Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--gold=N`, `--screen=start|relic|run|battle|draft|dismiss|shop|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
+Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run right before that battle, for example `ashwing`), `--gold=N`, `--steps=N` (starts N stops into the map), `--shop=kind` and `--event=id` (for those screens), `--screen=start|relic|run|battle|draft|dismiss|shop|event|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
 ### Branch Player
 
@@ -45,7 +45,7 @@ Copy the .apk to the phone and open it there, or with the phone plugged in and U
 godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run-seed=1 --tower=1 --debug-relics=<any relic id>
 ```
 
-Leave out `--headless` to also check that the longest cards fit in the shop. In a window the two checks for the hints on the map fail, which is a flaw of the check.
+Leave out `--headless` to also check that the longest cards fit in the shop. The check does not know the map with paths yet, so its steps from the map onward fail.
 
 ## Layout
 
@@ -55,10 +55,12 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 | `data/factions.json` | The five factions: name, icon, color and motto. `factions.gd` reads them |
 | `data/relics.json` | Relics: name, icon, text and effect numbers |
 | `data/shops.json` | Gold from battles, prices, and what each kind of shop stocks |
-| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `energy_tower.gd` (who holds the tower), `run_state.gd` (HP, floors, deck, relics, offers), `shop.gd` (one shop visit: stock, prices, buying), `card_text.gd` (rules text generated from data) |
+| `data/map.json` | What each column of the map holds, and how often each kind of shop is on it |
+| `data/events.json` | Events on the map: text, choices and their effects |
+| `sim/` | Pure logic, no rendering: `battle_sim.gd` (deterministic battle), `energy_tower.gd` (who holds the tower), `run_map.gd` (draws the map of a run), `run_state.gd` (HP, the way through the map, deck, relics, offers), `event.gd` (what the choices of an event do), `shop.gd` (one shop visit: stock, prices, buying), `card_text.gd` (rules text generated from data) |
 | `view/` | Battlefield drawing: `battle_view.gd` (steps the sim, hit-stop), `battlefield.gd` (scenery), `table_life.gd` (candles, and coins and dice that jump), `map_marks.gd` (crosses, burns and cracks that stay on the map), `table_layer.gd` (paints those into a texture only when they change), `boss_entrance.gd`, `battle_mood.gd` (weather and light per battle, by its name), `map_light.gd` (light that effects throw on the map), `tower_view.gd` (the energy tower), `unit_radii.gd` (rings for ranges and zones), `battle_fx.gd` (swings, particles, damage numbers), `unit_view.gd`, `name_tag.gd` (a name as its unit arrives; bosses keep theirs), `unit_shape.gd`, `icon_library.gd`, `palette.gd` |
-| `ui/` | Screens and widgets built in code: run screen, draft, relic pick, shop, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
-| `game/game.gd` | Screen flow: starting card pick → relic pick → run screen → battle → draft (→ relic pick) (→ shop) → … → end |
+| `ui/` | Screens and widgets built in code: run screen (`route_map.gd` draws the map, `stop_preview.gd` the strip under it), event, draft, relic pick, shop, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
+| `game/game.gd` | Screen flow: starting card pick → relic pick → map → a stop on it (battle → draft → relic → dismissal, or shop, or event → its picks) → map … → end |
 | `tools/` | Headless balance tools (see below) |
 | `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
 | `assets/fonts/` | Alegreya SC (headings) and Alegreya Sans (text), both under the SIL Open Font License |
@@ -66,8 +68,10 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 ## Core rules
 
 - **Battle:** each card deploys once; there are no bases. A side loses when it has no cards left and no units alive that can fight or heal (a Scarecrow alone can't hold the field). Battles have a 120 s failsafe timer, decided by remaining army value. The loser takes the winner's surviving value (unit plus card cost) as run damage.
-- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped). Then come six floors (`floors` in the JSON), with an elite on floor 4 and a boss on floor 6. Each floor lists several encounters and the run's seed picks one of them, so the whole route, boss included, is on the map from the start. Hovering a battle on the map shows its hint. Some wins also bring a card, a pick of 3 by rarity weight with rare pity, all from the fight's theme (`loot`). A floor's `card_chance` sets how often, rolled from the run's seed: always on floors 2 and 4, which have no shop after them, and sometimes on floors 1, 3 and 5. The map and the run screen show it beforehand. An elite's cards are uncommon or better, as far as the theme has them. The card can be skipped. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
-- **Gold and shops:** every battle pays gold, elites more and losses only a little. Floors marked `"shop"` (1, 3 and 5) are followed by a shop, won or lost. It sells five cards priced by rarity and two relics, rerolls the whole stock for a price that rises within the visit, and dismisses cards for a price that rises over the run.
+- **Run:** starts with a pick of 1 from 3 cards, added to the starter deck (it cannot be skipped), then leads over a map to the boss. Some wins also bring a card, a pick of 3 by rarity weight with rare pity, all from the fight's theme (`loot`). A floor's `card_chance` sets how often, rolled from the run's seed, and the map shows it beforehand. An elite's cards are uncommon or better, as far as the theme has them. The card can be skipped. Beating an elite also lets the player dismiss a card. Losing to the boss ends the run.
+- **Map:** ten columns of up to three stops, drawn from the run's seed, with roads that never cross. Each step goes to a stop in the next column that a road leads to. A stop is a battle, an elite, a shop, an event or the boss, and all of them are visible from the start. `floors` in the JSON holds the pools of encounters, from easy to hard, that the battles are drawn from.
+- **Events:** a short text and a choice, such as resting or dismissing a unit. They are a first test.
+- **Gold and shops:** every battle pays gold, elites more and losses only a little. Shops are stops on the map. Some sell a bit of everything, others only one faction, ranged units, units that summon, or only better cards. A shop rerolls the whole stock for a price that rises within the visit, and dismisses cards for a price that rises over the run.
 - **Factions:** every card is neutral, in one faction, or a bridge between two. The design, the card list and ideas for new cards are in [docs/factions.md](docs/factions.md).
 - **Relics:** pick 1 of 3 at the start of a run, after the first card. Beating the elite always gives one random relic. A floor's `relic_chance` sets how often its battles give one, rolled from the run's seed, and the map marks it beforehand. All other relics come from shops. Free relics can't be skipped and never repeat within a run.
 - **Energy tower:** some battles have one in the middle of the field, and the map marks them beforehand. The side with more fighters in its ring takes it, gets energy at once and then keeps getting it until the other side takes it. Melee fighters walk to a tower their side doesn't hold when no enemy is near; archers, bosses, escorts and back row hunters ignore it. Its numbers are in `units.json` under `energy_tower`, and `run.tower_chance` sets how often it appears, rolled per battle from the run's seed.
@@ -94,19 +98,26 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 
 ## Encounter data fields
 
-`units.json` → `floors[]` has `kind` (`normal`, `elite`, `boss`), `relic_chance` and `card_chance` (optional), `shop` (optional, the kind of shop after it) and `encounters`. Each encounter has a `name`, a `deck`, a `hint` for the player, a `loot` theme (not for bosses), and optionally `leader` (the unit shown on the map, by default the priciest), `regen`, `effects` (the same keys as relic effects, for the enemy side) and `copies` (also fields that many of the player's most expensive cards).
+`units.json` → `floors[]` has `kind` (`normal`, `elite`, `boss`), `relic_chance` and `card_chance` (optional) and `encounters`. Each encounter has a `name`, a `deck`, a `hint` for the player, a `loot` theme (not for bosses), and optionally `leader` (the unit shown on the map, by default the priciest), `regen`, `effects` (the same keys as relic effects, for the enemy side) and `copies` (also fields that many of the player's most expensive cards).
 
 `units.json` → `loot.<theme>` has the `name` shown to the player and lists its cards by `factions`, by `cards`, or both. Give a theme at least four cards, since the Recruiter's Ledger shows that many.
 
 ## Shop data fields
 
-`shops.json` holds `gold` (paid per battle kind, plus `start` and `loss`), `prices` and `kinds`. A floor's `shop` names one of the kinds:
+`shops.json` holds `gold` (paid per battle kind, plus `start` and `loss`), `prices` and `kinds`. `map.json` puts them on the map:
 
-- `name`: the title on the screen.
-- `slots`: one entry per card, `faction` (the deck's strongest), `flexible` (neutral or a bridge) or `wild` (any faction).
+- `name`, `icon` and `about`: the title, and what the map shows.
+- `slots`: one entry per card, `faction` (the deck's strongest), `flexible` (neutral or a bridge), `wild` (any faction) or `any` (neutral ones too).
 - `weights`: how often each rarity shows up. A rarity left out is never sold.
 - `relics`: how many relics it sells.
-- `factions` (optional): sells only cards of these factions. Other themes go in `_stocks()` in `sim/shop.gd`.
+- `factions` (optional): sells only cards of these factions.
+- `theme` (optional): `ranged` or `summons`. Other themes go in `_stocks()` in `sim/shop.gd`.
+
+## Map and event data fields
+
+`map.json` → `columns[]` has `stops`, a list of `battle`, `elite`, `shop`, `event` or `boss` in any order, and `tier`, the index in `floors` that its battles come from. `shops` says how many of each kind go into the bag that shops are drawn from, so none repeats before the others have been on the map. `fork_chance` sets how often a stop has two roads out.
+
+`events.json` → `<id>` has `name`, `icon`, `about` (for the map), `text` and `choices`. A choice has a `title`, a `text` that fills in numbers from `{key}`, and an `effect`, described at the top of `sim/event.gd`. Give every event a choice that costs nothing.
 
 ## Relic data fields
 
@@ -119,7 +130,7 @@ Card text is generated from these fields, so adding a mechanic means updating bo
 
 ## Balance tools
 
-`tools/shop_check.gd` checks the shop's rules in a few seconds: `godot --headless --path . --script res://tools/shop_check.gd`.
+`tools/shop_check.gd` checks the shop's rules and `tools/map_check.gd` the map and its events, each in a few seconds. `tools/play_check.gd` plays 12 runs through the real screens, with made-up battle results. Run them like this: `godot --headless --path . --script res://tools/shop_check.gd`.
 
 ```powershell
 godot --headless --path . --script res://tools/sim_runner.gd -- --games=200 --enemy=orc_warband --player-cards=ballista --set="archer.range=150"
@@ -168,4 +179,4 @@ Next candidates:
   - Deploy order and energy: Quartermaster, Scout, Trumpeter.
   - Fear: Drummer, Skirmisher.
   - Snowballing: Mercenary.
-- Run features: a pre-battle peek at the first cards, a branching map, card upgrades, and an in-game credits screen.
+- Run features: a pre-battle peek at the first cards, card upgrades, and an in-game credits screen.
