@@ -2,6 +2,8 @@ class_name UnitView
 extends Node2D
 ## Draws a unit procedurally: shape = role, color = side, glyph = unit type.
 
+const NameTag := preload("res://view/name_tag.gd")
+
 const LUNGE_TIME := 0.18
 const LUNGE_DIST := 8.0
 const FLASH_TIME := 0.12
@@ -32,7 +34,7 @@ var _shape := "circle"
 var _accent := Color.WHITE
 var _ranged := false
 var _healer := false
-var _token := false
+var _name_tag: NameTag
 var _time := 0.0
 var _lunge := 0.0
 var _lunge_dir := Vector2.RIGHT
@@ -52,13 +54,18 @@ func setup(u: SimUnit) -> void:
 	_accent = Color(accent_code)
 	_ranged = u.def.has("projectile")
 	_healer = u.def.has("heal")
-	_token = u.def.get("token", false)
 	_time = float(u.uid) * 0.37
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	position = u.pos
+	if not u.def.get("token", false):
+		_name_tag = NameTag.new()
+		_name_tag.setup(u.def)
+		_name_tag.position.y = u.radius * DRAW_SCALE + 3.0
+		add_child(_name_tag)
 
 
-func sync(alpha: float, delta: float) -> void:
+## `effect_delta` is the time for things that should pass quicker when the battle is sped up.
+func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	position = unit.prev_pos.lerp(unit.pos, alpha)
 	z_index = int(position.y) + (1000 if unit.air_left > 0.0 else 0)
 	_time += delta
@@ -80,6 +87,10 @@ func sync(alpha: float, delta: float) -> void:
 	_arrive = minf(ARRIVE_TIME, _arrive + delta)
 	if not unit.is_alive():
 		_death = minf(DEATH_TIME, _death + delta)
+	if _name_tag:
+		_name_tag.sync(effect_delta if _arrive >= ARRIVE_TIME else 0.0)
+		if not unit.is_alive() or unit.air_left > 0.0:
+			_name_tag.hide()
 	queue_redraw()
 
 
@@ -156,10 +167,6 @@ func _draw() -> void:
 		var mark := -width * 0.5 + width * float(unit.def["phases"][i]["below"])
 		draw_line(Vector2(mark, top - 2.0), Vector2(mark, top + 6.0), Palette.CREAM, 2.0)
 	var font := ThemeDB.fallback_font
-	if unit.def.has("boss"):
-		draw_string(font, Vector2(-80, size + 18.0), unit.def["name"], HORIZONTAL_ALIGNMENT_CENTER, 160, 13, Color(1, 1, 1, 0.9))
-	elif not _token:
-		draw_string(font, Vector2(-40, size + 16.0), unit.def["name"], HORIZONTAL_ALIGNMENT_CENTER, 80, 10, Color(1, 1, 1, 0.7))
 	if unit.state == SimUnit.State.FLEE:
 		draw_string(font, Vector2(-10, top - 4.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 20, 16, Palette.FLEE_MARK)
 	if _heal_flash > 0.0:
