@@ -18,6 +18,17 @@ The game opens fullscreen, and Esc quits it (with the deck viewer open, Esc clos
 
 Debug args go after a bare `--`: `--run-seed=N`, `--debug-deck=id,id`, `--debug-relics=id,id`, `--tower=1|0` (an energy tower in every battle, or in none), `--encounter=deck` (starts the run at that battle, for example `ashwing`), `--screen=start|relic|run|battle|draft|dismiss|deck|end`, `--hover=x,y` (puts the mouse there), `--touch=1` (touch controls, with the mouse as the finger), `--screenshot=path.png` (saves a frame and quits; for battles also `--screenshot-at=<sim seconds>`).
 
+### Branch Player
+
+`tools/branch_player` is a small app of its own that lists `main` and the unmerged branches and plays any of them with one click. It looks for new branches and commits every few seconds and stays in the tray when its window is closed. It plays the latest commit of a branch from a copy in `build/branches`, so it never changes what is checked out here.
+
+It runs from a copy in `build`, which stays put when branches are switched. Install or update that copy with the commands below, then double-click `build/branch_player/Branch Player.cmd`. Quit it from the tray before updating.
+
+```powershell
+git archive -o build/player.zip main tools/branch_player
+tar -xf build/player.zip --strip-components=1 -C build
+```
+
 ### On an Android phone
 
 ```powershell
