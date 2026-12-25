@@ -378,8 +378,8 @@
     },
     "mortar": {
       "name": "Goblin Mortar", "icon": "unlit-bomb", "cost": 4,
-      "hp": 60, "damage": 15, "attack_cooldown": 3.4, "range": 1200, "speed": 0, "aggro": 1200,
-      "targeting": "crowd", "temperament": "turret", "projectile": "bomb", "splash": 65,
+      "hp": 60, "damage": 15, "attack_cooldown": 3.4, "range": 350, "speed": 22, "aggro": 420,
+      "targeting": "crowd", "temperament": "aggressive", "projectile": "bomb", "splash": 65,
       "shape": "hexagon", "glyph": "M", "accent": "#ffe27a", "scale": 1.2
     },
     "palisade": {

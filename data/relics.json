@@ -32,7 +32,7 @@
     },
     "paupers_purse": {
       "name": "Pauper's Purse", "icon": "shiny-purse", "accent": "#9be36b",
-      "text": "Cards costing {cheap_cost} or less cost {cheap_discount} less energy.",
+      "text": "Cards costing {cheap_cost} or less cost {cheap_discount} less energy, but never less than 1.",
       "effect": {"cheap_cost": 2, "cheap_discount": 1}
     },
     "thornmail": {
@@ -53,7 +53,7 @@
     "battle_hymn": {
       "name": "Battle Hymn", "icon": "lightning-shout", "accent": "#ffd27a",
       "text": "Each card you play makes your whole army attack {haste_bonus_pct}% faster for {haste_time} seconds.",
-      "effect": {"haste_bonus": 0.6, "haste_time": 3}
+      "effect": {"haste_bonus": 0.3, "haste_time": 3}
     },
     "phoenix_feather": {
       "name": "Phoenix Feather", "icon": "feather", "accent": "#ff9a4d",

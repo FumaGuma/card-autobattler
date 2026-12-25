@@ -1,13 +1,16 @@
 extends Control
 ## Rings on the map that show how far units reach, drawn under the units and cut off at the map's edge.
 ## Only the labels lie on top of the units.
-## Zones that matter to everyone near them (taunts, auras, pulses) always show faintly. The rest (attack range,
-## flee distance, splash and so on) only shows for the unit under the mouse, with a label on each ring.
+## Zones that matter to everyone near them (taunts, auras, shield pulses) always show faintly. Terror only flashes when
+## it goes off. The rest (attack range, flee distance, splash and so on) only shows for the unit under the mouse, with a
+## label on each ring.
 ## A unit is inside a ring when its center is.
 
 const MAP_MARGIN := 10.0
 const FADE_TIME := 0.15
 const ARRIVE_TIME := 0.4
+## How long the ring of a "flash" zone stays after its pulse, in effect seconds.
+const PULSE_TIME := 1.1
 const PULSE_LABELS := {"fear": "Terror", "shield": "Shields", "hex": "Hex"}
 const FAINT_LINE := 0.5
 const FAINT_FILL := 0.05
@@ -26,7 +29,7 @@ const LABEL_ANGLES := [0.0, PI, -0.35, PI + 0.35, 0.35, PI - 0.35, -0.8, PI + 0.
 var _views: Dictionary = {}
 var _sim: BattleSim
 var _hovered := 0
-## Per uid: {"shown", "hover"}, both 0 to 1.
+## Per uid: {"shown", "hover", "pulse"}, all 0 to 1, and "timer", the unit's pulse timer in the last frame.
 var _fades: Dictionary = {}
 ## {"spot": Rect2, "text", "color"}, collected while drawing the rings.
 var _labels: Array[Dictionary] = []
@@ -46,7 +49,7 @@ func _init() -> void:
 	add_child(_label_layer)
 
 
-func sync(views: Dictionary, sim: BattleSim, hovered: int, delta: float) -> void:
+func sync(views: Dictionary, sim: BattleSim, hovered: int, delta: float, effect_delta: float) -> void:
 	_views = views
 	_sim = sim
 	_hovered = hovered
@@ -54,15 +57,19 @@ func sync(views: Dictionary, sim: BattleSim, hovered: int, delta: float) -> void
 		if not views.has(uid):
 			_fades.erase(uid)
 	for uid: int in views:
-		var fade: Dictionary = _fades.get_or_add(uid, {"shown": 0.0, "hover": 0.0})
-		var alive: bool = views[uid].unit.is_alive()
+		var unit: SimUnit = views[uid].unit
+		var fade: Dictionary = _fades.get_or_add(uid, {"shown": 0.0, "hover": 0.0, "pulse": 0.0, "timer": float(unit.def.get("pulse", {}).get("first", 0.0))})
+		var alive := unit.is_alive()
 		fade["shown"] = move_toward(fade["shown"], 1.0 if alive else 0.0, delta / ARRIVE_TIME)
 		fade["hover"] = move_toward(fade["hover"], 1.0 if alive and uid == hovered else 0.0, delta / FADE_TIME)
+		# The timer only ever jumps up when the pulse has just gone off.
+		fade["pulse"] = 1.0 if unit.pulse_timer > fade["timer"] else move_toward(fade["pulse"], 0.0, effect_delta / PULSE_TIME)
+		fade["timer"] = unit.pulse_timer
 	queue_redraw()
 	_label_layer.queue_redraw()
 
 
-## Zones that everyone on the field should know about: {"radius", "label", "style"}.
+## Zones that everyone on the field should know about: {"radius", "label", "style"}. With "flash", only when they go off.
 static func zones(def: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if def.has("taunt"):
@@ -74,7 +81,7 @@ static func zones(def: Dictionary) -> Array[Dictionary]:
 		# Drums and mirrors work across the whole field, so they have no ring.
 		for effect: String in PULSE_LABELS:
 			if pulse.has(effect):
-				out.append({"radius": float(pulse["radius"]), "label": PULSE_LABELS[effect], "style": "dashed"})
+				out.append({"radius": float(pulse["radius"]), "label": PULSE_LABELS[effect], "style": "dashed", "flash": effect == "fear"})
 	return out
 
 
@@ -87,7 +94,10 @@ func _draw() -> void:
 		if view.unit.hex_left > 0.0:
 			continue
 		for zone in zones(view.unit.def):
-			_draw_zone(view, zone, fade["shown"], fade["hover"])
+			var strength := 1.0
+			if zone.get("flash", false):
+				strength = maxf(ease(fade["pulse"], 0.5), fade["hover"])
+			_draw_zone(view, zone, fade["shown"], fade["hover"], strength)
 	# The hovered unit goes last, over the others that are still fading out.
 	for uid: int in _views:
 		if uid != _hovered and _fades[uid]["hover"] > 0.0:
@@ -96,14 +106,14 @@ func _draw() -> void:
 		_draw_details(_views[_hovered], _fades[_hovered]["hover"])
 
 
-func _draw_zone(view: UnitView, zone: Dictionary, shown: float, hover: float) -> void:
-	if shown <= 0.0:
+func _draw_zone(view: UnitView, zone: Dictionary, shown: float, hover: float, strength: float) -> void:
+	if shown * strength <= 0.0:
 		return
 	var at := view.position
 	var radius: float = zone["radius"] * (0.8 + 0.2 * ease(shown, 0.4))
 	var side_color: Color = Palette.SIDE[view.unit.side]
-	draw_circle(at, radius, Color(side_color, (FAINT_FILL + 0.05 * hover) * shown), true, -1.0, true)
-	var line := Color(side_color.darkened(0.25), (FAINT_LINE + 0.45 * hover) * shown)
+	draw_circle(at, radius, Color(side_color, (FAINT_FILL + 0.05 * hover) * shown * strength), true, -1.0, true)
+	var line := Color(side_color.darkened(0.25), (FAINT_LINE + 0.45 * hover) * shown * strength)
 	var width := 1.5 + hover
 	match zone["style"]:
 		"pull":
