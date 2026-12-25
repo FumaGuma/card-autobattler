@@ -32,6 +32,13 @@ func show_note(title: String, text: String) -> PanelContainer:
 	return self
 
 
+## A battle on the route map.
+func show_encounter(encounter: Dictionary) -> PanelContainer:
+	_column.add_child(UiKit.heading(encounter["name"], 20, Palette.INK))
+	_text(encounter["hint"])
+	return self
+
+
 ## A card, before it is a unit on the field. `with_rules` is off where the card already spells them out.
 func show_card(def: Dictionary, defs: Dictionary, with_rules := true) -> PanelContainer:
 	_title(def)
@@ -81,6 +88,16 @@ static func status_line(unit: SimUnit, sim: BattleSim) -> String:
 	var parts := PackedStringArray()
 	if unit.shield > 0.0:
 		parts.append("Shield %d" % ceili(unit.shield))
+	if unit.hex_left > 0.0:
+		parts.append("Turned into a toad")
+	if unit.warded:
+		parts.append("Can't be hurt")
+	if unit.mirrored:
+		parts.append("Mirror copy")
+	if unit.breath_windup > 0.0:
+		parts.append("Drawing breath")
+	if unit.hatch_left > 0.0:
+		parts.append("%d s left" % ceili(unit.hatch_left))
 	if unit.slow_left > 0.0:
 		parts.append("Chilled")
 	if not unit.poisons.is_empty():
@@ -90,7 +107,7 @@ static func status_line(unit: SimUnit, sim: BattleSim) -> String:
 	if sim.is_hasted(unit):
 		parts.append("Rallied")
 	if unit.bless > 0.0:
-		parts.append("Blessed")
+		parts.append("+%d%% damage" % roundi(unit.bless * 100.0))
 	return "  ·  ".join(parts)
 
 
@@ -150,7 +167,7 @@ func _summons(def: Dictionary, defs: Dictionary) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		_column.add_child(row)
-		row.add_child(UiKit.heading(defs[id]["name"], 16, Palette.INK))
+		row.add_child(UiKit.heading(defs[id].get("card_name", defs[id]["name"]), 16, Palette.INK))
 		row.add_child(StatLine.new().setup(defs[id], 15))
 
 

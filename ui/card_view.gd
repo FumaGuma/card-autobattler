@@ -41,7 +41,7 @@ func setup(id: String, defs: Dictionary, side := 0, count := 1, size_name := "sm
 	box.add_theme_constant_override("separation", 0)
 	add_child(box)
 	box.add_child(_header(def, side, color, count, size_name))
-	if side == 0:
+	if side == 0 or def.has("factions"):
 		box.add_child(FactionStrip.new().setup(def, 16 if large else 13))
 
 	var body := MarginContainer.new()

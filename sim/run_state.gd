@@ -16,6 +16,8 @@ const OFFER_SLOTS := ["faction", "flexible", "wild"]
 const DRAW_DAMAGE := 3
 
 var data: Dictionary = {}
+## The battles of this run, one per floor, drawn from data["floors"].
+var route: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 var seed_value := 0
 var deck: Array[String] = []
@@ -49,10 +51,40 @@ func start(p_data: Dictionary, p_seed: int) -> void:
 	for id in data["decks"][config["start_deck"]]:
 		deck.append(String(id))
 	relic_due = true
+	_draw_route()
+
+
+## Picks one encounter per floor. Uses its own randomness, so more encounters don't change which cards a seed offers.
+func _draw_route() -> void:
+	var picker := RandomNumberGenerator.new()
+	picker.seed = hash("route:%d" % seed_value)
+	route.clear()
+	for stage: Dictionary in data["floors"]:
+		var options: Array = stage["encounters"]
+		route.append(_with_stage(options[picker.randi_range(0, options.size() - 1)], stage))
+
+
+## An encounter together with its floor's kind and relic reward.
+static func _with_stage(encounter: Dictionary, stage: Dictionary) -> Dictionary:
+	var out := encounter.duplicate()
+	out["kind"] = stage.get("kind", "normal")
+	out["relic"] = stage.get("relic", false)
+	return out
+
+
+## Puts an encounter on its floor and moves the run there, for trying it out. Returns false if there is none by that name.
+func jump_to(deck_name: String) -> bool:
+	for i in data["floors"].size():
+		for encounter: Dictionary in data["floors"][i]["encounters"]:
+			if encounter["deck"] == deck_name:
+				route[i] = _with_stage(encounter, data["floors"][i])
+				floor_index = i
+				return true
+	return false
 
 
 func encounters() -> Array:
-	return data["encounters"]
+	return route
 
 
 func floor_count() -> int:
@@ -64,7 +96,26 @@ func current_encounter() -> Dictionary:
 
 
 func enemy_deck() -> Array:
-	return data["decks"][current_encounter()["deck"]]
+	return army_for(data, current_encounter(), deck)
+
+
+## The cards an encounter fields. One with "copies" also takes your most expensive cards, one of each.
+static func army_for(p_data: Dictionary, encounter: Dictionary, player_deck: Array) -> Array:
+	var army: Array = p_data["decks"][encounter["deck"]].duplicate()
+	var best: Array = []
+	for id in player_deck:
+		if not best.has(id):
+			best.append(id)
+	var units: Dictionary = p_data["units"]
+	best.sort_custom(func(a: String, b: String) -> bool:
+		return a < b if units[a]["cost"] == units[b]["cost"] else units[a]["cost"] > units[b]["cost"])
+	army.append_array(best.slice(0, int(encounter.get("copies", 0))))
+	return army
+
+
+## Effects the enemy side fights with, under the same keys as relic effects.
+func enemy_effects() -> Dictionary:
+	return current_encounter().get("effects", {})
 
 
 func enemy_regen() -> float:

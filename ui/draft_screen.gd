@@ -75,6 +75,10 @@ func _ready() -> void:
 	column.add_child(offers_row)
 	column.add_child(UiKit.spacer())
 
+	var next := _run.current_encounter()
+	var ahead := UiKit.label("Next battle: %s. %s" % [next["name"], next["hint"]], 18)
+	ahead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(ahead)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 20)

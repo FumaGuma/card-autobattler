@@ -8,6 +8,7 @@ extends Control
 const MAP_MARGIN := 10.0
 const FADE_TIME := 0.15
 const ARRIVE_TIME := 0.4
+const PULSE_LABELS := {"fear": "Terror", "shield": "Shields", "hex": "Hex"}
 const FAINT_LINE := 0.5
 const FAINT_FILL := 0.05
 const FONT_SIZE := 15
@@ -70,7 +71,10 @@ static func zones(def: Dictionary) -> Array[Dictionary]:
 		out.append({"radius": float(def["aura"]["radius"]), "label": "Aura", "style": "solid"})
 	if def.has("pulse"):
 		var pulse: Dictionary = def["pulse"]
-		out.append({"radius": float(pulse["radius"]), "label": "Terror" if pulse.has("fear") else "Shields", "style": "dashed"})
+		# Drums and mirrors work across the whole field, so they have no ring.
+		for effect: String in PULSE_LABELS:
+			if pulse.has(effect):
+				out.append({"radius": float(pulse["radius"]), "label": PULSE_LABELS[effect], "style": "dashed"})
 	return out
 
 
@@ -80,6 +84,8 @@ func _draw() -> void:
 	for uid: int in _views:
 		var fade: Dictionary = _fades[uid]
 		var view: UnitView = _views[uid]
+		if view.unit.hex_left > 0.0:
+			continue
 		for zone in zones(view.unit.def):
 			_draw_zone(view, zone, fade["shown"], fade["hover"])
 	# The hovered unit goes last, over the others that are still fading out.
@@ -134,6 +140,8 @@ func _draw_details(view: UnitView, fade: float) -> void:
 			_draw_detail(_views[ward.uid].position, float(def.get("guard_radius", 120.0)), "Guards", GUARD, unit.facing, fade)
 	if def.has("splash") and unit.target and unit.state == SimUnit.State.ATTACK and _views.has(unit.target.uid):
 		_draw_detail(_views[unit.target.uid].position, float(def["splash"]), "Splash", BLAST, unit.facing, fade)
+	if def.has("breath"):
+		_draw_detail(at, float(def["breath"]["range"]), "Fire breath", BLAST, unit.facing, fade)
 	if def.has("shield_wall"):
 		_draw_detail(at, float(def["shield_wall"]["radius"]), "Shield wall", GUARD, unit.facing, fade)
 	var on_death: Dictionary = def.get("on_death", {})
