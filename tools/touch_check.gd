@@ -162,11 +162,11 @@ func _check_shop(hover: Node) -> void:
 	_check("rerolling fills the shelves", screen._shop.rerolls == 1 and not screen._shop.cards.has(""))
 	var gold := run.gold
 	cards = run.deck.size()
-	await _tap(_center(_button("Dismiss a card: 40 gold")))
+	await _tap(_center(_button("Dismiss a unit: 40 gold")))
 	await _wait(0.2)
 	await _tap(_center(_button("Back to the shop")))
 	_check("backing out of dismissing a card costs nothing", "_shop" in _game._screen and run.gold == gold)
-	await _tap(_center(_button("Dismiss a card: 40 gold")))
+	await _tap(_center(_button("Dismiss a unit: 40 gold")))
 	await _wait(0.2)
 	await _tap(_center(_find(CardView)))
 	_check("dismissing a card costs gold and leads back to the shop", "_shop" in _game._screen and run.gold == gold - 40 and run.deck.size() == cards - 1)

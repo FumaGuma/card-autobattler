@@ -150,7 +150,7 @@ func _services() -> Control:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 14)
 	column.add_child(_price_button("Reroll: %d gold" % _shop.reroll_price(), func() -> void: _after(_shop.reroll()), _shop.can_afford(_shop.reroll_price()), 20))
-	column.add_child(_price_button("Dismiss a card: %d gold" % _shop.dismiss_price(), func() -> void: dismiss_pressed.emit(), _shop.can_dismiss(), 20))
+	column.add_child(_price_button("Dismiss a unit: %d gold" % _shop.dismiss_price(), func() -> void: dismiss_pressed.emit(), _shop.can_dismiss(), 20))
 	return column
 
 
