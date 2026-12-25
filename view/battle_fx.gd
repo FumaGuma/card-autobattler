@@ -6,6 +6,8 @@ extends Node2D
 signal impact(hold: float)
 ## Something hit the table hard enough to shake it. `strength` runs from 0 to 1 and fades to nothing at `reach`.
 signal thumped(at: Vector2, strength: float, reach: float)
+## An effect throws light on the map for `time` seconds.
+signal lit(at: Vector2, reach: float, color: Color, time: float)
 ## A boss has just taken the field.
 signal boss_arrived(u: SimUnit)
 
@@ -375,6 +377,7 @@ func _watch_blasts() -> void:
 				thumped.emit(at, 0.75, radius * 3.5)
 			"splash":
 				thumped.emit(at, 0.25, radius * 2.0)
+		lit.emit(at, maxf(110.0, radius * 2.6), Palette.EXPLOSION, 0.55)
 		_shots.append({"kind": "blast", "pos": at, "size": radius, "color": Palette.EXPLOSION, "age": 0.0, "time": BLAST_TIME})
 		for i in 8:
 			_emit(at + Vector2.from_angle(randf() * TAU) * radius * 0.3, Vector2(randf_range(-35, 35), randf_range(-60, -20)), randf_range(0.5, 0.9), randf_range(5.0, 9.0), SMOKE)
@@ -390,6 +393,16 @@ func add_landing(at: Vector2, radius: float) -> void:
 		_emit(at + out * radius * 0.2, out * Vector2(1.0, 0.5) * randf_range(120, 380), randf_range(0.4, 0.85), randf_range(3.0, 7.0), DUST)
 
 
+## The light of glowing shots in flight: {"pos", "reach", "color"}.
+func carried_lights() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p: BattleSim.Projectile in _tracked:
+		var info: Dictionary = _tracked[p]
+		if ORBS.has(info["kind"]):
+			out.append({"pos": _projectile_point(p, info), "reach": 75.0, "color": ORBS[info["kind"]]})
+	return out
+
+
 func _add_tower_energy(from: Vector2, side: int, amount: float) -> void:
 	_numbers.append({"text": "+%s" % EnergyTower.number_text(amount), "pos": from + Vector2(0, -20), "drift": 0.0, "scale": 1.4, "color": Palette.ENERGY.lightened(0.35), "age": 0.0})
 	for i in 5:
@@ -398,6 +411,7 @@ func _add_tower_energy(from: Vector2, side: int, amount: float) -> void:
 
 ## A ground wave out to `radius`, with sparks that rise at `lift`.
 func _add_wave(at: Vector2, radius: float, color: Color, lift: float) -> void:
+	lit.emit(at, radius * 1.4, color, 0.6)
 	_shots.append({"kind": "wave", "pos": at, "size": radius, "color": color, "age": 0.0, "time": 0.6})
 	for i in 18:
 		var spot := Vector2.from_angle(TAU * i / 18.0) * radius
@@ -406,6 +420,8 @@ func _add_wave(at: Vector2, radius: float, color: Color, lift: float) -> void:
 
 func _add_breath(at: Vector2, reach: float, dir: Vector2, half: float) -> void:
 	_hold = maxf(_hold, HOLD_BIG)
+	for share: float in [0.3, 0.75]:
+		lit.emit(at + dir * reach * share, reach * 0.9, FIRE, 0.8)
 	_shots.append({"kind": "scorch", "pos": at, "dir": dir, "angle": half, "size": reach, "color": FIRE, "age": 0.0, "time": 0.6})
 	for i in 70:
 		var ray := dir.rotated(randf_range(-half, half))
@@ -415,6 +431,7 @@ func _add_breath(at: Vector2, reach: float, dir: Vector2, half: float) -> void:
 
 
 func _add_lightning(at: Vector2, radius: float) -> void:
+	lit.emit(at, 330.0, LIGHTNING, 0.45)
 	_hold = maxf(_hold, HOLD_BIG)
 	var points := PackedVector2Array([at])
 	while points[-1].y > -20.0:
@@ -427,6 +444,7 @@ func _add_lightning(at: Vector2, radius: float) -> void:
 
 ## A pillar of fire around a unit that refuses to die.
 func _add_revival(at: Vector2, radius: float) -> void:
+	lit.emit(at, 230.0, FIRE, 0.9)
 	_hold = maxf(_hold, HOLD_BIG)
 	_shots.append({"kind": "deploy", "pos": at + Vector2(0, radius), "size": radius * 2.2, "color": Palette.EXPLOSION, "age": 0.0, "time": 0.8})
 	for i in 26:

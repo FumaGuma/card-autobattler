@@ -45,7 +45,8 @@ var _gutter_strength := 0.0
 
 
 func _ready() -> void:
-	z_index = -9
+	# Above the mood of the battle, so the candles stay warm in any weather.
+	z_index = -7
 	pieces.draw.connect(_draw_pieces)
 	var gradient := Gradient.new()
 	gradient.set_color(0, LIGHT)

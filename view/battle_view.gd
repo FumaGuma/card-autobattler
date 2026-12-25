@@ -7,10 +7,12 @@ signal deck_pressed
 
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const BattleFx := preload("res://view/battle_fx.gd")
+const BattleMood := preload("res://view/battle_mood.gd")
 const BossEntrance := preload("res://view/boss_entrance.gd")
 const Battlefield := preload("res://view/battlefield.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
+const MapLight := preload("res://view/map_light.gd")
 const MapMarks := preload("res://view/map_marks.gd")
 const TableLayer := preload("res://view/table_layer.gd")
 const TableLife := preload("res://view/table_life.gd")
@@ -49,6 +51,7 @@ var _tower_hover_asked := false
 var _radii: UnitRadii
 var _table: TableLife
 var _marks: MapMarks
+var _light: MapLight
 var _entrance: BossEntrance
 var _unit_layer: Node2D
 var _fx: BattleFx
@@ -88,6 +91,9 @@ func _ready() -> void:
 	_marks.changed.connect(layer.refresh)
 	layer.add_item(_marks)
 	layer.add_item(_table.pieces)
+	add_child(BattleMood.new().setup(_enemy_name))
+	_light = MapLight.new()
+	add_child(_light)
 	_entrance = BossEntrance.new()
 	_entrance.landed.connect(_on_boss_landed)
 	add_child(_entrance)
@@ -104,6 +110,7 @@ func _ready() -> void:
 	_fx.z_index = 2000
 	_fx.impact.connect(_on_impact)
 	_fx.thumped.connect(_on_thump)
+	_fx.lit.connect(_light.flash)
 	_fx.boss_arrived.connect(_on_boss_arrived)
 	add_child(_fx)
 	_hud = BattleHud.new()
@@ -132,6 +139,7 @@ func _process(delta: float) -> void:
 	_sync_views(delta)
 	# Effects speed up less than the battle does, so they stay visible at 4x.
 	_fx.sync(_sim, _alpha(), delta * sqrt(_speed))
+	_light.sync(_fx.carried_lights(), delta * sqrt(_speed))
 	_marks.sync(_sim, delta * sqrt(_speed))
 	_entrance.sync(delta * sqrt(_speed))
 	_hud.refresh(_sim)
