@@ -81,7 +81,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 - **Gold and shops:** every battle pays gold, elites more and losses only a little. Shops are stops on the map. Some sell a bit of everything, others only one faction, ranged units, units that summon, only better cards, or only relics. A shop rerolls the whole stock for a price that rises within the visit, and dismisses cards for a price that rises over the run.
 - **Factions:** every card is neutral, in one faction, or a bridge between two. The design, the card list and ideas for new cards are in [docs/factions.md](docs/factions.md).
 - **Relics:** a run starts without any. Beating an elite always gives one random relic. A floor's `relic_chance` sets how often its battles give one, rolled from the run's seed, and the map marks it beforehand. All other relics come from shops and events. Cursed relics have a drawback too, and only events that ask for them offer them. Free relics can't be skipped and never repeat within a run.
-- **Energy tower:** some battles have one in the middle of the field, and the map marks them beforehand. The side with more fighters in its ring takes it, gets energy at once and then keeps getting it until the other side takes it. Melee fighters walk to a tower their side doesn't hold when no enemy is near; archers, bosses, escorts and back row hunters ignore it. Its numbers are in `units.json` under `energy_tower`, and `run.tower_chance` sets how often it appears, rolled per battle from the run's seed.
+- **Energy tower:** some battles have one in the middle of the field, and the map marks them beforehand. The side with more fighters in its ring takes it, gets energy at once and then keeps getting it until the other side takes it. Melee fighters walk to a tower their side doesn't hold when no enemy is near; archers, bosses and back row hunters ignore it. Its numbers are in `units.json` under `energy_tower`, and `run.tower_chance` sets how often it appears, rolled per battle from the run's seed.
 - **Determinism:** the same defs, decks and seed always produce the same battle. Keep all randomness on the sim's `rng`, and never let the view write sim state.
 
 ## Unit data fields
@@ -89,7 +89,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 `units.json` → `units.<id>`:
 
 - **Stats:** `cost`, `hp`, `damage` or `heal`, `attack_cooldown`, `range` (gap between edges; under 40 counts as melee), `speed`, `aggro`.
-- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`; stops running a quarter of the field in from its own side and fights there), `escort` (walks with the biggest group of allies and only hits back), `berserker`, `turret`.
+- **Behavior:** `targeting` is one of `nearest`, `weakest`, `strongest`, `backline`. `temperament` is one of `aggressive`, `scared` (with `flee_radius`; stops running a quarter of the field in from its own side and fights there), `berserker`, `turret`.
 - **Abilities:**
   - Attacks: `projectile` (`arrow`, `spear`, `bomb`, `bolt`, `frost`, `poison`), `splash`, `lifesteal`, `charge` (bonus damage after a run-up), `on_hit.slow` / `on_hit.poison`, `on_kill.grow` / `on_kill.raise`.
   - Defense: `shield_wall` (less damage per nearby ally), `taunt` (radius in which enemies must attack it).

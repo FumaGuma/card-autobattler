@@ -70,8 +70,6 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_keyword(out, "Taunt", "nearby enemies attack it first")
 	if def.has("heal"):
 		_plain(out, "Heals the most injured ally")
-	elif def.get("temperament", "") == "escort":
-		_plain(out, "Stays with its allies")
 	elif float(def.get("damage", 0.0)) > 0.0:
 		_plain(out, TARGETING.get(def.get("targeting", "nearest"), ""))
 	match def.get("temperament", "aggressive"):
