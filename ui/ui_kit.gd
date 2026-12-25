@@ -8,6 +8,7 @@ const RoomyButton := preload("res://ui/roomy_button.gd")
 
 static var heading_font := _load_font("AlegreyaSC-Bold")
 static var text_font := _load_font("AlegreyaSans-Medium")
+static var keyword_font := _load_font("AlegreyaSans-Bold")
 ## For numbers that stand alone: digits of equal height, where the default ones hang below the line or stay low.
 static var heading_digits := _even_digits(heading_font)
 static var stat_digits := _even_digits(_load_font("AlegreyaSans-Bold"))

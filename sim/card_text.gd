@@ -12,6 +12,7 @@ const TARGETING := {
 	"backline": "Dives ranged and support units",
 	"crowd": "Aims at the biggest crowd",
 }
+const TRIGGERS := {"deploy": "On deploy", "kill": "On kill", "death": "On death"}
 const RARITY_COLORS := {
 	"common": Color(0.42, 0.35, 0.28),
 	"uncommon": Color(0.13, 0.38, 0.62),
@@ -51,111 +52,133 @@ static func summon_ids(def: Dictionary) -> Array[String]:
 	return out
 
 
-static func ability_lines(def: Dictionary, defs: Dictionary) -> PackedStringArray:
-	var lines := PackedStringArray()
+## Everything a card does, in order. `kind` is "keyword" (the card shows only the name, hovering explains it),
+## "trigger" (something that happens at a moment in TRIGGERS) or "plain". `short` is what the card says.
+## Details show `title`, which plain rules don't have, and `text`.
+static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var keywords: Array = def.get("keywords", [])
 	if def.has("boss"):
-		lines.append("Boss: can't be scared or pushed")
+		_keyword(out, "Boss", "can't be scared or pushed")
 	if keywords.has("opener"):
-		lines.append("Opener: always deployed first")
+		_keyword(out, "Opener", "always deployed first")
 	if keywords.has("reserve"):
-		lines.append("Reserve: always deployed last")
+		_keyword(out, "Reserve", "always deployed last")
 	if def.get("deploy_at", "") == "front":
-		lines.append("Deploys at the front line")
+		_plain(out, "Deploys at the front line")
 	if def.has("taunt"):
-		lines.append("Taunt: nearby enemies attack it first")
+		_keyword(out, "Taunt", "nearby enemies attack it first")
 	if def.has("heal"):
-		lines.append("Heals the most injured ally")
+		_plain(out, "Heals the most injured ally")
 	elif def.get("temperament", "") == "escort":
-		lines.append("Stays with its allies")
+		_plain(out, "Stays with its allies")
 	elif float(def.get("damage", 0.0)) > 0.0:
-		lines.append(TARGETING.get(def.get("targeting", "nearest"), ""))
+		_plain(out, TARGETING.get(def.get("targeting", "nearest"), ""))
 	match def.get("temperament", "aggressive"):
 		"scared":
-			lines.append("Scared: flees enemies within %d" % int(def.get("flee_radius", 0)))
+			_keyword(out, "Scared", "flees enemies within %d" % int(def.get("flee_radius", 0)))
 		"guardian":
-			lines.append("Guardian: shields your priciest unit")
+			_keyword(out, "Guardian", "stays beside its army's priciest unit and fights enemies that come near")
 		"berserker":
-			lines.append("Berserker: attacks faster as HP drops")
+			_keyword(out, "Berserker", "attacks faster as HP drops")
 		"turret":
-			lines.append("Turret: never moves")
+			_keyword(out, "Turret", "never moves")
 	if float(def["speed"]) > 0.0 and float(def["speed"]) <= SLOW_SPEED:
-		lines.append("Slow: moves at a crawl")
+		_keyword(out, "Slow", "moves at a crawl")
 	if def.has("splash"):
-		lines.append("Splash: also hits enemies near the target")
+		_keyword(out, "Splash", "also hits enemies near the target")
 	if def.has("lifesteal"):
-		lines.append("Lifesteal %d%%" % int(float(def["lifesteal"]) * 100.0))
+		var share := "%d%%" % _percent(def["lifesteal"])
+		_keyword(out, "Lifesteal", "heals itself for %s of the damage it deals" % share, share)
 	if def.has("charge"):
-		lines.append("Charge: hits for x%d damage and knocks back after a run-up" % int(def["charge"]["multiplier"]))
+		var times := "x%d" % int(def["charge"]["multiplier"])
+		_keyword(out, "Charge", "hits for %s damage and knocks back after a run-up" % times, times)
 	if def.has("armor"):
-		lines.append("Armor: takes %d less from every hit, but not from poison" % int(def["armor"]))
+		_keyword(out, "Armor", "takes %d less from every hit, but not from poison" % int(def["armor"]), str(int(def["armor"])))
 	if def.get("self_destruct", false):
-		lines.append("Blows itself up when it reaches an enemy")
+		_plain(out, "Blows itself up when it reaches an enemy")
 	if def.has("hatch"):
-		lines.append("%s a %s after %ss unless destroyed" % [def["hatch"]["verb"], defs[def["hatch"]["unit"]]["name"], _number(def["hatch"]["time"])])
+		_plain(out, "%s a %s after %ss unless destroyed" % [def["hatch"]["verb"], defs[def["hatch"]["unit"]]["name"], _number(def["hatch"]["time"])])
 	if def.has("breath"):
 		var breath: Dictionary = def["breath"]
-		lines.append("Fire breath: %d damage to everyone in a cone every %ds" % [int(breath["damage"]), int(breath["interval"])])
+		_keyword(out, "Fire breath", "%d damage to everyone in a cone every %ds" % [int(breath["damage"]), int(breath["interval"])], str(int(breath["damage"])))
 	if def.has("shield_wall"):
 		var wall: Dictionary = def["shield_wall"]
-		lines.append("Shield wall: takes %d%% less damage per nearby ally (max %d%%)" % [_percent(wall["per_ally"]), _percent(wall["max"])])
+		_keyword(out, "Shield wall", "takes %d%% less damage per nearby ally (max %d%%)" % [_percent(wall["per_ally"]), _percent(wall["max"])])
 	if def.has("energy"):
-		lines.append("Gives you +%d energy every %ss" % [int(def["energy"]["amount"]), str(def["energy"]["interval"]).trim_suffix(".0")])
+		_plain(out, "Gives you +%d energy every %ss" % [int(def["energy"]["amount"]), _number(def["energy"]["interval"])])
 	var on_hit: Dictionary = def.get("on_hit", {})
 	if on_hit.has("slow"):
-		lines.append("Chill: hits slow enemies by %d%%" % _percent(1.0 - float(on_hit["slow"]["factor"])))
+		var chill := "%d%%" % _percent(1.0 - float(on_hit["slow"]["factor"]))
+		_keyword(out, "Chill", "hits slow enemies by %s" % chill, chill)
 	if on_hit.has("poison"):
 		var poison: Dictionary = on_hit["poison"]
-		lines.append("Poison: hits deal %d more over %ds, and stack" % [int(float(poison["dps"]) * float(poison["duration"])), int(poison["duration"])])
+		var total := int(float(poison["dps"]) * float(poison["duration"]))
+		_keyword(out, "Poison", "hits deal %d more over %ds, and stack" % [total, int(poison["duration"])], str(total))
 	if on_hit.has("steal"):
-		lines.append("Thief: hits steal %d energy" % int(on_hit["steal"]))
+		_keyword(out, "Thief", "hits steal %d energy" % int(on_hit["steal"]))
 	var on_kill: Dictionary = def.get("on_kill", {})
 	if on_kill.has("grow"):
-		lines.append("Kill: gains %s for the battle" % _growth_text(on_kill["grow"]))
+		_trigger(out, "kill", "gains %s for the battle" % _growth_text(on_kill["grow"]))
 	if on_kill.has("raise"):
-		lines.append("Kill: the victim rises as your %s" % _summon_text(on_kill["raise"], defs))
+		_trigger(out, "kill", "the victim rises as your %s" % _summon_text(on_kill["raise"], defs))
 	if def.has("raise_fallen"):
-		lines.append("When one of your cards dies, raises a %s" % _summon_text(def["raise_fallen"], defs))
+		_plain(out, "When one of your cards dies, raises a %s" % _summon_text(def["raise_fallen"], defs))
 	if def.has("raise_foes"):
-		lines.append("When one of its enemies dies, raises a %s (max %d)" % [_summon_text(def["raise_foes"], defs), int(def["raise_foes"]["max"])])
+		_plain(out, "When one of its enemies dies, raises a %s (max %d)" % [_summon_text(def["raise_foes"], defs), int(def["raise_foes"]["max"])])
 	var on_deploy: Dictionary = def.get("on_deploy", {})
 	if on_deploy.has("summon"):
-		lines.append("Deploy: summons %s" % _summon_text(on_deploy["summon"], defs))
+		_trigger(out, "deploy", "summons %s" % _summon_text(on_deploy["summon"], defs))
 	if on_deploy.has("double_next"):
-		lines.append("Deploy: your next card deploys twice")
+		_trigger(out, "deploy", "your next card deploys twice")
 	if on_deploy.has("avenge"):
-		lines.append("Deploy: gains %s per unit you have lost" % _growth_text(on_deploy["avenge"]))
+		_trigger(out, "deploy", "gains %s per unit you have lost" % _growth_text(on_deploy["avenge"]))
 	var on_death: Dictionary = def.get("on_death", {})
 	if on_death.has("explode"):
-		lines.append("Last breath: explodes for %d" % int(on_death["explode"]["damage"]))
+		_trigger(out, "death", "explodes for %d" % int(on_death["explode"]["damage"]))
 	if on_death.has("summon"):
-		lines.append("Last breath: summons %s" % _summon_text(on_death["summon"], defs))
+		_trigger(out, "death", "summons %s" % _summon_text(on_death["summon"], defs))
 	if on_death.has("bless"):
 		var bless: Dictionary = on_death["bless"]
-		lines.append("Last breath: nearby allies heal %d and deal +%d%% damage" % [int(bless["heal"]), _percent(bless["damage_bonus"])])
+		_trigger(out, "death", "nearby allies heal %d and deal +%d%% damage" % [int(bless["heal"]), _percent(bless["damage_bonus"])])
 	var pulse: Dictionary = def.get("pulse", {})
 	if pulse.has("fear"):
-		lines.append("Terror: scares nearby enemies away every %ds" % int(pulse["interval"]))
+		_keyword(out, "Terror", "scares nearby enemies away every %ds" % int(pulse["interval"]))
 	if pulse.has("shield"):
-		lines.append("Shields nearby allies for %d HP every %ds" % [int(pulse["shield"]), int(pulse["interval"])])
+		_plain(out, "Shields nearby allies for %d HP every %ds" % [int(pulse["shield"]), int(pulse["interval"])])
 	if pulse.has("hex"):
-		lines.append("Hex: turns your priciest unit into a toad for %ss, every %ds" % [_number(pulse["hex"]), int(pulse["interval"])])
+		_keyword(out, "Hex", "turns your priciest unit into a toad for %ss, every %ds" % [_number(pulse["hex"]), int(pulse["interval"])])
 	if pulse.has("drum"):
-		lines.append("War drum: every %ds its whole army deals +%d%% damage for the battle" % [int(pulse["interval"]), _percent(pulse["drum"])])
+		var beat := "+%d%%" % _percent(pulse["drum"])
+		_keyword(out, "War drum", "every %ds its whole army deals %s damage for the battle" % [int(pulse["interval"]), beat], beat)
 	if pulse.has("mirror"):
-		lines.append("Mirror: copies your priciest unit at %d%% health every %ds (max %d)" % [_percent(pulse["mirror"]), int(pulse["interval"]), int(pulse["max"])])
+		_keyword(out, "Mirror", "copies your priciest unit at %d%% health every %ds (max %d)" % [_percent(pulse["mirror"]), int(pulse["interval"]), int(pulse["max"])])
 	for phase in _phase_lines(def, defs):
-		lines.append(phase)
+		_plain(out, phase)
 	var spawner: Dictionary = def.get("spawner", {})
 	if not spawner.is_empty():
-		lines.append("%s a %s every %ds (max %d)" % [spawner.get("verb", "Raises"), defs[spawner["unit"]]["name"], int(spawner["interval"]), int(spawner["max"])])
+		_plain(out, "%s a %s every %ds (max %d)" % [spawner.get("verb", "Raises"), defs[spawner["unit"]]["name"], int(spawner["interval"]), int(spawner["max"])])
 	var aura: Dictionary = def.get("aura", {})
 	if not aura.is_empty():
-		var text := "Aura: nearby %s deal +%d%% damage" % [Factions.all()[aura["faction"]]["name"] if aura.has("faction") else "allies", _percent(aura.get("damage_bonus", 0.0))]
+		var bonus := "+%d%% damage" % _percent(aura.get("damage_bonus", 0.0))
+		var text := "nearby %s deal %s" % [Factions.all()[aura["faction"]]["name"] if aura.has("faction") else "allies", bonus]
 		if aura.get("fearless", false):
 			text += " and never flee"
-		lines.append(text)
-	return lines
+		_keyword(out, "Aura", text, bonus)
+	return out
+
+
+## `amount` is the number that follows the name on the card, as in "Armor 4".
+static func _keyword(out: Array[Dictionary], title: String, meaning: String, amount := "") -> void:
+	out.append({"kind": "keyword", "short": ("%s %s" % [title, amount]).strip_edges(), "title": title, "text": meaning})
+
+
+static func _trigger(out: Array[Dictionary], trigger: String, text: String) -> void:
+	out.append({"kind": "trigger", "short": "%s: %s" % [TRIGGERS[trigger], text], "title": TRIGGERS[trigger], "text": text})
+
+
+static func _plain(out: Array[Dictionary], text: String) -> void:
+	out.append({"kind": "plain", "short": text, "title": "", "text": text})
 
 
 ## Phases that do the same thing share a line: "At 66% and 33% HP: ...".

@@ -75,7 +75,7 @@ godot --headless --path . --script res://tools/touch_check.gd -- --touch=1 --run
 - **Meta:** `factions` (none for neutral, two for a bridge card), `rarity` (only cards with a rarity can be drafted), `token` (summons only), `plural`.
 - **Look:** `shape` (shows role), `icon` (file name in `assets/icons`), `glyph` (fallback letter), `accent`, `scale`.
 
-Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. If it has a radius, add its ring in `unit_radii.gd` too: `zones` for ones that always show (or, with `flash`, only when they go off), `_draw_details` for ones that show on hover. Stat symbols are listed in `ui/stat_line.gd`.
+Card text is generated from these fields, so adding a mechanic means updating both `battle_sim.gd` and `card_text.gd`. A card shows only the names of its keywords (such as "Armor 4"), and hovering, tapping or holding it explains them; `CardText.rules()` holds both. If it has a radius, add its ring in `unit_radii.gd` too: `zones` for ones that always show (or, with `flash`, only when they go off), `_draw_details` for ones that show on hover. Stat symbols are listed in `ui/stat_line.gd`.
 
 ## Encounter data fields
 
