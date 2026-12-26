@@ -62,7 +62,7 @@ Leave out `--headless` to also check that the longest cards fit in the shop. In 
 | `ui/` | Screens and widgets built in code: run screen (`route_map.gd` draws the map, `stop_preview.gd` the strip under it), event, draft, relic pick, shop, deck viewer (D key), end screen, battle HUD, card widget. `hover_info.gd` shows details (`info_panel.gd`) for whatever is under the mouse: a control takes part by having `hover_key()` and `hover_panel()`. `card_deal.gd` deals, flips and seals cards on offer. `card_surface.gd` (paper grain, gold leaf, light under the mouse), `ink_print.gd` (faction mark) and `card_burn.gd` (dismissed cards) are the card shaders. `ui_kit.gd` holds the shared look: fonts, buttons, parchment and the war table backdrop |
 | `game/game.gd` | Screen flow: starting card pick → map → a stop on it (battle → draft → relic → dismissal, or shop, or event → its picks) → map … → end |
 | `tools/` | Headless balance tools (see below) |
-| `assets/icons/` | game-icons.net SVGs (CC BY 3.0, see `CREDITS.md`) |
+| `assets/icons/` | SVGs from game-icons.net (CC BY 3.0) and some written as code for this game, see `CREDITS.md` |
 | `assets/fonts/` | Alegreya SC (headings) and Alegreya Sans (text), both under the SIL Open Font License |
 
 ## Art rules

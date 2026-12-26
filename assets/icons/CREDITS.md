@@ -1,6 +1,6 @@
 # Icon credits
 
-Unit, relic and stat icons are from [game-icons.net](https://game-icons.net), licensed under
+The icons in the table are from [game-icons.net](https://game-icons.net), licensed under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The black background was removed;
 icons are tinted in-game.
 
@@ -78,4 +78,4 @@ icons are tinted in-game.
 | barrel-leak.svg | Delapouite |
 | spotted-mushroom.svg | Lorc |
 
-`scythe.svg`, `chain-ball.svg`, `torch-breath.svg`, `ogre-hurl.svg`, `grapple.svg`, `two-faced-mask.svg`, `ram.svg`, `shovel.svg`, `storm-cloud.svg`, `puppet-cross.svg`, `hand-mirror.svg`, `bone-colossus.svg` and `war-elephant.svg` are simple shapes written as code for this game.
+`scythe.svg`, `chain-ball.svg`, `torch-breath.svg`, `ogre-hurl.svg`, `grapple.svg`, `two-faced-mask.svg`, `ram.svg`, `shovel.svg`, `storm-cloud.svg`, `puppet-cross.svg`, `hand-mirror.svg`, `bone-colossus.svg`, `war-elephant.svg`, `campfire.svg`, `dice.svg`, `dragon.svg`, `dragon-egg.svg`, `toad.svg`, `witch-hat.svg` and the five `faction-*.svg` emblems are not from game-icons.net. They are simple shapes written as SVG code for this game by Claude, an AI assistant. No image generator was used.
