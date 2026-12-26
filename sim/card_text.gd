@@ -142,7 +142,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	if on_deploy.has("avenge"):
 		_trigger(out, "deploy", "gains %s per unit you lost since your last shuffle" % _growth_text(on_deploy["avenge"]))
 	if def.has("snatch"):
-		_trigger(out, "kill", "turns into its victim at %d%% health, again and again" % _percent(def["snatch"]["health"]))
+		_trigger(out, "kill", "turns into its victim, again and again")
 	if def.has("hurl"):
 		_plain(out, "Throws nearby allies that cost 2 or less at the enemy back line, for %d damage where they land" % int(def["hurl"]["damage"]))
 	if def.has("rocket"):

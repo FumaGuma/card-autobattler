@@ -1135,6 +1135,7 @@ func _wear_body(u: SimUnit) -> void:
 	_let_go(u)
 	u.tunnel = null
 	u.dive_left = 0.0
+	var kept := u.hp
 	u.def = u.next_body
 	u.next_body = {}
 	u.bodies += 1
@@ -1144,7 +1145,9 @@ func _wear_body(u: SimUnit) -> void:
 	u.radius = 12.0 * float(u.def.get("scale", 1.0))
 	u.max_hp = u.def["hp"]
 	_apply_relic_stats(u)
-	u.hp = u.max_hp * float(defs[u.def_id]["snatch"]["health"])
+	# A small body never costs it health.
+	u.hp = maxf(kept, u.max_hp * float(defs[u.def_id]["snatch"]["health"]))
+	u.max_hp = maxf(u.max_hp, u.hp)
 	u.poisons.clear()
 	u.quarry = null
 	u.wing = 0
@@ -1157,9 +1160,9 @@ func _wear_body(u: SimUnit) -> void:
 	effects.append({"kind": "snatch", "pos": u.pos, "radius": u.radius, "tick": tick, "from": u.body_from})
 
 
-## Tokens, bosses and decoys are no bodies to wear.
+## Bosses, turrets and decoys are no bodies to wear. Everybody else is, down to the smallest goblin.
 func _is_body(victim: SimUnit) -> bool:
-	return not victim.def.get("token", false) and not victim.def.has("boss") and _can_fight(victim)
+	return not victim.def.has("boss") and victim.def.get("temperament", "") != "turret" and _can_fight(victim)
 
 
 ## The camp stands behind the whole edge of the field, in place of a unit so that shots can fly at it.

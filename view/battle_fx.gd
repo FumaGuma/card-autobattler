@@ -462,6 +462,7 @@ func _watch_blasts() -> void:
 				_hold = maxf(_hold, HOLD_BIG)
 				continue
 			"snatch":
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE - 22.0), "text": "Body stolen!", "size": 18.0, "color": UnitView.STOLEN.lightened(0.45), "age": 0.0, "time": 1.2})
 				_add_burst(Burst.Kind.WAVE, at, radius * 4.0, UnitView.STOLEN, 0.7)
 				lit.emit(at, 170.0, UnitView.STOLEN, 0.7)
 				for i in 7:

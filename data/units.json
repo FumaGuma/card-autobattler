@@ -26,7 +26,7 @@
   "floors": [
     {"kind": "normal", "might": -0.1, "card_chance": 0.3, "encounters": [
       {"name": "Orc Scouts", "deck": "orc_scouts", "loot": "warband", "hint": "A plain fight, evenly matched."},
-      {"name": "Wolf Hunt", "deck": "wolf_hunt", "loot": "hunter", "hint": "Fast wolves run down whoever is weakest. Get bodies on the field early."}
+      {"name": "Wolf Hunt", "deck": "wolf_hunt", "loot": "hunter", "hint": "Fast wolves leap over whoever blocks their way. Get bodies on the field early."}
     ]},
     {"kind": "normal", "card_chance": 1.0, "encounters": [
       {"name": "Goblin Raid", "deck": "goblin_raid", "loot": "swarm", "hint": "A swarm of small bodies. Splash damage eats it up."},
@@ -77,7 +77,7 @@
     "pikeman": {
       "name": "Pikeman", "icon": "pikeman", "rarity": "common", "cost": 2,
       "hp": 130, "damage": 16, "attack_cooldown": 1.1, "range": 30, "speed": 58, "aggro": 240,
-      "targeting": "strongest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "P", "accent": "#ffffff", "scale": 1.0
     },
     "plague_zombie": {
@@ -181,7 +181,7 @@
     "squire": {
       "name": "Squire", "icon": "sword-brandish", "factions": ["kingdom", "warband"], "rarity": "common", "cost": 1,
       "hp": 80, "damage": 7, "attack_cooldown": 0.8, "range": 8, "speed": 68, "aggro": 260,
-      "targeting": "weakest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "on_kill": {"grow": {"hp": 25, "damage": 4}},
       "shape": "circle", "glyph": "Q", "accent": "#ffffff", "scale": 0.8
     },
@@ -272,7 +272,7 @@
     "vampire_lord": {
       "name": "Vampire Lord", "icon": "vampire-dracula", "factions": ["undead"], "rarity": "rare", "cost": 5,
       "hp": 170, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 80, "aggro": 300,
-      "targeting": "weakest", "temperament": "aggressive", "lifesteal": 0.4,
+      "targeting": "nearest", "temperament": "aggressive", "lifesteal": 0.4,
       "on_kill": {"grow": {"hp": 10, "damage": 2}},
       "shape": "diamond", "glyph": "V", "accent": "#ff8fa3", "scale": 1.15
     },
@@ -374,7 +374,7 @@
     "body_snatcher": {
       "name": "Body Snatcher", "icon": "two-faced-mask", "factions": ["coven"], "rarity": "rare", "cost": 4,
       "hp": 150, "damage": 18, "attack_cooldown": 0.8, "range": 8, "speed": 78, "aggro": 300,
-      "targeting": "weakest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "snatch": {"health": 0.75},
       "shape": "diamond", "glyph": "B", "accent": "#e2b6ff", "scale": 1.0
     },
@@ -389,7 +389,7 @@
     "tunneler": {
       "name": "Tunneler", "icon": "shovel", "factions": ["workshop"], "rarity": "uncommon", "cost": 3,
       "hp": 150, "damage": 13, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 300,
-      "targeting": "backline", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "tunnel": {"first": 0.6, "uses": 3, "speed": 290, "damage": 14, "radius": 60, "knockback": 25},
       "shape": "circle", "glyph": "T", "accent": "#ffe27a", "scale": 1.0
     },
@@ -443,7 +443,7 @@
       "name": "Wolf", "icon": "wolf-head", "factions": ["warband"], "plural": "Wolves", "token": true, "cost": 0,
       "hp": 55, "damage": 6, "attack_cooldown": 0.7, "range": 8, "speed": 95, "aggro": 300,
       "leap": {"distance": 130, "cooldown": 6, "time": 0.4},
-      "targeting": "weakest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "shape": "circle", "glyph": "w", "accent": "#ffe27a", "scale": 0.8
     },
     "skeleton": {
@@ -499,7 +499,7 @@
     "orc_raider": {
       "name": "Orc Raider", "icon": "sharp-axe", "cost": 3,
       "hp": 120, "damage": 12, "attack_cooldown": 0.8, "range": 8, "speed": 105, "aggro": 400,
-      "targeting": "weakest", "temperament": "aggressive", "raider": true,
+      "targeting": "nearest", "temperament": "aggressive", "raider": true,
       "shape": "diamond", "glyph": "R", "accent": "#ffe27a", "scale": 0.9
     },
     "orc_brute": {
@@ -540,14 +540,14 @@
       "name": "Dire Wolf", "icon": "wolf-head", "plural": "Dire Wolves", "cost": 2,
       "hp": 80, "damage": 8, "attack_cooldown": 0.7, "range": 8, "speed": 115, "aggro": 700,
       "leap": {"distance": 130, "cooldown": 6, "time": 0.4},
-      "targeting": "weakest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "shape": "diamond", "glyph": "w", "accent": "#e6e0d2", "scale": 0.95
     },
     "alpha_wolf": {
       "name": "Alpha Wolf", "icon": "wolf-howl", "plural": "Alpha Wolves", "cost": 4,
       "hp": 190, "damage": 11, "attack_cooldown": 0.8, "range": 8, "speed": 100, "aggro": 500,
       "leap": {"distance": 130, "cooldown": 6, "time": 0.4},
-      "targeting": "weakest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "aura": {"radius": 150, "damage_bonus": 0.3},
       "shape": "diamond", "glyph": "A", "accent": "#ffe27a", "scale": 1.25
     },
@@ -592,7 +592,7 @@
     "fire_breather": {
       "name": "Fire Breather", "icon": "torch-breath", "cost": 3,
       "hp": 90, "damage": 5, "attack_cooldown": 1.1, "range": 10, "speed": 55, "aggro": 260,
-      "targeting": "crowd", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive",
       "breath": {"interval": 5, "first": 2, "windup": 1.0, "range": 140, "angle": 55, "damage": 20},
       "shape": "circle", "glyph": "F", "accent": "#ffb060", "scale": 1.0
     },
