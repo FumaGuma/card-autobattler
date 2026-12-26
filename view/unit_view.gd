@@ -25,7 +25,7 @@ const VENOM := Color(0.5, 0.85, 0.25)
 const WARD := Color(0.6, 0.85, 1.0)
 const TOAD := Color(0.45, 0.75, 0.3)
 const SOUL := Color(0.55, 0.95, 0.8)
-const TOAD_DEF := {"icon": "toad"}
+const TOAD_DEF := {"icon": "frog"}
 ## How high a flying unit rises above its shadow.
 const FLIGHT_HEIGHT := 150.0
 const LEAP_HEIGHT := 44.0
@@ -422,7 +422,7 @@ func _draw_marks() -> void:
 		var mask := center + Vector2(r * 0.95, -r * 0.95)
 		_marks.draw_circle(mask, 12.0, Palette.INK, true, -1.0, true)
 		_marks.draw_circle(mask, 10.0, STOLEN.darkened(0.35), true, -1.0, true)
-		UnitShape.draw_icon(_marks, IconLibrary.get_icon("two-faced-mask"), mask, 11.5, 1, Color.WHITE)
+		UnitShape.draw_icon(_marks, IconLibrary.get_icon("duality-mask"), mask, 11.5, 1, Color.WHITE)
 		for i in 14:
 			var stitch := Vector2.from_angle(TAU * i / 14.0 + _time * 0.3)
 			_marks.draw_line(center + stitch * r * 1.12, center + stitch.rotated(0.12) * r * 1.34, Color(STOLEN, 0.9), 2.0, true)
