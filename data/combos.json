@@ -1,5 +1,20 @@
 {
   "combos": {
+    "not_today": {
+      "name": "Not Today", "key": "cleric",
+      "about": "Nobody important dies: the Clerics yank them out by the collar and send them back in.",
+      "cards": ["cleric", "gravelord", "veteran", "reaper", "vampire_lord"], "relics": ["battle_hymn"]
+    },
+    "walking_turrets": {
+      "name": "Walking Turrets", "key": "overseer",
+      "about": "Turrets and Scarecrows get up and march, and the Hurlers throw them at the archers.",
+      "cards": ["engineer", "engineer", "scarecrow", "scarecrow", "ogre_hurler", "ogre_hurler"], "relics": ["muster_drum"]
+    },
+    "incoming": {
+      "name": "Incoming!", "key": "dread_knight",
+      "about": "Your camp shoots Berserkers, Militia and Dread Knights over the line, straight into the crowd.",
+      "cards": ["dread_knight", "berserker", "berserker", "militia", "militia"], "relics": ["echo_horn"]
+    },
     "hall_of_mirrors": {
       "name": "Hall of Mirrors", "key": "mirror_witch",
       "about": "Three Hookmen where there was one. The glass ones break easily, but their hooks are real.",
@@ -33,7 +48,7 @@
     "under_and_through": {
       "name": "Under and Through", "key": "tunneler",
       "about": "Tunnelers open a way under the fight, and Reapers come out of it behind the archers.",
-      "cards": ["tunneler", "reaper", "reaper", "berserker", "berserker", "veteran"], "relics": ["battle_hymn"]
+      "cards": ["tunneler", "reaper", "reaper", "frost_reaper", "frost_reaper", "veteran"], "relics": ["battle_hymn"]
     },
     "rolling_thunder": {
       "name": "Rolling Thunder", "key": "storm_witch",

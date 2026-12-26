@@ -75,7 +75,7 @@ var air_left := 0.0
 var air_from := Vector2.ZERO
 var air_to := Vector2.ZERO
 ## Why the unit is off the ground: "" for a leap or flight of its own, or what another unit does to it: "held" over
-## a hurler's head, "hurled" or "dragged" on a hook. "dug" is on its way through a tunnel, "rocket" is riding one. `air_time` is how long such a flight takes in all.
+## a hurler's head, "hurled", "dragged" on a hook or "rescued" by a cleric's crook. "fired" is a card that its camp shot over the line. "dug" is on its way through a tunnel, "rocket" is riding one. `air_time` is how long such a flight takes in all.
 var air_kind := ""
 var air_time := 0.0
 ## Who holds, threw or drags the unit, and what it does where it lands: {"damage", "radius", "knockback", "source"}.
@@ -86,6 +86,8 @@ var trick_timer := 0.0
 var trick_windup := 0.0
 ## Who the unit is about to hurl, or has on its hook.
 var cargo: SimUnit
+## A turret that an Overseer has given legs. From then on it walks, and can be pushed and thrown like anybody else.
+var legs := false
 ## Seconds left of standing dazed: no moves, no attacks.
 var stun_left := 0.0
 ## Seconds until the unit dives into the ground, and the tunnel it takes. Null for a new one of its own.

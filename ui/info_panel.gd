@@ -84,6 +84,8 @@ static func live_stats(def: Dictionary, unit: SimUnit = null, sim: BattleSim = n
 		stats["heal"] *= unit.power
 		stats["damage"] = sim.attack_damage(unit)
 		stats["pace"] = sim.attack_interval(unit)
+		if unit.legs:
+			stats["speed"] = BattleSim.LEG_SPEED
 		stats["speed"] *= unit.slow_factor if unit.slow_left > 0.0 else 1.0
 	return stats
 
@@ -108,6 +110,8 @@ static func status_line(unit: SimUnit, sim: BattleSim) -> String:
 		parts.append("%d bones" % unit.bones)
 	if unit.panic_left > 0.0:
 		parts.append("In panic")
+	if unit.legs:
+		parts.append("On legs")
 	if unit.puppeteer:
 		parts.append("On strings")
 	if unit.planted:

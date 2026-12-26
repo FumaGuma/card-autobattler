@@ -6,9 +6,9 @@ extends SceneTree
 
 const Trial := preload("res://sim/trial.gd")
 const COMBOS := ["flying_zombies", "hook_and_scythe", "stolen_faces", "under_and_through", "rolling_thunder", "knock_knock",
-	"rocket_day", "behind_the_wall", "puppet_show", "hall_of_mirrors", "bone_harvest", "stampede"]
+	"rocket_day", "behind_the_wall", "puppet_show", "hall_of_mirrors", "bone_harvest", "stampede", "not_today", "walking_turrets", "incoming"]
 const BATTLES := ["odd_company", "siege_party", "puppet_theater", "wild_parade", "spear_rain", "goblin_flood", "warlord", "ashwing"]
-const KINDS := ["hurl", "crash", "hooked", "snatch", "trample", "surface", "chain", "launch", "plant", "block", "strings", "copies", "shatter", "bones", "panic"]
+const KINDS := ["hurl", "crash", "hooked", "snatch", "trample", "surface", "chain", "launch", "plant", "block", "strings", "copies", "shatter", "bones", "panic", "rescued", "legs", "fired"]
 ## No trick keeps a unit in the air for longer than this, in seconds.
 const LONGEST_FLIGHT := 4.0
 

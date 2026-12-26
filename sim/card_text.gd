@@ -26,7 +26,7 @@ static func is_melee(def: Dictionary) -> bool:
 
 ## `speed` is how fast the unit moves right now.
 static func speed_text(def: Dictionary, speed: float) -> String:
-	if float(def["speed"]) <= 0.0:
+	if speed <= 0.0:
 		return "Never moves"
 	var word := "Normal"
 	if speed < 45.0:
@@ -143,6 +143,10 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_trigger(out, "deploy", "gains %s per unit you lost since your last shuffle" % _growth_text(on_deploy["avenge"]))
 	if def.has("snatch"):
 		_trigger(out, "kill", "turns into its victim, again and again")
+	if def.has("rescue"):
+		_plain(out, "Yanks a dying card out of the fight and patches it up, every %ss" % _number(def["rescue"]["interval"]))
+	if def.has("fired"):
+		_keyword(out, "Catapult", "your camp shoots it over the front line into the biggest crowd, for %d damage where it lands" % int(def["fired"]["damage"]), str(int(def["fired"]["damage"])))
 	if def.has("hurl"):
 		_plain(out, "Throws nearby allies that cost 2 or less at the enemy back line, for %d damage where they land" % int(def["hurl"]["damage"]))
 	if def.has("rocket"):
@@ -213,6 +217,8 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_keyword(out, "Aura", "nearby ranged allies shoot twice, at two enemies if they can", "double shot")
 	elif aura.has("haste"):
 		_keyword(out, "Aura", "nearby %s units attack and build %d%% faster, and can build %d more" % [Factions.all()[aura["faction"]]["name"], _percent(aura["haste"]), int(aura["crew"])], "+%d%% speed" % _percent(aura["haste"]))
+		if aura.get("legs", false):
+			_plain(out, "Turrets near it grow legs and walk")
 	elif aura.has("reflect"):
 		_keyword(out, "Aura", "damage that shields and shield walls block for nearby allies is dealt back to the attacker", "retribution")
 	elif not aura.is_empty():
