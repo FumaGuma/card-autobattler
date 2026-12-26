@@ -64,6 +64,8 @@ func _ready() -> void:
 	row.add_child(roll)
 	var combos: Dictionary = _data["combos"]["combos"]
 	for id: String in combos:
+		if RunState.is_unused(combos[id]):
+			continue
 		list.add_child(_choice(combos[id]["name"], "combo", id))
 	_page = VBoxContainer.new()
 	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL

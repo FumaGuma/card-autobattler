@@ -42,7 +42,7 @@ func _play() -> void:
 ## Every combo once, through the screen's own buttons, each against a battle of its own.
 func _try_testing_ground() -> void:
 	_game._screen.trial_pressed.emit()
-	var combos: Array = _game._data["combos"]["combos"].keys()
+	var combos: Array = _game._data["combos"]["combos"].keys().filter(func(id: String) -> bool: return not RunState.is_unused(_game._data["combos"]["combos"][id]))
 	for i in combos.size():
 		var screen: Node = _game._screen
 		var battles: Array = screen.Trial.battles(_game._data, [])

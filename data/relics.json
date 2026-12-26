@@ -81,7 +81,7 @@
       "effect": {"common_copies": 2}
     },
     "swift_hourglass": {
-      "name": "Swift Hourglass", "icon": "hourglass", "accent": "#c79bff",
+      "name": "Swift Hourglass", "unused": true, "icon": "hourglass", "accent": "#c79bff",
       "text": "Start every battle with {start_energy} energy instead of 4.",
       "effect": {"start_energy": 5}
     },
