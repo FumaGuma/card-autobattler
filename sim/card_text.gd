@@ -3,6 +3,7 @@ extends RefCounted
 ## Card rules text generated from unit data, so the roster always matches what the sim does.
 
 const Factions := preload("res://data/factions.gd")
+const UnitStates := preload("res://sim/unit_states.gd")
 ## Units at or below this speed are called out as slow on their card.
 const SLOW_SPEED := 30.0
 const TARGETING := {
@@ -13,6 +14,8 @@ const TARGETING := {
 	"crowd": "Aims at the biggest crowd",
 }
 const TRIGGERS := {"deploy": "On deploy", "kill": "On kill", "death": "On death"}
+## Fields of a unit that are about a state.
+const FIELD_STATES := {"brace": "charging", "charge": "charging", "feed": "giant", "breath": "burning", "hurl": "airborne", "rocket": "airborne", "leap": "airborne", "ram": "down", "stampede": "down"}
 const RARITY_COLORS := {
 	"common": Color(0.42, 0.35, 0.28),
 	"uncommon": Color(0.13, 0.38, 0.62),
@@ -53,6 +56,7 @@ static func summon_ids(def: Dictionary) -> Array[String]:
 
 
 ## Everything a card does, in order. `kind` is "keyword" (the card shows only the name, hovering explains it),
+## "state" (a state that another rule mentions, only explained on hover),
 ## "trigger" (something that happens at a moment in TRIGGERS) or "plain". `short` is what the card says for keywords and plain rules.
 ## Triggers and all details show `title`, which plain rules don't have, and `text`.
 static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
@@ -100,7 +104,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_keyword(out, "Lifesteal", "heals itself for %s of the damage it deals" % share, share)
 	if def.has("charge"):
 		var times := "x%d" % int(def["charge"]["multiplier"])
-		_keyword(out, "Charge", "hits for %s damage and knocks back after a run-up" % times, times)
+		_keyword(out, "Charge", "charges after a run-up: it hits for %s damage and sends the target flying" % times, times)
 	if def.has("armor"):
 		_keyword(out, "Armor", "takes %d less from every hit, but not from poison" % int(def["armor"]), str(int(def["armor"])))
 	if def.get("self_destruct", false):
@@ -109,7 +113,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "%s a %s after %ss unless destroyed" % [def["hatch"]["verb"], defs[def["hatch"]["unit"]]["name"], _number(def["hatch"]["time"])])
 	if def.has("breath"):
 		var breath: Dictionary = def["breath"]
-		_keyword(out, "Fire breath", "%d damage to everyone in a cone every %ds" % [int(breath["damage"]), int(breath["interval"])], str(int(breath["damage"])))
+		_keyword(out, "Fire breath", "%d damage to everyone in a cone every %ds, and sets them on fire" % [int(breath["damage"]), int(breath["interval"])])
 	if def.has("shield_wall"):
 		var wall: Dictionary = def["shield_wall"]
 		_keyword(out, "Shield wall", "takes %d%% less damage per nearby ally (max %d%%)" % [_percent(wall["per_ally"]), _percent(wall["max"])])
@@ -117,8 +121,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "Gives you +%d energy every %ss" % [int(def["energy"]["amount"]), _number(def["energy"]["interval"])])
 	var on_hit: Dictionary = def.get("on_hit", {})
 	if on_hit.has("slow"):
-		var chill := "%d%%" % _percent(1.0 - float(on_hit["slow"]["factor"]))
-		_keyword(out, "Chill", "hits slow enemies by %s" % chill, chill)
+		_keyword(out, "Chill", "hits slow enemies, more every time, and the fourth freezes them solid")
 	if on_hit.has("poison"):
 		var poison: Dictionary = on_hit["poison"]
 		var total := int(float(poison["dps"]) * float(poison["duration"]))
@@ -161,6 +164,18 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	if def.has("stampede"):
 		_plain(out, "Tramples small enemies on its way to the camp. Big ones stop it")
 		_plain(out, "Panics at %d%% HP and runs through your own army, unless a Banner Bearer is near" % _percent(def["stampede"]["panic_at"]))
+	if def.has("brace"):
+		_plain(out, "Stops charging units dead, for x%s damage" % _number(def["brace"]))
+	if def.has("versus"):
+		for id: String in def["versus"]:
+			_plain(out, "Deals x%s damage to units that are %s" % [_number(def["versus"][id]), String(UnitStates.ALL[id]["name"]).to_lower()])
+	if def.has("lob"):
+		if def["lob"].has("puddle"):
+			_plain(out, "Throws a barrel of tar at the biggest crowd every %ss. Tar burns very well" % _number(def["lob"]["interval"]))
+		else:
+			_plain(out, "Throws a keg of beer at the biggest crowd every %ss. Everyone there gets drunk" % _number(def["lob"]["interval"]))
+	if def.has("feed"):
+		_plain(out, "Every %ss feeds a mushroom to the smallest melee ally near it, who is a giant for %ss" % [_number(def["feed"]["interval"]), _number(def["feed"]["time"])])
 	if def.has("ram"):
 		_plain(out, "Rolls straight at the enemy camp, throwing everyone in its way aside. Only turrets and bosses stop it")
 	if def.has("tunnel"):
@@ -171,7 +186,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "Hooks a ranged enemy every %ss and drags it into your army, dazed" % _number(def["hook"]["interval"]))
 	var on_death: Dictionary = def.get("on_death", {})
 	if on_death.has("explode"):
-		_trigger(out, "death", "explodes for %d" % int(on_death["explode"]["damage"]))
+		_trigger(out, "death", "explodes for %d%s" % [int(on_death["explode"]["damage"]), " and leaves a poison puddle" if on_death.has("puddle") else ""])
 	if on_death.has("summon"):
 		_trigger(out, "death", "summons %s" % _summon_text(on_death["summon"], defs))
 	if on_death.has("bless"):
@@ -189,7 +204,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 	if def.has("rampage"):
 		_plain(out, "Every enemy death makes your army attack %d%% faster (max %d%%)" % [_percent(def["rampage"]["per_kill"]), _percent(def["rampage"]["max"])])
 	if def.has("shatter"):
-		_plain(out, "Deals x%s damage to chilled enemies" % _number(def["shatter"]))
+		_plain(out, "Deals x%s damage to chilled enemies and smashes frozen ones to pieces" % _number(def["shatter"]))
 	if pulse.has("devour"):
 		_plain(out, "Every %ss eats a %s near it and gains %s" % [_number(pulse["interval"]), defs[pulse["devour"]]["name"], _growth_text(pulse)])
 	if def.has("volatile"):
@@ -221,6 +236,31 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		if aura.get("fearless", false):
 			text += " and never flee"
 		_keyword(out, "Aura", text, bonus)
+	for id in state_ids(def):
+		out.append({"kind": "state", "title": UnitStates.ALL[id]["name"], "text": UnitStates.ALL[id]["text"]})
+	return out
+
+
+## The states that a card causes, uses or counters, in the order of UnitStates.ALL.
+static func state_ids(def: Dictionary) -> Array[String]:
+	var named := {}
+	for id: String in def.get("versus", {}):
+		named[id] = true
+	for key: String in FIELD_STATES:
+		if def.has(key):
+			named[FIELD_STATES[key]] = true
+	if def.has("lob"):
+		named[def["lob"]["gives"]] = true
+	if def.get("on_death", {}).has("explode") or def.has("hurl") or def.has("rocket") or def.has("volatile"):
+		named["down"] = true
+	if def.get("on_hit", {}).has("slow") or def.has("shatter"):
+		named["frozen"] = true
+	for id: String in def.get("on_hit", {}).get("states", {}):
+		named[id] = true
+	var out: Array[String] = []
+	for id: String in UnitStates.ALL:
+		if named.has(id):
+			out.append(id)
 	return out
 
 

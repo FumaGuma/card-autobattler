@@ -5,6 +5,7 @@ extends Node2D
 
 const Burst := preload("res://view/burst.gd")
 const NameTag := preload("res://view/name_tag.gd")
+const StateLook := preload("res://view/state_look.gd")
 const PIECE := preload("res://view/piece.gdshader")
 
 const LUNGE_TIME := 0.18
@@ -75,6 +76,11 @@ var _venom := 0.0
 ## Rings and bars, which stay level while the body tilts.
 var _marks := Node2D.new()
 var _tilt := 0.0
+## The unit's radius as it is drawn. It grows and shrinks smoothly.
+var _girth := 12.0
+## How far the piece has fallen over, from 0 to 1, and how high it was when it was shot out of the air.
+var _fallen := 0.0
+var _drop := 0.0
 var _squash := 0.0
 var _was_leaping := false
 var _jolt := 0.0
@@ -105,6 +111,7 @@ var _last_heal := 0
 
 func setup(u: SimUnit) -> void:
 	unit = u
+	_girth = u.radius
 	_time = float(u.uid) * 0.37
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	position = u.pos
@@ -126,7 +133,7 @@ func _take_look() -> void:
 	_accent = Color(accent_code)
 	_ranged = unit.def.has("projectile")
 	_healer = unit.def.has("heal")
-	_paint.set_shader_parameter("radius", unit.radius * DRAW_SCALE)
+	_paint.set_shader_parameter("radius", _girth * DRAW_SCALE)
 	if _ward:
 		_ward.queue_free()
 		_ward = null
@@ -136,7 +143,7 @@ func _take_look() -> void:
 	if not unit.def.get("token", false) or unit.bodies > 0:
 		_name_tag = NameTag.new()
 		_name_tag.setup(unit.def)
-		_name_tag.position.y = unit.radius * DRAW_SCALE + 3.0
+		_name_tag.position.y = _girth * DRAW_SCALE + 3.0
 		add_child(_name_tag)
 
 
@@ -151,6 +158,14 @@ func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	if _worn != unit.forms:
 		_take_look()
 		_squash = SQUASH_TIME
+	if absf(_girth - unit.radius) > 0.05:
+		_girth = lerpf(_girth, unit.radius, 1.0 - exp(-9.0 * delta))
+		_paint.set_shader_parameter("radius", _girth * DRAW_SCALE)
+		if _name_tag:
+			_name_tag.position.y = _girth * DRAW_SCALE + 3.0
+	if unit.is_alive():
+		_drop = _lift if unit.air_left > 0.0 else 0.0
+	_fallen = move_toward(_fallen, 1.0 if unit.states.has("down") and unit.air_left <= 0.0 and unit.is_alive() else 0.0, effect_delta * 7.0)
 	_lift = _carried_height(alpha)
 	_shield = move_toward(_shield, 1.0 if unit.planted and unit.is_alive() else 0.0, delta / SHIELD_TIME)
 	var step := unit.pos - unit.prev_pos
@@ -212,7 +227,7 @@ func _sync_paint(delta: float) -> void:
 		_paint.set_shader_parameter("burnt", _burnt())
 	var shielded := alive and unit.shield > 0.0
 	if shielded and _ward == null:
-		_ward = Burst.new().setup(Burst.Kind.WARD, Vector2.ZERO, unit.radius * DRAW_SCALE * 1.4, WARD)
+		_ward = Burst.new().setup(Burst.Kind.WARD, Vector2.ZERO, _girth * DRAW_SCALE * 1.4, WARD)
 		add_child(_ward)
 	if _ward:
 		_ward.visible = shielded
@@ -235,6 +250,14 @@ func _wanted_tilt() -> float:
 	if unit.trick_windup > 0.0 and unit.cargo:
 		# Leans back before the throw.
 		return -unit.look_dir() * LEAN * (1.0 if unit.def.has("hurl") else 0.5)
+	if unit.trick_windup > 0.0 and unit.def.has("lob"):
+		return -unit.look_dir() * LEAN * 1.4
+	if unit.states.has("frozen"):
+		return 0.0
+	if unit.states.has("drunk"):
+		return sin(_time * 3.6) * 0.42
+	if unit.states.has("charging") and _lunge <= 0.0:
+		return (signf(unit.heading.x) if absf(unit.heading.x) > 0.1 else float(unit.facing)) * 0.42 + sin(_time * 20.0) * 0.06
 	if unit.puppeteer:
 		# Jerked about.
 		return signf(sin(_time * 9.0)) * 0.26 * absf(sin(_time * 4.5))
@@ -243,7 +266,7 @@ func _wanted_tilt() -> float:
 	if _lunge > 0.0 and not _healer:
 		return _lunge_dir.x * LEAN * sin(_lunge / LUNGE_TIME * PI) * (-0.6 if _ranged else 1.0)
 	if unit.state == SimUnit.State.MOVE or unit.state == SimUnit.State.FLEE:
-		return sin(_time * HOP_SPEED) * ROCK * minf(1.0, 14.0 / unit.radius)
+		return sin(_time * HOP_SPEED) * ROCK * minf(1.0, 14.0 / _girth)
 	return 0.0
 
 
@@ -261,13 +284,21 @@ func _pose_body() -> void:
 				turn = sin(_time * 22.0) * 0.22
 			"hurled":
 				turn = (1.0 - unit.air_left / unit.air_time) * TAU * HURL_SPINS * unit.facing
+			"launched", "tumbling":
+				var rolls := 1.0 if unit.air_kind == "tumbling" else HURL_SPINS
+				turn = 0.0 if unit.states.has("frozen") else (1.0 - unit.air_left / unit.air_time) * TAU * rolls * signf(unit.air_to.x - unit.air_from.x + 0.01)
 			"dragged":
 				turn = signf(unit.air_from.x - unit.air_to.x) * 0.45
+	if _fallen > 0.0:
+		# Flat on its back.
+		turn = lerp_angle(turn, -unit.look_dir() * PI * 0.5, _fallen)
+		stretch *= Vector2(lerpf(1.0, 1.12, _fallen), lerpf(1.0, 0.55, _fallen))
+		offset = offset * (1.0 - _fallen) + Vector2(0, _girth * 0.75 * _fallen)
 	if not unit.is_alive():
 		var fall := minf(1.0, _death / DEATH_TIME / TOPPLE_FADE)
 		turn = -unit.look_dir() * TOPPLE_ANGLE * ease(fall, 0.6)
 		stretch = Vector2(1.0, lerpf(1.0, 0.6, ease(fall, 2.0)))
-		offset += Vector2(-unit.look_dir() * TOPPLE_DIST * ease(fall, 0.5), lerpf(0.0, unit.radius * 0.6, fall) - TOPPLE_HEIGHT * sin(PI * fall))
+		offset += Vector2(-unit.look_dir() * TOPPLE_DIST * ease(fall, 0.5), lerpf(0.0, _girth * 0.6, fall) - TOPPLE_HEIGHT * sin(PI * fall) - _drop * (1.0 - fall))
 	# Squashed as seen on screen, whichever way the piece is turned.
 	_body.transform = Transform2D(Vector2(stretch.x, 0.0), Vector2(0.0, stretch.y), offset) * Transform2D(turn, Vector2.ZERO)
 
@@ -283,17 +314,19 @@ func _fade() -> float:
 
 
 func _draw() -> void:
-	var size := unit.radius * DRAW_SCALE
+	var size := _girth * DRAW_SCALE
 	var shade := 1.0 - 0.4 * _height()
 	draw_set_transform(Vector2(_body.position.x if not unit.is_alive() else 0.0, size * 0.9), 0.0, Vector2(1.0, 0.35) * shade)
 	draw_circle(Vector2.ZERO, size, Color(0, 0, 0, 0.35 * _fade()))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if unit.states.has("burning") and unit.is_alive():
+		StateLook.flames(self, _body.position, size, _time, false)
 
 
 func _draw_body() -> void:
 	var alive := unit.is_alive()
 	var alpha := 0.55 if unit.fake else (MIRROR_ALPHA if unit.mirrored else 1.0)
-	var r := unit.radius * DRAW_SCALE * _arrive_scale()
+	var r := _girth * DRAW_SCALE * _arrive_scale()
 
 	var side_color: Color = Palette.SIDE[unit.side]
 	var fill := side_color
@@ -301,6 +334,8 @@ func _draw_body() -> void:
 		fill = fill.lerp(CHILL, 0.3)
 	if not unit.poisons.is_empty():
 		fill = fill.lerp(VENOM, 0.25)
+	if unit.states.has("burning"):
+		fill = fill.lerp(Color(0.25, 0.08, 0.03), 0.35)
 	if unit.fake:
 		fill = fill.lerp(GLASS, 0.45)
 	if unit.hex_left > 0.0:
@@ -331,6 +366,8 @@ func _draw_body() -> void:
 	var emblem_color := _accent
 	emblem_color.a = alpha
 	UnitShape.draw_emblem(_body, unit.def, Vector2.ZERO, r, unit.look_dir(), emblem_color)
+	if unit.states.has("tarred") and alive:
+		StateLook.tar(_body, r, _time)
 
 
 ## Everything it has picked up sticks out on all sides, longer the more there is.
@@ -370,7 +407,7 @@ func _draw_rocket(r: float) -> void:
 func _draw_shield(center: Vector2) -> void:
 	var half: float = float(unit.def["bulwark"]["width"]) * 0.5 * ease(_shield, 0.5)
 	var ahead := 1.0 if unit.side == 0 else -1.0
-	var from := center + Vector2(ahead * (unit.radius + 6.0), 0.0)
+	var from := center + Vector2(ahead * (_girth + 6.0), 0.0)
 	var planks := 6
 	var front := PackedVector2Array()
 	var back := PackedVector2Array()
@@ -401,11 +438,21 @@ func _draw_shield(center: Vector2) -> void:
 func _draw_marks() -> void:
 	if _shield > 0.0 and unit.def.has("bulwark"):
 		_draw_shield(Vector2.ZERO)
-	if not unit.is_alive() or _arrive < ARRIVE_TIME or unit.air_left > 0.0:
+	if not unit.is_alive() or _arrive < ARRIVE_TIME:
 		return
 	var center := _body.position
-	var size := unit.radius * DRAW_SCALE
+	var size := _girth * DRAW_SCALE
 	var r := size
+	if unit.states.has("burning"):
+		StateLook.flames(_marks, center, r, _time, true)
+	if unit.states.has("frozen"):
+		StateLook.ice(_marks, center, r, unit.states["frozen"]["left"])
+	if unit.air_left > 0.0:
+		return
+	if unit.states.has("charging"):
+		StateLook.speed_lines(_marks, center, r, unit.heading, _time)
+	if unit.states.has("drunk"):
+		StateLook.beer(_marks, center, r, _time)
 	if _healer and _lunge > 0.0:
 		var pulse := 1.0 - _lunge / LUNGE_TIME
 		_marks.draw_arc(center, r * (1.1 + pulse * 0.8), 0.0, TAU, 24, Color(Palette.HEAL, 1.0 - pulse), 2.5, true)
@@ -510,7 +557,9 @@ func _carried_height(alpha: float) -> float:
 		return ROCKET_HEIGHT * minf(1.0, sin(PI * done) * 2.0)
 	var top := 0.0
 	if unit.carrier:
-		top = (unit.carrier.radius + unit.radius) * DRAW_SCALE + HELD_GAP
+		top = (unit.carrier.radius + _girth) * DRAW_SCALE + HELD_GAP
+	if unit.air_kind == "tumbling":
+		return 0.0 if unit.states.has("frozen") else 26.0 * sin(PI * done)
 	if unit.air_kind == "held":
 		return top * ease(minf(1.0, done * 3.0), 0.4)
 	return top * (1.0 - done) + HURL_HEIGHT * sin(PI * done)

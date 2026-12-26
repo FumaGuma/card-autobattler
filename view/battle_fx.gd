@@ -12,6 +12,7 @@ signal lit(at: Vector2, reach: float, color: Color, time: float)
 signal boss_arrived(u: SimUnit)
 
 const Burst := preload("res://view/burst.gd")
+const StateLook := preload("res://view/state_look.gd")
 const EnergyTower := preload("res://sim/energy_tower.gd")
 const SWING_TIME := 0.24
 const BLAST_TIME := 0.6
@@ -301,7 +302,17 @@ func _number_point(number: Dictionary) -> Vector2:
 
 ## Dust behind a ram, more the faster it goes, and earth thrown up over a digger.
 func _watch_rolling(delta: float) -> void:
+	for puddle in _sim.puddles:
+		if puddle["kind"] == "fire" and randf() < delta * 25.0:
+			_add_smoke(puddle["pos"] + Vector2.from_angle(randf() * TAU) * float(puddle["radius"]) * randf())
 	for u in _sim.units:
+		if u.is_alive() and u.states.has("burning"):
+			if randf() < delta * 12.0:
+				_add_smoke(u.pos - Vector2(0, u.radius * 2.0))
+			if randf() < delta * 25.0:
+				_emit(u.pos + Vector2(randf_range(-1, 1) * u.radius, 0), Vector2(randf_range(-30, 30), randf_range(-130, -60)), 0.45, 2.5, FIRE.lightened(0.3))
+		if u.is_alive() and u.air_left <= 0.0 and u.states.has("charging") and randf() < delta * 45.0:
+			_emit(u.pos + Vector2(0, u.radius) - u.heading * u.radius, -u.heading * randf_range(20, 90) + Vector2(0, randf_range(-45, -5)), randf_range(0.35, 0.7), randf_range(4.0, 8.0), DUST)
 		if u.air_left > 0.0 and u.air_kind == "dug":
 			if randf() < delta * 40.0:
 				_emit(u.pos + Vector2(randf_range(-14, 14), 0), Vector2(randf_range(-50, 50), randf_range(-130, -50)), 0.45, randf_range(2.0, 4.5), EARTH, false, 420.0)
@@ -317,6 +328,38 @@ func _watch_rolling(delta: float) -> void:
 				_emit(u.pos + Vector2(-u.facing * u.radius * 3.0, u.radius * 0.8), Vector2(-u.facing * randf_range(40, 140), randf_range(-70, 20)), 0.3, 2.0, FIRE.lightened(0.4), true, 160.0)
 		elif u.is_alive() and (u.panic_left > 0.0 or ((u.def.has("ram") or u.def.has("stampede")) and u.state == SimUnit.State.MOVE)) and randf() < delta * minf(1.0, u.run_up / BattleSim.RAM_ROLL) * 60.0:
 			_emit(u.pos + Vector2(-u.facing * u.radius * 1.4, u.radius + randf_range(-10, 6)), Vector2(-u.facing * randf_range(20, 90), randf_range(-40, -5)), randf_range(0.4, 0.8), randf_range(4.0, 8.0), DUST)
+
+
+func _add_smoke(at: Vector2) -> void:
+	_emit(at, Vector2(randf_range(-12, 12), randf_range(-70, -35)), randf_range(0.6, 1.1), randf_range(5.0, 9.0), Color(0.12, 0.1, 0.09, 0.45))
+
+
+func _shout(at: Vector2, text: String, size: float, color: Color) -> void:
+	_shots.append({"kind": "shout", "pos": at, "text": text, "size": size, "color": color, "age": 0.0, "time": 0.9})
+
+
+## A state begins. Most of them only need a small flourish, since the piece itself shows them.
+func _add_state(id: String, at: Vector2, radius: float) -> void:
+	match id:
+		"burning":
+			lit.emit(at, 110.0, FIRE, 0.5)
+			for i in 8:
+				_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(40, 130), 0.35, 3.0, FIRE.lightened(randf() * 0.4))
+		"frozen":
+			_shots.append({"kind": "ring", "pos": at, "size": radius * 3.4, "color": Color.WHITE, "age": 0.0, "time": 0.35})
+			for i in 12:
+				_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(50, 150), 0.4, 2.5, FROST.lightened(0.4))
+			_hold = maxf(_hold, HOLD_HIT)
+		"giant":
+			_add_burst(Burst.Kind.WAVE, at, radius * 3.0, Color(1.0, 0.45, 0.35), 0.6)
+			thumped.emit(at, 0.6, 260.0)
+			_hold = maxf(_hold, HOLD_BIG)
+		"down":
+			for i in 7:
+				_emit(at + Vector2(0, radius), Vector2(randf_range(-110, 110), randf_range(-50, -5)), 0.4, randf_range(3.0, 6.0), DUST)
+		"tarred":
+			for i in 5:
+				_emit(at + Vector2(0, radius), Vector2(randf_range(-60, 60), randf_range(-90, -30)), 0.4, 3.5, StateLook.TAR, false, 420.0)
 
 
 func _watch_blasts() -> void:
@@ -452,6 +495,65 @@ func _watch_blasts() -> void:
 				for i in 6:
 					_emit(at + Vector2(randf_range(-1, 1), 1) * radius, Vector2(randf_range(-60, 60), randf_range(-70, -20)), 0.45, randf_range(2.0, 4.0), UnitView.BONE.darkened(0.2))
 				continue
+			"state":
+				_add_state(effect["id"], at, radius)
+				continue
+			"brace":
+				_shots.append({"kind": "flash", "pos": at, "size": 38.0, "color": Color.WHITE, "spin": randf() * PI, "age": 0.0, "time": 0.25})
+				_shout(at + Vector2(0, -46), "Stopped!", 20.0, Palette.CREAM)
+				for i in 12:
+					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(80, 220), 0.35, 2.0, Color(1.0, 0.85, 0.45), true, 260.0)
+				thumped.emit(at, 0.5, 200.0)
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"steam":
+				for i in 14:
+					_emit(at + Vector2(randf_range(-1, 1) * radius, 0), Vector2(randf_range(-30, 30), randf_range(-110, -40)), randf_range(0.5, 1.0), randf_range(6.0, 11.0), Color(1, 1, 1, 0.5))
+				continue
+			"smash":
+				for i in 20:
+					_shots.append({
+						"kind": "shard", "pos": at + Vector2.from_angle(randf() * TAU) * radius * randf(), "dir": Vector2(randf_range(-260, 260), randf_range(-280, -40)),
+						"spin": randf_range(-14, 14), "size": randf_range(8.0, 17.0), "color": StateLook.ICE.lerp(Color.WHITE, randf() * 0.6), "age": 0.0, "time": randf_range(0.5, 0.9),
+					})
+				_shots.append({"kind": "flash", "pos": at, "size": 46.0, "color": Color.WHITE, "spin": randf() * PI, "age": 0.0, "time": 0.25})
+				lit.emit(at, 170.0, FROST, 0.4)
+				thumped.emit(at, 0.6, 240.0)
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"bowl":
+				_shots.append({"kind": "flash", "pos": at, "size": 20.0, "color": Color.WHITE, "spin": randf() * PI, "age": 0.0, "time": 0.18})
+				if effect["strike"]:
+					_shout(at + Vector2(0, -78), "Strike!", 26.0, HOLY)
+					thumped.emit(at, 0.5, 220.0)
+					_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"ignite":
+				lit.emit(at, radius * 2.8, FIRE, 1.0)
+				_add_burst(Burst.Kind.BOOM, at, radius * 0.8, FIRE, 0.6)
+				for i in 24:
+					_emit(at + Vector2.from_angle(randf() * TAU) * radius * randf(), Vector2(randf_range(-40, 40), randf_range(-230, -90)), randf_range(0.4, 0.8), randf_range(4.0, 8.0), FIRE.lerp(Color(1.0, 0.9, 0.4), randf()))
+				thumped.emit(at, 0.4, 200.0)
+				continue
+			"slip":
+				_shout(at + Vector2(0, -radius * 2.0 - 12.0), "Whoops!", 16.0, FROST.lightened(0.5))
+				continue
+			"splat":
+				var wet: Color = StateLook.BEER if effect["look"] == "drunk" else StateLook.TAR
+				_add_burst(Burst.Kind.WAVE, at, radius, wet, 0.6)
+				for i in 30:
+					var out := Vector2.from_angle(randf() * TAU)
+					_emit(at + out * radius * 0.2, out * randf_range(60, 260) + Vector2(0, -80), randf_range(0.4, 0.8), randf_range(3.0, 6.5), wet.lightened(randf() * 0.3), false, 420.0)
+				for i in 7:
+					_shots.append({"kind": "shard", "pos": at, "dir": Vector2(randf_range(-190, 190), randf_range(-240, -60)), "spin": randf_range(-14, 14), "size": 9.0, "color": UnitView.SHIELD_WOOD, "age": 0.0, "time": 0.6})
+				thumped.emit(at, 0.35, 180.0)
+				continue
+			"feed":
+				_shots.append({"kind": "mote", "pos": effect["from"], "end": at, "size": 7.0, "color": Color(1.0, 0.4, 0.3), "age": 0.0, "time": 0.25})
+				continue
+			"oops":
+				_shout(at + Vector2(0, -radius * 2.0 - 10.0), "Oops!", 16.0, StateLook.BEER)
+				continue
 			"panic":
 				_shots.append({"kind": "shout", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE - 26.0), "text": "Panic!", "size": 26.0, "color": Palette.FLEE_MARK.lightened(0.25), "age": 0.0, "time": 1.5})
 				for i in 3:
@@ -526,6 +628,11 @@ func _watch_blasts() -> void:
 				_hold = maxf(_hold, HOLD_BIG)
 				thumped.emit(at, 0.75, radius * 3.5)
 			"splash":
+				if effect["look"] == "frost":
+					_add_wave(at, radius, FROST, -30.0)
+					for i in 12:
+						_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(1.0, 3.0) * radius, 0.4, 2.5, FROST.lightened(0.4), true, 200.0)
+					continue
 				thumped.emit(at, 0.25, radius * 2.0)
 		lit.emit(at, maxf(110.0, radius * 2.6), Palette.EXPLOSION, 0.55)
 		_add_burst(Burst.Kind.BOOM, at, radius, Palette.EXPLOSION, BLAST_TIME)
@@ -649,6 +756,8 @@ func _draw() -> void:
 				_draw_mirror(u, u.cargo)
 			elif u.trick_windup > 0.0 and u.def.has("hurl"):
 				_draw_hurl_warning(u)
+	for lob in _sim.lobs:
+		_draw_lob(lob)
 	for shot in _shots:
 		_draw_shot(shot)
 	for p: BattleSim.Projectile in _tracked:
@@ -742,6 +851,24 @@ func _draw_hurl_warning(u: SimUnit) -> void:
 		var b := (i + 0.65) / 16.0
 		draw_line(from.lerp(mark.pos, a) - Vector2(0, UnitView.HURL_HEIGHT * sin(PI * a)), from.lerp(mark.pos, b) - Vector2(0, UnitView.HURL_HEIGHT * sin(PI * b)), Color(color, 0.55), 2.5, true)
 	_draw_ground_ring(mark.pos + Vector2(0, mark.radius), float(u.def["hurl"]["radius"]), Color(color, 0.8), 2.5)
+
+
+## A barrel that tumbles through the air, and a ring where it comes down.
+func _draw_lob(lob: Dictionary) -> void:
+	var done := clampf(1.0 - (float(lob["left"]) - _alpha * BattleSim.DT) / float(lob["time"]), 0.0, 1.0)
+	var cfg: Dictionary = lob["cfg"]
+	var beer: bool = cfg["gives"] == "drunk"
+	var ground: Vector2 = lob["from"].lerp(lob["to"], done)
+	draw_circle(ground, 9.0, Color(0, 0, 0, 0.3), true, -1.0, true)
+	draw_arc(lob["to"], float(cfg["radius"]), 0.0, TAU, 48, Color(StateLook.BEER if beer else StateLook.TAR, 0.35 + 0.5 * done), 2.5, true)
+	draw_set_transform(ground - Vector2(0, 20.0 + 110.0 * sin(PI * done)), done * TAU * 1.5)
+	var staves := PackedVector2Array([Vector2(-11, -15), Vector2(11, -15), Vector2(15, 0), Vector2(11, 15), Vector2(-11, 15), Vector2(-15, 0)])
+	draw_colored_polygon(staves, UnitView.SHIELD_WOOD.lightened(0.2) if beer else StateLook.TAR.lightened(0.1))
+	for y: float in [-8.0, 8.0]:
+		draw_line(Vector2(-13, y), Vector2(13, y), StateLook.BEER if beer else Palette.STEEL, 3.0, true)
+	staves.append(staves[0])
+	draw_polyline(staves, Palette.INK, 2.5, true)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## A tall mirror beside the ally that is about to be copied, and the light that the witch throws on it.

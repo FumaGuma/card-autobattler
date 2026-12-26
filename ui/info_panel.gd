@@ -2,6 +2,7 @@ extends PanelContainer
 ## The parchment slip that hovering shows: everything about a unit, or what a relic does.
 
 const Factions := preload("res://data/factions.gd")
+const UnitStates := preload("res://sim/unit_states.gd")
 const StatLine := preload("res://ui/stat_line.gd")
 const WIDTH := 264.0
 const RAISED := Color(0.13, 0.42, 0.13)
@@ -65,6 +66,9 @@ func show_unit(unit: SimUnit, sim: BattleSim) -> PanelContainer:
 	var status := status_line(unit, sim)
 	if not status.is_empty():
 		_text(status, Palette.WAX)
+	for id: String in UnitStates.ALL:
+		if unit.has_state(id):
+			_rule({"title": UnitStates.ALL[id]["name"], "text": UnitStates.ALL[id]["text"]})
 	_faction_names(unit.def)
 	_rules(unit.def, sim.defs)
 	_summons(unit.def, sim.defs)
@@ -84,7 +88,7 @@ static func live_stats(def: Dictionary, unit: SimUnit = null, sim: BattleSim = n
 		stats["heal"] *= unit.power
 		stats["damage"] = sim.attack_damage(unit)
 		stats["pace"] = sim.attack_interval(unit)
-		stats["speed"] *= unit.slow_factor if unit.slow_left > 0.0 else 1.0
+		stats["speed"] = UnitStates.speed_of(unit)
 	return stats
 
 
@@ -96,6 +100,9 @@ static func shown_stats(unit: SimUnit, sim: BattleSim) -> String:
 
 static func status_line(unit: SimUnit, sim: BattleSim) -> String:
 	var parts := PackedStringArray()
+	for id: String in UnitStates.ALL:
+		if unit.has_state(id):
+			parts.append(UnitStates.ALL[id]["name"])
 	if unit.shield > 0.0:
 		parts.append("Shield %d" % ceili(unit.shield))
 	if unit.hex_left > 0.0:
@@ -122,8 +129,6 @@ static func status_line(unit: SimUnit, sim: BattleSim) -> String:
 		parts.append("Drawing breath")
 	if unit.hatch_left > 0.0:
 		parts.append("%d s left" % ceili(unit.hatch_left))
-	if unit.slow_left > 0.0:
-		parts.append("Chilled")
 	if not unit.poisons.is_empty():
 		parts.append("Poisoned")
 	if unit.state == SimUnit.State.FLEE:
@@ -185,7 +190,7 @@ func _faction_names(def: Dictionary) -> void:
 
 func _rules(def: Dictionary, defs: Dictionary, all_rules := true) -> void:
 	for rule in CardText.rules(def, defs):
-		if all_rules or rule["kind"] == "keyword":
+		if all_rules or rule["kind"] in ["keyword", "state"]:
 			_rule(rule)
 
 

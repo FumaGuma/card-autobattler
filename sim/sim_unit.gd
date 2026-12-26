@@ -75,7 +75,7 @@ var air_left := 0.0
 var air_from := Vector2.ZERO
 var air_to := Vector2.ZERO
 ## Why the unit is off the ground: "" for a leap or flight of its own, or what another unit does to it: "held" over
-## a hurler's head, "hurled" or "dragged" on a hook. "dug" is on its way through a tunnel, "rocket" is riding one. `air_time` is how long such a flight takes in all.
+## a hurler's head, "hurled" or "dragged" on a hook. "dug" is on its way through a tunnel, "rocket" is riding one, "launched" and "tumbling" have been sent off by a blow. `air_time` is how long such a flight takes in all.
 var air_kind := ""
 var air_time := 0.0
 ## Who holds, threw or drags the unit, and what it does where it lands: {"damage", "radius", "knockback", "source"}.
@@ -112,6 +112,18 @@ var bones := 0
 ## Seconds that an elephant still runs through its own army, and whether it has done so because of its wounds.
 var panic_left := 0.0
 var panicked := false
+## What the unit is in right now, by id: {"left", "time", "source", "side"} and what the state itself keeps there. See
+## unit_states.gd. `rests` has the tick until which it is safe from getting one again.
+var states: Dictionary = {}
+var rests: Dictionary = {}
+## The way it last walked, and how many times its usual size a giant is.
+var heading := Vector2.ZERO
+var swell := 1.0
+## Cold hits so far, while they last.
+var chills := 0
+## Whom it has run into since it was pushed, and how many of them fell over.
+var bowled: Array[int] = []
+var pins := 0
 ## Seconds until the unit can leap again.
 var leap_wait := 0.0
 
@@ -119,6 +131,25 @@ var leap_wait := 0.0
 ## Whether enemies can target and hurt it right now.
 func is_exposed() -> bool:
 	return is_alive() and not warded and air_left <= 0.0
+
+
+## Flying where only shots can reach it.
+func is_airborne() -> bool:
+	return is_alive() and not warded and air_left > 0.0 and air_kind in ["", "hurled", "rocket", "launched", "tumbling"]
+
+
+## Lying down, frozen or dazed.
+func is_floored() -> bool:
+	return stun_left > 0.0 or states.has("down") or states.has("frozen")
+
+
+func has_state(id: String) -> bool:
+	match id:
+		"airborne":
+			return is_airborne()
+		"chilled":
+			return slow_left > 0.0
+	return states.has(id)
 
 
 func is_alive() -> bool:

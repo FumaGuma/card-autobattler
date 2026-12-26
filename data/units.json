@@ -20,8 +20,8 @@
     "hunter": {"name": "Hunter", "cards": ["hunter", "archer", "packmaster", "cavalry", "outrider", "shadow_blade", "hookman"]},
     "swarm": {"name": "Swarm", "cards": ["militia", "grave_digger", "packmaster", "engineer", "bone_rattler", "necromancer", "gravelord", "demolitionist", "ogre_hurler", "bone_colossus"]},
     "cheap": {"name": "Cheap", "cards": ["swordsman", "pikeman", "squire", "martyr", "phalanx", "plague_zombie", "scarecrow", "plunderer", "ringleader", "rocket_goblin"]},
-    "ranged": {"name": "Ranged", "cards": ["archer", "poisoner", "hunter", "bombardier", "frost_mage", "necromancer", "ballista", "lich", "coven_mother", "spotter", "storm_witch", "puppeteer"]},
-    "support": {"name": "Support", "cards": ["martyr", "cleric", "shield_priest", "bone_rattler", "rearguard_captain", "banner_bearer", "herald", "ringleader", "spotter", "overseer", "blood_priest", "oathkeeper", "tower_shield", "mirror_witch"]}
+    "ranged": {"name": "Ranged", "cards": ["archer", "poisoner", "hunter", "bombardier", "frost_mage", "necromancer", "ballista", "lich", "coven_mother", "spotter", "storm_witch", "puppeteer", "tar_slinger"]},
+    "support": {"name": "Support", "cards": ["martyr", "cleric", "shield_priest", "bone_rattler", "rearguard_captain", "banner_bearer", "herald", "ringleader", "spotter", "overseer", "blood_priest", "oathkeeper", "tower_shield", "mirror_witch", "brewer", "mushroom_cook"]}
   },
   "floors": [
     {"kind": "normal", "might": -0.1, "card_chance": 0.3, "encounters": [
@@ -77,14 +77,14 @@
     "pikeman": {
       "name": "Pikeman", "icon": "pikeman", "rarity": "common", "cost": 2,
       "hp": 130, "damage": 16, "attack_cooldown": 1.1, "range": 30, "speed": 58, "aggro": 240,
-      "targeting": "nearest", "temperament": "aggressive",
+      "targeting": "nearest", "temperament": "aggressive", "brace": 3,
       "shape": "circle", "glyph": "P", "accent": "#ffffff", "scale": 1.0
     },
     "plague_zombie": {
       "name": "Plague Zombie", "icon": "shambling-zombie", "factions": ["undead", "workshop"], "rarity": "common", "cost": 2,
       "hp": 150, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 40, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
-      "on_death": {"explode": {"radius": 65, "damage": 35}},
+      "on_death": {"explode": {"radius": 65, "damage": 35}, "puddle": {"kind": "poison", "radius": 55, "time": 5}},
       "shape": "circle", "glyph": "Z", "accent": "#9be36b", "scale": 1.0
     },
     "hunter": {
@@ -346,7 +346,7 @@
       "name": "Frost Reaper", "icon": "sharp-axe", "factions": ["coven"], "rarity": "uncommon", "cost": 4,
       "hp": 180, "damage": 13, "attack_cooldown": 1.0, "range": 10, "speed": 75, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
-      "shatter": 3,
+      "shatter": 2,
       "shape": "diamond", "glyph": "R", "accent": "#a8ecff", "scale": 1.05
     },
     "oathkeeper": {
@@ -361,7 +361,7 @@
       "hp": 300, "damage": 16, "attack_cooldown": 1.4, "range": 12, "speed": 46, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"summon": {"unit": "goblin", "count": 2}},
-      "hurl": {"interval": 4.5, "first": 1.5, "windup": 0.8, "reach": 130, "distance": 560, "damage": 24, "radius": 55, "knockback": 28},
+      "hurl": {"interval": 4.5, "first": 1.5, "windup": 0.8, "reach": 130, "distance": 560, "damage": 24, "radius": 55, "knockback": 28, "states": {"down": 0.8}},
       "shape": "hexagon", "glyph": "O", "accent": "#ffe27a", "scale": 1.45
     },
     "hookman": {
@@ -404,7 +404,7 @@
       "name": "Rocket Goblin", "icon": "goblin-head", "factions": ["warband", "workshop"], "rarity": "uncommon", "cost": 3,
       "hp": 90, "damage": 8, "attack_cooldown": 0.7, "range": 8, "speed": 80, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
-      "rocket": {"windup": 0.8, "distance": 680, "wobble": 75, "damage": 40, "radius": 78, "knockback": 40, "pilot": "rocket_pilot"},
+      "rocket": {"windup": 0.8, "distance": 680, "wobble": 75, "damage": 40, "radius": 78, "knockback": 40, "states": {"down": 1.0}, "pilot": "rocket_pilot"},
       "shape": "circle", "glyph": "R", "accent": "#ffe27a", "scale": 0.95
     },
     "rocket_pilot": {
@@ -455,6 +455,27 @@
       "targeting": "nearest", "temperament": "aggressive",
       "stampede": {"damage": 22, "own_damage": 10, "knockback": 60, "stun": 0.9, "small": 14.5, "panic_at": 0.35, "panic": 4.5},
       "shape": "hexagon", "glyph": "E", "accent": "#ffe27a", "scale": 1.9
+    },
+    "tar_slinger": {
+      "name": "Tar Slinger", "icon": "barrel-leak", "factions": ["workshop"], "rarity": "uncommon", "cost": 3,
+      "hp": 100, "damage": 7, "attack_cooldown": 1.4, "range": 150, "speed": 50, "aggro": 280,
+      "targeting": "nearest", "temperament": "scared", "flee_radius": 80, "projectile": "bomb",
+      "lob": {"interval": 7, "first": 1, "windup": 0.6, "range": 300, "radius": 75, "gives": "tarred", "puddle": "tar", "time": 8, "state_time": 2},
+      "shape": "triangle", "glyph": "T", "accent": "#e8c58a", "scale": 1.0
+    },
+    "brewer": {
+      "name": "Brewer", "icon": "beer-stein", "factions": ["kingdom", "coven"], "rarity": "uncommon", "cost": 3,
+      "hp": 170, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 240,
+      "targeting": "nearest", "temperament": "aggressive",
+      "lob": {"interval": 6, "first": 1, "windup": 0.6, "range": 280, "radius": 80, "gives": "drunk", "state_time": 6},
+      "shape": "pentagon", "glyph": "B", "accent": "#ffd97a", "scale": 1.1
+    },
+    "mushroom_cook": {
+      "name": "Mushroom Cook", "icon": "spotted-mushroom", "factions": ["coven"], "rarity": "rare", "cost": 4,
+      "hp": 110, "damage": 5, "attack_cooldown": 1.1, "range": 8, "speed": 52, "aggro": 200,
+      "targeting": "nearest", "temperament": "aggressive",
+      "feed": {"interval": 7, "first": 1, "windup": 0.7, "range": 240, "time": 6},
+      "shape": "pentagon", "glyph": "M", "accent": "#ffb3a0", "scale": 1.0
     },
     "bolt_thrower": {
       "name": "Bolt Thrower", "icon": "crossbow", "factions": ["workshop"], "token": true, "cost": 0,
@@ -609,7 +630,7 @@
     "reaper": {
       "name": "Reaper", "icon": "scythe", "factions": ["undead", "warband"], "rarity": "uncommon", "cost": 4,
       "hp": 200, "damage": 17, "attack_cooldown": 1.8, "range": 30, "speed": 52, "aggro": 260,
-      "targeting": "nearest", "temperament": "aggressive", "sweep": {"angle": 170},
+      "targeting": "nearest", "temperament": "aggressive", "sweep": {"angle": 170}, "versus": {"down": 2},
       "shape": "diamond", "glyph": "S", "accent": "#d9f0b0", "scale": 1.2
     },
     "chain_wrecker": {
@@ -619,10 +640,10 @@
       "shape": "hexagon", "glyph": "O", "accent": "#d5dbe8", "scale": 1.45
     },
     "fire_breather": {
-      "name": "Fire Breather", "icon": "torch-breath", "cost": 3,
+      "name": "Fire Breather", "icon": "torch-breath", "factions": ["warband"], "rarity": "uncommon", "cost": 3, "immune": ["burning"],
       "hp": 90, "damage": 5, "attack_cooldown": 1.1, "range": 10, "speed": 55, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
-      "breath": {"interval": 5, "first": 2, "windup": 1.0, "range": 140, "angle": 55, "damage": 20},
+      "breath": {"interval": 5, "first": 2, "windup": 1.0, "range": 140, "angle": 55, "damage": 8},
       "shape": "circle", "glyph": "F", "accent": "#ffb060", "scale": 1.0
     },
     "palisade": {
@@ -671,16 +692,16 @@
       "shape": "hexagon", "glyph": "K", "accent": "#8ff0d0", "scale": 1.9
     },
     "soul_candle": {
-      "name": "Soul Candle", "icon": "candle-skull", "token": true, "cost": 0,
+      "name": "Soul Candle", "immune": ["burning"], "icon": "candle-skull", "token": true, "cost": 0,
       "hp": 110, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
       "temperament": "turret",
       "shape": "pentagon", "glyph": "c", "accent": "#8ff0d0", "scale": 1.05
     },
     "ashwing": {
-      "name": "Ashwing", "icon": "dragon", "boss": true, "cost": 10, "keywords": ["opener"],
+      "name": "Ashwing", "icon": "dragon", "boss": true, "cost": 10, "immune": ["burning"], "keywords": ["opener"],
       "hp": 960, "damage": 24, "attack_cooldown": 1.5, "range": 20, "speed": 45, "aggro": 300,
       "targeting": "nearest", "temperament": "aggressive",
-      "breath": {"interval": 7, "first": 3, "windup": 1.1, "range": 230, "angle": 50, "damage": 26},
+      "breath": {"interval": 7, "first": 3, "windup": 1.1, "range": 230, "angle": 50, "damage": 14},
       "phases": [
         {"below": 0.65, "shout": "Ashwing takes flight!", "fly": {"time": 1.7, "radius": 105, "damage": 24, "knockback": 50}},
         {"below": 0.3, "shout": "Ashwing takes flight!", "fly": {"time": 1.7, "radius": 105, "damage": 24, "knockback": 50}}
@@ -688,13 +709,13 @@
       "shape": "hexagon", "glyph": "A", "accent": "#ffc04d", "scale": 2.5
     },
     "dragon_egg": {
-      "name": "Dragon Egg", "icon": "dragon-egg", "cost": 3,
+      "name": "Dragon Egg", "immune": ["burning"], "icon": "dragon-egg", "cost": 3,
       "hp": 130, "damage": 0, "attack_cooldown": 1.0, "range": 0, "speed": 0, "aggro": 0,
       "temperament": "turret", "hatch": {"unit": "whelp", "time": 9, "verb": "Hatches into"},
       "shape": "circle", "glyph": "o", "accent": "#ffc04d", "scale": 1.0
     },
     "whelp": {
-      "name": "Whelp", "icon": "dragon", "token": true, "cost": 0,
+      "name": "Whelp", "icon": "dragon", "token": true, "cost": 0, "immune": ["burning"],
       "hp": 130, "damage": 9, "attack_cooldown": 1.3, "range": 110, "speed": 85, "aggro": 400,
       "targeting": "weakest", "temperament": "aggressive", "projectile": "fire", "splash": 35,
       "shape": "diamond", "glyph": "a", "accent": "#ffc04d", "scale": 0.95

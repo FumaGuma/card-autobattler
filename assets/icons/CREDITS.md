@@ -74,5 +74,8 @@ icons are tinted in-game.
 | high-shot.svg | Lorc |
 | stopwatch.svg | Lorc |
 | run.svg | Lorc |
+| beer-stein.svg | Lorc |
+| barrel-leak.svg | Delapouite |
+| spotted-mushroom.svg | Lorc |
 
 `scythe.svg`, `chain-ball.svg`, `torch-breath.svg`, `ogre-hurl.svg`, `grapple.svg`, `two-faced-mask.svg`, `ram.svg`, `shovel.svg`, `storm-cloud.svg`, `puppet-cross.svg`, `hand-mirror.svg`, `bone-colossus.svg` and `war-elephant.svg` are simple shapes written as code for this game.

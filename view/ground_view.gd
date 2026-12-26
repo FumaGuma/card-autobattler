@@ -2,6 +2,7 @@ extends Node2D
 ## What units do to the ground itself, drawn under everyone: tunnels with their two holes, and the mound of earth
 ## above whoever is on the way through. While a Bone Colossus is about, also the bones it can pick up. Only reads from the sim.
 
+const StateLook := preload("res://view/state_look.gd")
 const EARTH := Color(0.36, 0.25, 0.15)
 const PIT := Color(0.07, 0.04, 0.03)
 const HOLE := 24.0
@@ -31,6 +32,8 @@ func sync(sim: BattleSim, alpha: float, delta: float) -> void:
 func _draw() -> void:
 	if _sim == null:
 		return
+	for puddle in _sim.puddles:
+		_draw_puddle(puddle)
 	if _sim.units.any(func(u: SimUnit) -> bool: return u.is_alive() and u.def.has("bones")):
 		for fallen in _sim.remains:
 			var age := (_sim.tick - int(fallen["tick"])) * BattleSim.DT
@@ -78,6 +81,53 @@ func _draw_hole(at: Vector2, shown: float, side: int, uses: int) -> void:
 		var pip := at + Vector2((i - (uses - 1) * 0.5) * 13.0, size * 0.5 + 15.0)
 		draw_circle(pip, 5.0, Color(Palette.INK, 0.9 * shown), true, -1.0, true)
 		draw_circle(pip, 3.5, Color(Palette.SIDE[side].lightened(0.25), shown), true, -1.0, true)
+
+
+## Drawn as round as it works, since units are in it when their middle is. It spreads as it lands and shrinks as it dries.
+func _draw_puddle(puddle: Dictionary) -> void:
+	var at: Vector2 = puddle["pos"]
+	var age: float = puddle["time"] - puddle["left"]
+	var shown := minf(1.0, puddle["left"] * 1.2) * ease(minf(1.0, age * 5.0 + (0.8 if puddle["kind"] == "fire" else 0.0)), 0.4)
+	var reach: float = float(puddle["radius"]) * shown
+	if reach < 3.0:
+		return
+	var seed_value: int = puddle["seed"]
+	match puddle["kind"]:
+		"tar", "fire":
+			_blot(at, reach, StateLook.TAR.lightened(0.12), seed_value)
+			_blot(at, reach * 0.93, StateLook.TAR, seed_value)
+			for i in 4:
+				var pop := fmod(_time * 0.6 + i * 0.27, 1.0)
+				var spot := at + Vector2.from_angle(seed_value + i * 2.2) * reach * 0.55
+				draw_arc(spot, 2.0 + pop * 7.0, 0.0, TAU, 14, Color(StateLook.TAR_SHINE, 0.8 * (1.0 - pop)), 2.0, true)
+			draw_arc(at, reach * 0.72, 3.6, 4.5, 16, Color(StateLook.TAR_SHINE, 0.7), 4.0, true)
+			if puddle["kind"] == "fire":
+				_blot(at, reach * 0.9, Color(0.9, 0.3, 0.05, 0.6), seed_value)
+				for i in 9:
+					var spot := Vector2.from_angle(seed_value + i * 2.4) * reach * (0.2 + 0.7 * i / 9.0)
+					StateLook.flames(self, at + spot, reach * 0.17, _time + i * 0.7, false)
+		"poison":
+			_blot(at, reach, Color(0.16, 0.3, 0.05, 0.8), seed_value)
+			_blot(at, reach * 0.92, Color(0.45, 0.75, 0.16, 0.75), seed_value)
+			for i in 6:
+				var pop := fmod(_time * 0.7 + i * 0.19, 1.0)
+				var spot := at + Vector2.from_angle(seed_value + i * 2.4) * reach * (0.2 + 0.1 * i)
+				draw_circle(spot - Vector2(0, pop * 8.0), 2.0 + 4.0 * pop, Color(0.75, 1.0, 0.35, 0.9 * (1.0 - pop)), true, -1.0, true)
+		"ice":
+			_blot(at, reach, Color(1, 1, 1, 0.8), seed_value)
+			_blot(at, reach * 0.93, Color(StateLook.ICE, 0.85), seed_value)
+			for i in 4:
+				var way := Vector2.from_angle(seed_value + i * 1.7) * reach * 0.8
+				draw_line(at + way * 0.15, at + way, Color(1, 1, 1, 0.7), 1.5, true)
+				draw_line(at + way * 0.55, at + way * 0.55 + way.rotated(0.9) * 0.3, Color(1, 1, 1, 0.7), 1.5, true)
+
+
+func _blot(at: Vector2, reach: float, color: Color, seed_value: int) -> void:
+	var points := PackedVector2Array()
+	for i in 28:
+		var angle := TAU * i / 28.0
+		points.append(at + Vector2.from_angle(angle) * reach * (0.95 + 0.06 * sin(angle * 3.0 + seed_value) + 0.05 * sin(angle * 7.0 + seed_value * 2.0)))
+	draw_colored_polygon(points, color)
 
 
 func _draw_mound(at: Vector2, radius: float) -> void:

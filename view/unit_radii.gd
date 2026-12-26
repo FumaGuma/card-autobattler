@@ -152,6 +152,10 @@ func _draw_details(view: UnitView, fade: float) -> void:
 		_draw_detail(at, float(def["breath"]["range"]), "Fire breath", BLAST, unit.look_dir(), fade)
 	if def.has("puppets"):
 		_draw_detail(at, float(def["puppets"]["range"]), "Strings", REACH, unit.look_dir(), fade)
+	if def.has("lob"):
+		_draw_detail(at, float(def["lob"]["range"]), "Throws barrels", REACH, unit.look_dir(), fade)
+	if def.has("feed"):
+		_draw_detail(at, float(def["feed"]["range"]), "Mushrooms", REACH, unit.look_dir(), fade)
 	if def.has("copies"):
 		_draw_detail(at, float(def["copies"]["range"]), "Mirror", REACH, unit.look_dir(), fade)
 	if def.has("bones"):

@@ -1,5 +1,30 @@
 {
   "combos": {
+    "tar_and_feather": {
+      "name": "Tar and Torches", "key": "tar_slinger",
+      "about": "Tar the ground, then light it. The whole enemy line runs around on fire.",
+      "cards": ["tar_slinger", "fire_breather", "fire_breather", "ogre_hurler", "plague_zombie", "plague_zombie"], "relics": ["echo_horn"]
+    },
+    "happy_hour": {
+      "name": "Happy Hour", "key": "brewer",
+      "about": "Kegs land in the thickest crowd, and the enemy starts a brawl with itself.",
+      "cards": ["brewer", "brewer", "shieldbearer", "shieldbearer", "scarecrow", "hunter"], "relics": ["split_quiver"]
+    },
+    "big_little_men": {
+      "name": "Big Little Men", "key": "mushroom_cook",
+      "about": "One mushroom, and a goblin sends the others flying.",
+      "cards": ["mushroom_cook", "mushroom_cook", "militia", "militia", "ogre_hurler", "squire"], "relics": ["battle_hymn"]
+    },
+    "bowling_night": {
+      "name": "Bowling Night", "key": "cavalry",
+      "about": "Riders and rams send bodies into their own friends, and Reapers mow whoever lies on the ground.",
+      "cards": ["cavalry", "cavalry", "battering_ram", "battering_ram", "reaper", "reaper"], "relics": ["battle_hymn"]
+    },
+    "ice_breakers": {
+      "name": "Ice Breakers", "key": "frost_reaper",
+      "about": "Frost Mages freeze them solid. Frost Reapers smash the blocks, and rams send them sliding.",
+      "cards": ["frost_mage", "frost_mage", "frost_mage", "frost_reaper", "frost_reaper", "battering_ram"], "relics": ["split_quiver"]
+    },
     "hall_of_mirrors": {
       "name": "Hall of Mirrors", "key": "mirror_witch",
       "about": "Three Hookmen where there was one. The glass ones break easily, but their hooks are real.",
@@ -127,6 +152,10 @@
     }
   },
   "battles": {
+    "tavern_fire": {"name": "Fire at the Tavern", "hint": "Every state at once: tar, fire, beer, mushrooms, ice and riders. Pikemen stop the charges.", "might": 0.0,
+      "army": ["tar_slinger", "fire_breather", "brewer", "mushroom_cook", "frost_mage", "cavalry", "cavalry", "goblin_pack", "goblin_pack", "orc_thrower"]},
+    "horse_country": {"name": "Horse Country", "hint": "Riders and rams, all at a gallop. Pikemen stop them dead.", "might": 0.0,
+      "army": ["cavalry", "cavalry", "cavalry", "cavalry", "battering_ram", "battering_ram", "orc_grunt", "orc_grunt", "orc_thrower"]},
     "odd_company": {"name": "Odd Company", "hint": "Hurlers, Hookmen and Body Snatchers. Watch your archers: they fly, or something flies at them.", "might": 0.0,
       "army": ["ogre_hurler", "ogre_hurler", "hookman", "hookman", "body_snatcher", "body_snatcher", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower"]},
     "wild_parade": {"name": "Wild Parade", "hint": "Elephants trample small units, and a Colossus grows from everyone who falls. Wound an elephant, and it turns on its own army.", "might": 0.0,

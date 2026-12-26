@@ -226,7 +226,7 @@ func _is_moment() -> bool:
 	if _screenshot_on.is_empty():
 		return true
 	return _sim.units.any(func(u: SimUnit) -> bool: return u.air_kind == _screenshot_on and u.air_left < u.air_time * 0.55) \
-		or _sim.effects.any(func(e: Dictionary) -> bool: return e["kind"] == _screenshot_on and _sim.tick - int(e["tick"]) >= 3)
+		or _sim.effects.any(func(e: Dictionary) -> bool: return (e["kind"] == _screenshot_on or e.get("id", "") == _screenshot_on) and _sim.tick - int(e["tick"]) >= 3)
 
 
 func _save_screenshot() -> void:
