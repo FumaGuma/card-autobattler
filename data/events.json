@@ -52,7 +52,7 @@
     ]
   },
   "dice": {
-    "name": "Loaded Dice", "icon": "dice",
+    "name": "Loaded Dice", "icon": "rolling-dices",
     "about": "A friendly game for not so friendly stakes.",
     "text": "\"Even odds,\" says the goblin, and hides the other pair of dice behind its back.",
     "choices": [
@@ -113,7 +113,7 @@
     ]
   },
   "kettle": {
-    "name": "Bubbling Kettle", "icon": "witch-hat",
+    "name": "Bubbling Kettle", "icon": "pointy-hat",
     "about": "Somebody goes in. Somebody else comes out.",
     "text": "The witch is out. Her kettle is not. It hums when your soldiers walk past, and it seems to like some more than others.",
     "choices": [
