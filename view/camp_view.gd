@@ -11,6 +11,9 @@ const BAR := Vector2(18, 330)
 ## From the edge of the field to the middle of the bar.
 const BAR_GAP := 38.0
 const HURT_TIME := 0.35
+## The catapult swings its arm, rests a moment and is rolled away.
+const SWING_TIME := 0.16
+const CATAPULT_TIME := 1.4
 
 var _sim: BattleSim
 var _time := 0.0
@@ -20,6 +23,8 @@ var _hurt := [0.0, 0.0]
 var _hits := [0, 0]
 ## The order in which stakes fall, so that gaps open all along the wall.
 var _order: Array[int] = []
+## Catapults that have just shot a card over the line: {"pos", "side", "tick", "age"}.
+var _catapults: Array[Dictionary] = []
 
 
 func setup(sim: BattleSim) -> Node2D:
@@ -39,6 +44,12 @@ func sync(delta: float) -> void:
 				_hurt[side] = HURT_TIME
 		_hurt[side] = maxf(0.0, _hurt[side] - delta)
 		_shown[side] = move_toward(_shown[side], _sim.camp_share(side), delta * 0.5)
+	for shot in _catapults:
+		shot["age"] += delta
+	_catapults = _catapults.filter(func(shot: Dictionary) -> bool: return shot["age"] < CATAPULT_TIME)
+	for effect in _sim.effects:
+		if effect["kind"] == "fired" and not _catapults.any(func(shot: Dictionary) -> bool: return shot["tick"] == effect["tick"] and shot["pos"] == effect["pos"]):
+			_catapults.append({"pos": effect["pos"], "side": effect["side"], "tick": effect["tick"], "age": 0.0})
 	queue_redraw()
 
 
@@ -53,6 +64,8 @@ func _draw() -> void:
 	for side in 2:
 		_draw_wall(side)
 		_draw_bar(side)
+	for shot in _catapults:
+		_draw_catapult(shot)
 
 
 func _draw_ground() -> void:
@@ -97,6 +110,31 @@ func _draw_wall(side: int) -> void:
 		for i in 9:
 			var at := Vector2(x, F.position.y + 32.0 + i * (F.size.y - 50.0) / 8.0)
 			TableLife.draw_flame(self, at, (0.8 + 0.9 * heat) * (0.8 + 0.25 * sin(_time * 9.0 + i * 2.1)), sin(_time * 5.0 + i) * 4.0)
+
+
+func _draw_catapult(shot: Dictionary) -> void:
+	var at: Vector2 = shot["pos"]
+	var age: float = shot["age"]
+	var ahead := 1.0 if shot["side"] == 0 else -1.0
+	var shown := clampf((CATAPULT_TIME - age) / 0.4, 0.0, 1.0)
+	var ink := Color(Palette.INK, shown)
+	var wood := Color(WOOD.lightened(0.1), shown)
+	var axle := at + Vector2(0, 2)
+	draw_line(at + Vector2(-26, 17), at + Vector2(26, 17), ink, 12.0, true)
+	draw_line(at + Vector2(-25, 17), at + Vector2(25, 17), wood, 8.0, true)
+	for x: float in [-18.0, 18.0]:
+		draw_line(at + Vector2(x * 0.7, 16), axle, ink, 9.0, true)
+		draw_line(at + Vector2(x * 0.7, 16), axle, wood, 5.0, true)
+		draw_circle(at + Vector2(x, 23), 9.0, ink, true, -1.0, true)
+		draw_circle(at + Vector2(x, 23), 6.0, wood, true, -1.0, true)
+	# From lying back to just past upright, with a little bounce at the stop.
+	var swing := minf(1.0, age / SWING_TIME)
+	var angle := lerpf(-2.8, -1.25, swing) + 0.16 * sin((age - SWING_TIME) * 26.0) * exp(-(age - SWING_TIME) * 7.0) * float(swing >= 1.0)
+	var arm := Vector2(cos(angle) * ahead, sin(angle)) * 46.0
+	draw_line(axle - arm * 0.25, axle + arm, ink, 10.0, true)
+	draw_line(axle - arm * 0.25, axle + arm, wood, 6.0, true)
+	draw_circle(axle + arm, 10.0, ink, true, -1.0, true)
+	draw_circle(axle + arm, 7.0, Color(Palette.SIDE[shot["side"]], shown), true, -1.0, true)
 
 
 func _draw_bar(side: int) -> void:

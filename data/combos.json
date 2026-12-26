@@ -8,7 +8,7 @@
     "happy_hour": {
       "name": "Happy Hour", "key": "brewer",
       "about": "Kegs land in the thickest crowd, and the enemy starts a brawl with itself.",
-      "cards": ["brewer", "brewer", "shieldbearer", "shieldbearer", "scarecrow", "hunter"], "relics": ["split_quiver"]
+      "cards": ["brewer", "brewer", "phalanx", "tower_shield", "scarecrow", "archer"], "relics": ["split_quiver"]
     },
     "big_little_men": {
       "name": "Big Little Men", "key": "mushroom_cook",
@@ -25,6 +25,21 @@
       "about": "Frost Mages freeze them solid. Frost Reapers smash the blocks, and rams send them sliding.",
       "cards": ["frost_mage", "frost_mage", "frost_mage", "frost_reaper", "frost_reaper", "battering_ram"], "relics": ["split_quiver"]
     },
+    "not_today": {
+      "name": "Not Today", "key": "cleric",
+      "about": "Nobody important dies: the Clerics yank them out by the collar and send them back in.",
+      "cards": ["cleric", "gravelord", "veteran", "reaper", "vampire_lord"], "relics": ["battle_hymn"]
+    },
+    "walking_turrets": {
+      "name": "Walking Turrets", "key": "overseer",
+      "about": "Turrets and Scarecrows get up and march, and the Hurlers throw them at the archers.",
+      "cards": ["engineer", "engineer", "scarecrow", "scarecrow", "ogre_hurler", "ogre_hurler"], "relics": ["muster_drum"]
+    },
+    "incoming": {
+      "name": "Incoming!", "key": "dread_knight",
+      "about": "Your camp shoots Berserkers, Militia and Dread Knights over the line, straight into the crowd.",
+      "cards": ["dread_knight", "berserker", "berserker", "militia", "militia"], "relics": ["echo_horn"]
+    },
     "hall_of_mirrors": {
       "name": "Hall of Mirrors", "key": "mirror_witch",
       "about": "Three Hookmen where there was one. The glass ones break easily, but their hooks are real.",
@@ -38,7 +53,7 @@
     "stampede": {
       "name": "Stampede", "key": "war_elephant",
       "about": "Elephants flatten the small ones. The Banner Bearer keeps them from running over your own.",
-      "cards": ["war_elephant", "war_elephant", "banner_bearer", "banner_bearer", "hunter", "hunter"], "relics": ["battle_hymn"]
+      "cards": ["war_elephant", "war_elephant", "banner_bearer", "banner_bearer", "frost_mage", "bombardier"], "relics": ["battle_hymn"]
     },
     "rocket_day": {
       "name": "Rocket Day", "key": "rocket_goblin",
@@ -48,7 +63,7 @@
     "behind_the_wall": {
       "name": "Behind the Wall", "key": "tower_shield",
       "about": "Planted shields stop every arrow while your own shooters fire over them.",
-      "cards": ["tower_shield", "tower_shield", "hunter", "hunter", "bombardier", "storm_witch"], "relics": ["split_quiver"]
+      "cards": ["tower_shield", "tower_shield", "ballista", "frost_mage", "bombardier", "storm_witch"], "relics": ["split_quiver"]
     },
     "puppet_show": {
       "name": "Puppet Show", "key": "puppeteer",
@@ -58,17 +73,17 @@
     "under_and_through": {
       "name": "Under and Through", "key": "tunneler",
       "about": "Tunnelers open a way under the fight, and Reapers come out of it behind the archers.",
-      "cards": ["tunneler", "reaper", "reaper", "berserker", "berserker", "veteran"], "relics": ["battle_hymn"]
+      "cards": ["tunneler", "reaper", "reaper", "frost_reaper", "frost_reaper", "veteran"], "relics": ["battle_hymn"]
     },
     "rolling_thunder": {
       "name": "Rolling Thunder", "key": "storm_witch",
       "about": "Hookmen and Scarecrows pull enemies close together, and lightning jumps through all of them.",
-      "cards": ["storm_witch", "storm_witch", "hookman", "scarecrow", "scarecrow", "shieldbearer"], "relics": ["split_quiver"]
+      "cards": ["storm_witch", "storm_witch", "hookman", "scarecrow", "scarecrow", "tower_shield"], "relics": ["split_quiver"]
     },
     "knock_knock": {
       "name": "Knock Knock", "key": "battering_ram",
       "about": "Rams roll through the line and hit the camp while everyone else holds the middle.",
-      "cards": ["battering_ram", "battering_ram", "shieldbearer", "shieldbearer", "cavalry", "engineer"], "relics": ["battle_hymn"]
+      "cards": ["battering_ram", "battering_ram", "tower_shield", "tower_shield", "cavalry", "engineer"], "relics": ["battle_hymn"]
     },
     "flying_zombies": {
       "name": "Flying Zombies", "key": "ogre_hurler",
@@ -78,22 +93,22 @@
     "hook_and_scythe": {
       "name": "Hook and Scythe", "key": "hookman",
       "about": "Hookmen drag archers and casters into the middle of your army, where the Reapers are waiting.",
-      "cards": ["hookman", "hookman", "reaper", "reaper", "shieldbearer", "frost_mage"], "relics": ["battle_hymn"]
+      "cards": ["hookman", "hookman", "reaper", "reaper", "tower_shield", "frost_mage"], "relics": ["battle_hymn"]
     },
     "stolen_faces": {
       "name": "Stolen Faces", "key": "body_snatcher",
       "about": "Hookmen deliver the victims, and the Snatchers put them on. Every kill brings a new body.",
-      "cards": ["body_snatcher", "body_snatcher", "hookman", "hookman", "shieldbearer", "poisoner"], "relics": ["battle_hymn"]
+      "cards": ["body_snatcher", "body_snatcher", "hookman", "hookman", "tower_shield", "poisoner"], "relics": ["battle_hymn"]
     },
     "two_for_one": {
-      "name": "Two for One", "key": "ringleader",
+      "name": "Two for One", "unused": true, "key": "ringleader",
       "about": "Cheap cards come twice and die twice. The Captains arrive last and grow for every loss.",
       "cards": ["martyr", "squire", "squire", "plague_zombie", "rearguard_captain", "rearguard_captain"], "relics": []
     },
     "chain_reaction": {
       "name": "Chain Reaction", "key": "demolitionist",
       "about": "Every unit explodes on death, on top of the zombies' own blast.",
-      "cards": ["plague_zombie", "plague_zombie", "plague_zombie", "militia", "grave_digger", "ringleader"], "relics": []
+      "cards": ["plague_zombie", "plague_zombie", "plague_zombie", "militia", "grave_digger", "militia"], "relics": []
     },
     "feeding_the_lord": {
       "name": "Feeding the Lord", "key": "gravelord",
@@ -111,7 +126,7 @@
       "cards": ["herald", "herald", "dread_knight", "vampire_lord", "veteran", "ballista"], "relics": ["echo_horn"]
     },
     "double_volley": {
-      "name": "Double Volley", "key": "spotter",
+      "name": "Double Volley", "unused": true, "key": "spotter",
       "about": "Poison, frost and bombs near the Spotter all land twice.",
       "cards": ["poisoner", "poisoner", "frost_mage", "bombardier", "shieldbearer", "shieldbearer"], "relics": ["battle_hymn"]
     },
@@ -128,7 +143,7 @@
     "fast_riders": {
       "name": "Fast Riders", "key": "shadow_blade",
       "about": "One steps through the line, two ride around it for the archers, and two run for the camp.",
-      "cards": ["outrider", "outrider", "cavalry", "cavalry", "shadow_blade", "shieldbearer"], "relics": ["vampire_fang"]
+      "cards": ["outrider", "outrider", "cavalry", "cavalry", "shadow_blade", "tower_shield"], "relics": ["vampire_fang"]
     },
     "scythe_and_straw": {
       "name": "Scythe and Straw", "key": "reaper",
@@ -138,17 +153,17 @@
     "blood_for_power": {
       "name": "Blood for Power", "key": "blood_priest",
       "about": "The Priest turns small units into energy. That pays for giants long before the enemy expects them.",
-      "cards": ["martyr", "militia", "grave_digger", "vampire_lord", "dread_knight", "lich"], "relics": ["muster_drum"]
+      "cards": ["martyr", "militia", "grave_digger", "vampire_lord", "dread_knight", "gravelord"], "relics": ["muster_drum"]
     },
     "deep_freeze": {
       "name": "Deep Freeze", "key": "frost_reaper",
       "about": "Frost Mages chill the crowd, and Reapers hit chilled enemies three times as hard.",
-      "cards": ["frost_reaper", "frost_reaper", "frost_mage", "frost_mage", "frost_mage", "shieldbearer"], "relics": ["battle_hymn"]
+      "cards": ["frost_reaper", "frost_reaper", "frost_mage", "frost_mage", "frost_mage", "tower_shield"], "relics": ["battle_hymn"]
     },
     "mirror_wall": {
       "name": "Mirror Wall", "key": "oathkeeper",
-      "about": "Shields and shield walls stop most of the damage, and the Oathkeeper sends it back.",
-      "cards": ["phalanx", "phalanx", "phalanx", "phalanx", "shield_priest", "shield_priest"], "relics": ["thornmail"]
+      "about": "Shield walls stop most of the damage, and the Oathkeeper sends it back.",
+      "cards": ["phalanx", "phalanx", "phalanx", "phalanx", "phalanx", "cleric"], "relics": ["thornmail"]
     }
   },
   "battles": {

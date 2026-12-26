@@ -1,15 +1,19 @@
 extends SceneTree
 ## Fights battles full of unit states, counts how often each one starts and checks that none lasts forever.
-## Usage: godot --headless --path . --script res://tools/states_check.gd -- --games=2 --only=happy_hour --battles=tavern_fire
+## Usage: godot --headless --path . --script res://tools/states_check.gd -- --games=2 --from=1 --only=happy_hour --battles=tavern_fire
+## `--from` is the first seed. Every battle prints its seed before it starts and gives up after MAX_WALL seconds, so an
+## endless one can be found again; `--states=0` skips the slow rules to get through more seeds.
 
 const Trial := preload("res://sim/trial.gd")
 const UnitStates := preload("res://sim/unit_states.gd")
-const COMBOS := ["tar_and_feather", "happy_hour", "big_little_men", "bowling_night", "ice_breakers"]
+const COMBOS := ["tar_and_feather", "happy_hour", "big_little_men", "bowling_night", "ice_breakers", "not_today", "walking_turrets", "incoming"]
 const BATTLES := ["tavern_fire", "horse_country", "goblin_flood", "ashwing", "warlord"]
-const KINDS := ["brace", "steam", "smash", "bowl", "ignite", "slip", "splat", "feed", "oops", "crash"]
+const KINDS := ["brace", "steam", "smash", "bowl", "ignite", "slip", "splat", "feed", "oops", "crash", "fired", "rescued", "legs"]
 ## Longest that a unit may be unable to act in one go, and the largest share of its life, for those who live a while.
 const LONGEST_HELPLESS := 8.0
 const LONGEST_FLIGHT := 4.0
+## No battle takes longer than this to work out, in seconds of real time.
+const MAX_WALL := 25.0
 
 var _failed := {}
 
@@ -29,9 +33,14 @@ func _init() -> void:
 			var counts := {}
 			var games := int(args.get("games", "2"))
 			for i in games:
+				var number := int(args.get("from", "1")) + i
+				print("%s against %s, seed %d" % [combo_id, battle["id"], number])
 				var sim := BattleSim.new()
-				sim.setup(data["units"], deck, battle["army"], i + 1, 1.0, battle["regen"], RunState.army_effects(data, combo["relics"]), battle["effects"], {}, data["siege"])
-				_fight(sim, counts)
+				sim.setup(data["units"], deck, battle["army"], number, 1.0, battle["regen"], RunState.army_effects(data, combo["relics"]), battle["effects"], {}, data["siege"])
+				var start := Time.get_ticks_msec()
+				_fight(sim, counts, args.get("states", "1") == "1")
+				if Time.get_ticks_msec() - start > MAX_WALL * 400:
+					print("SLOW: %.1fs for %.0fs of battle" % [(Time.get_ticks_msec() - start) / 1000.0, sim.elapsed()])
 				won += int(sim.winner == BattleSim.Result.PLAYER)
 				sim.dispose()
 			print("%-16s %-13s won %d/%d  %s" % [combo_id, battle["id"], won, games, counts])
@@ -41,12 +50,18 @@ func _init() -> void:
 	quit(int(not _failed.is_empty()))
 
 
-func _fight(sim: BattleSim, counts: Dictionary) -> void:
+func _fight(sim: BattleSim, counts: Dictionary, rules := true) -> void:
+	var deadline := Time.get_ticks_msec() + int(MAX_WALL * 1000)
 	var helpless := {}
 	var burning := {}
 	var flying := {}
 	while not sim.is_finished():
 		sim.step()
+		if Time.get_ticks_msec() > deadline:
+			_check(false, "every battle ends")
+			return
+		if not rules:
+			continue
 		for effect in sim.effects:
 			if int(effect["tick"]) != sim.tick:
 				continue
@@ -62,6 +77,8 @@ func _fight(sim: BattleSim, counts: Dictionary) -> void:
 			burning[u.uid] = int(burning.get(u.uid, 0)) + 1 if u.states.has("burning") else 0
 			flying[u.uid] = int(flying.get(u.uid, 0)) + 1 if u.air_left > 0.0 else 0
 			_check(helpless[u.uid] * BattleSim.DT < LONGEST_HELPLESS, "nobody is helpless for long: " + u.def_id)
+			_check(not sim._is_rooted(u) or not (u.states.has("giant") or u.states.has("down") or u.air_left > 0.0), "turrets without legs stay put")
+			_check(u.air_kind != "rescued" or u.states.is_empty(), "a rescue ends every state")
 			_check(burning[u.uid] * BattleSim.DT < 7.0, "every fire goes out")
 			_check(flying[u.uid] * BattleSim.DT < LONGEST_FLIGHT, "units come down again")
 			_check(u.is_alive() or u.air_left <= 0.0, "the dead fall down")

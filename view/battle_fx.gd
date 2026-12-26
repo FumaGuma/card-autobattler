@@ -450,6 +450,24 @@ func _watch_blasts() -> void:
 				_shots.append({"kind": "sweep", "pos": at, "dir": effect["dir"], "angle": effect["angle"], "size": radius + 14.0, "color": Palette.STEEL, "age": 0.0, "time": 0.4})
 				thumped.emit(at, 0.2, 140.0)
 				continue
+			"rescued":
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE - 22.0), "text": "Not today!", "size": 19.0, "color": HOLY.lightened(0.3), "age": 0.0, "time": 1.1})
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.6, "color": HOLY, "age": 0.0, "time": 0.35})
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"patched":
+				_add_wave(at, radius * 2.8, Palette.HEAL, -50.0)
+				continue
+			"legs":
+				_shots.append({"kind": "ring", "pos": at + Vector2(0, radius), "size": radius * 2.8, "color": DUST, "age": 0.0, "time": 0.4})
+				for i in 12:
+					_emit(at + Vector2(randf_range(-1, 1), 1) * radius, Vector2(randf_range(-80, 80), randf_range(-70, -15)), 0.5, randf_range(3.0, 6.0), DUST)
+				continue
+			"fired":
+				for i in 16:
+					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(40, 140), randf_range(0.4, 0.8), randf_range(4.0, 8.0), DUST)
+				thumped.emit(at, 0.45, 200.0)
+				continue
 			"launch":
 				_add_burst(Burst.Kind.WAVE, at, 60.0, DUST, 0.5)
 				for i in 16:
@@ -750,7 +768,9 @@ func _draw() -> void:
 		if u.is_alive() and u.puppeteer:
 			_draw_strings(u, u.puppeteer)
 		if u.is_alive() and u.cargo:
-			if u.def.has("hook"):
+			if u.def.has("rescue"):
+				_draw_crook(u, u.cargo)
+			elif u.def.has("hook"):
 				_draw_hook(u, u.cargo)
 			elif u.trick_windup > 0.0 and u.def.has("copies"):
 				_draw_mirror(u, u.cargo)
@@ -780,6 +800,22 @@ func _draw_breath_warning(u: SimUnit) -> void:
 	var filled := 1.0 - u.breath_windup / float(cfg["windup"])
 	draw_colored_polygon(_cone(u.pos, u.breath_dir, half, float(cfg["range"])), Color(FIRE, 0.16))
 	draw_colored_polygon(_cone(u.pos, u.breath_dir, half, float(cfg["range"]) * maxf(0.05, filled)), Color(FIRE, 0.22))
+
+
+## A shepherd's crook, long enough to reach anybody, around the neck of whoever is being pulled out.
+func _draw_crook(u: SimUnit, friend: SimUnit) -> void:
+	var from := u.prev_pos.lerp(u.pos, _alpha) + Vector2(u.facing * u.radius * 0.8, -4.0)
+	var done := 1.0 - friend.air_left / friend.air_time if friend.air_left > 0.0 else 1.0
+	var to := friend.prev_pos.lerp(friend.pos, _alpha) - Vector2(0, UnitView.RESCUE_HEIGHT * sin(PI * done))
+	if from.distance_to(to) < 12.0:
+		return
+	var dir := (to - from).normalized()
+	var loop := friend.radius * UnitView.DRAW_SCALE * 0.95
+	var staff := PackedVector2Array([from - dir * 26.0, to - dir * loop * 0.6 + dir.orthogonal() * loop])
+	for i in 11:
+		staff.append(to + (dir.orthogonal() * loop).rotated(PI * 1.15 * i / 10.0))
+	draw_polyline(staff, Palette.INK, 9.0, true)
+	draw_polyline(staff, HOLY.lerp(UnitView.SHIELD_WOOD, 0.35), 5.5, true)
 
 
 ## The chain runs out to its catch, bites, and then hauls it in.

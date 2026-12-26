@@ -66,7 +66,7 @@ const FIRE_TIME := 3.5
 static func can_have(sim: BattleSim, u: SimUnit, id: String) -> bool:
 	if not u.is_exposed() or u.def.get("immune", []).has(id):
 		return false
-	var still: bool = u.def.get("temperament", "") == "turret"
+	var still := sim._is_rooted(u)
 	match id:
 		"charging":
 			return not still and not u.states.has("tarred") and not u.is_floored()
@@ -180,7 +180,7 @@ static func speed_factor(u: SimUnit) -> float:
 
 ## How fast the unit walks right now. Tar holds everyone at the same crawl, so slow units hardly notice it.
 static func speed_of(u: SimUnit) -> float:
-	var speed := float(u.def["speed"]) * speed_factor(u) * (u.slow_factor if u.slow_left > 0.0 else 1.0)
+	var speed := (BattleSim.LEG_SPEED if u.legs else float(u.def["speed"])) * speed_factor(u) * (u.slow_factor if u.slow_left > 0.0 else 1.0)
 	return minf(speed, TAR_SPEED) if u.states.has("tarred") else speed
 
 
@@ -313,11 +313,11 @@ static func chill(sim: BattleSim, u: SimUnit, cfg: Dictionary, source_id: String
 static func smash(sim: BattleSim, source: SimUnit, u: SimUnit) -> float:
 	var at := u.pos
 	var side := u.side
-	end(sim, u, "frozen")
 	u.shield = 0.0
 	sim._add_effect("smash", at, u.radius)
 	# More than enough to get through a shield wall.
 	var dealt := sim._damage(u, u.hp * 5.0, source.def_id, true)
+	end(sim, u, "frozen")
 	for e: SimUnit in sim._armies[side].duplicate():
 		if e != u and e.is_exposed() and e.pos.distance_to(at) <= SHARD_REACH:
 			sim._damage(e, SHARD_DAMAGE * source.power, source.def_id)

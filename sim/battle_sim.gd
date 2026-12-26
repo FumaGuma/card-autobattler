@@ -71,6 +71,15 @@ const TUNNEL_SEEK := 200.0
 ## How long someone stands at a hole before jumping in, and how long an empty hole stays in sight.
 const DIVE_TIME := 0.5
 const HOLE_LINGER := 3.0
+## A turret on legs walks this fast, and a decoy on legs stops this close to an enemy.
+const LEG_SPEED := 42.0
+const DECOY_GAP := 40.0
+## Cards shot from the camp land among enemies up to FIRED_DEPTH beyond the front line, and never closer to the enemy's
+## camp than FIRED_EDGE.
+const FIRED_SPEED := 560.0
+const FIRED_DEPTH := 240.0
+const FIRED_EDGE := 150.0
+const FIRED_SPREAD := 24.0
 ## A rocket needs this much room to fly, and swings from side to side ROCKET_SWINGS times on the way.
 const ROCKET_MIN := 180.0
 const ROCKET_SPEED := 340.0
@@ -144,8 +153,8 @@ var lobs: Array[Dictionary] = []
 ## shield, fear, plague, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
 ## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side"), hurl, crash, hooked,
 ## snatch (with "from"), trample, dive, surface, chain (with "points"),
-## launch, plant, block, strings, copies, shatter, bones (with "from"), panic, state (with "id"), brace, steam, smash,
-## bowl (with "strike"), ignite, slip, splat (with "look"), feed (with "from") and oops.
+## rescued, patched, legs, fired (with "side"), launch, plant, block, strings, copies, shatter, bones (with "from"), panic,
+## state (with "id"), brace, steam, smash, bowl (with "strike"), ignite, slip, splat (with "look"), feed (with "from") and oops.
 var effects: Array[Dictionary] = []
 ## Null in battles without one.
 var tower: EnergyTower
@@ -237,7 +246,7 @@ func _sort_units() -> void:
 	for u in units:
 		if u.is_alive():
 			_armies[u.side].append(u)
-			if u.def.get("temperament", "") == "turret":
+			if _is_rooted(u):
 				_turrets.append(u)
 			if u.def.has("aura"):
 				_aura_bearers[u.side].append(u)
@@ -404,12 +413,12 @@ func _update_side(state: SideState) -> void:
 		copies += 1
 		state.note_relic("echo_cards")
 	for i in copies:
-		_use_tunnel(_spawn(id, state.side))
+		_enter(_spawn(id, state.side))
 	var ringleader := _ringleader_for(state.side, id)
 	if ringleader:
 		_add_effect("rally", ringleader.pos, ringleader.radius)
 		var double := _spawn(id, state.side)
-		_use_tunnel(double)
+		_enter(double)
 		double.max_hp *= float(ringleader.def["double_health"])
 		double.hp = double.max_hp
 	if state.relic("haste_time") > 0.0:
@@ -520,7 +529,8 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0, original: 
 		return u
 	_stat(id, "deployed", 1.0)
 	var on_deploy: Dictionary = u.def.get("on_deploy", {})
-	if on_deploy.has("summon"):
+	# Whoever flies in brings the others along to where it lands.
+	if on_deploy.has("summon") and not (at == Vector2.INF and _is_fired(u)):
 		_summon(u, on_deploy["summon"])
 	if on_deploy.has("double_next"):
 		sides[side].double_next += int(on_deploy["double_next"])
@@ -581,7 +591,7 @@ func _think(u: SimUnit) -> void:
 		_fly(u)
 		return
 	_tick_poison(u)
-	if not u.is_alive() or _tick_hatch(u):
+	if not u.is_alive() or u.air_left > 0.0 or _tick_hatch(u):
 		return
 	if not u.next_body.is_empty():
 		_wear_body(u)
@@ -594,7 +604,7 @@ func _think(u: SimUnit) -> void:
 	if u.warded and tick > u.warded_at and _count_summons(u, _ward_unit(u)) == 0:
 		u.warded = false
 	UnitStates.tick(self, u)
-	if not u.is_alive():
+	if not u.is_alive() or u.air_left > 0.0:
 		return
 	var pace := _tick_slow(u)
 	if u.states.has("down") or u.states.has("frozen"):
@@ -618,8 +628,11 @@ func _think(u: SimUnit) -> void:
 	_tick_pulse(u)
 	_tick_energy(u)
 	u.slips = false
-	var speed := UnitStates.speed_of(u)
 	var temperament: String = u.def.get("temperament", "aggressive")
+	if temperament == "turret" and not u.legs and aura_at(u)["legs"]:
+		u.legs = true
+		_add_effect("legs", u.pos, u.radius)
+	var speed := UnitStates.speed_of(u)
 
 	if u.dive_left > 0.0:
 		u.state = SimUnit.State.IDLE
@@ -644,6 +657,8 @@ func _think(u: SimUnit) -> void:
 	if u.def.has("bulwark") and _think_bulwark(u, u.def["bulwark"]):
 		return
 	if u.def.has("hook") and _think_hook(u, u.def["hook"]):
+		return
+	if u.def.has("rescue") and _think_rescue(u):
 		return
 	if u.def.has("stampede") and _run_wild(u, speed):
 		return
@@ -671,7 +686,10 @@ func _think(u: SimUnit) -> void:
 		_think_healer(u, speed)
 		return
 	if not _can_fight(u):
-		u.state = SimUnit.State.IDLE
+		if u.legs:
+			_march_decoy(u, speed)
+		else:
+			u.state = SimUnit.State.IDLE
 		return
 
 	if u.def.has("breath") and _think_breath(u):
@@ -699,7 +717,7 @@ func _think(u: SimUnit) -> void:
 	var target := _pick_target(u)
 	if target == null:
 		u.target = null
-		if temperament == "turret":
+		if _is_rooted(u):
 			u.state = SimUnit.State.IDLE
 		elif not siege.is_empty():
 			_storm_camp(u, speed)
@@ -749,7 +767,7 @@ func _hurl_cargo(u: SimUnit, reach: float) -> SimUnit:
 	var best: SimUnit = null
 	var best_score := INF
 	for a: SimUnit in _armies[u.side]:
-		if a == u or not a.is_exposed() or not _is_fighter(a) or not _can_be_moved(a):
+		if a == u or not a.is_exposed() or not (_is_fighter(a) or a.legs) or not _can_be_moved(a):
 			continue
 		var dist := a.pos.distance_to(u.pos)
 		if float(a.def.get("cost", 0)) > 2.0 or dist > reach:
@@ -927,6 +945,7 @@ func _be_carried(u: SimUnit) -> void:
 func _land(u: SimUnit) -> void:
 	var landing_cfg := u.landing
 	var kind := u.air_kind
+	var holder := u.carrier
 	_come_down(u)
 	UnitStates.give_all(self, u, landing_cfg.get("own_states", {}), landing_cfg.get("source", ""), int(landing_cfg.get("side", u.side)))
 	if kind == "dug":
@@ -940,9 +959,12 @@ func _land(u: SimUnit) -> void:
 		u.def = defs[u.def["rocket"]["pilot"]]
 		u.radius = 12.0 * float(u.def.get("scale", 1.0)) * u.swell
 		u.forms += 1
+	if kind == "rescued":
+		_heal(holder, u, u.max_hp * float(landing_cfg["patch"]))
+		_add_effect("patched", u.pos, u.radius)
 	if not landing_cfg.has("radius"):
 		return
-	if kind in ["hurled", "launched"]:
+	if kind in ["hurled", "launched", "fired"]:
 		_add_effect("crash", u.pos, float(landing_cfg["radius"]))
 	var doer := int(landing_cfg.get("side", u.side))
 	for e in units:
@@ -961,6 +983,53 @@ func _land(u: SimUnit) -> void:
 	# Whatever blows up when it dies doesn't survive the landing.
 	if kind == "hurled" and u.def.get("on_death", {}).has("explode"):
 		_die(u)
+	if kind == "fired":
+		if u.def.get("on_deploy", {}).has("summon"):
+			_summon(u, u.def["on_deploy"]["summon"])
+		# Whatever it does now and then, it does first thing.
+		u.pulse_timer = 0.0
+
+
+## How a card that was just played gets onto the field.
+func _enter(u: SimUnit) -> void:
+	if _is_fired(u):
+		_fire(u)
+	else:
+		_use_tunnel(u)
+
+
+func _is_fired(u: SimUnit) -> bool:
+	return u.def.has("fired") and not siege.is_empty()
+
+
+## The camp shoots the unit over the line, into the biggest crowd near it.
+func _fire(u: SimUnit) -> void:
+	var cfg: Dictionary = u.def["fired"]
+	var goal := _fired_goal(u) + Vector2(rng.randf_range(-FIRED_SPREAD, FIRED_SPREAD), rng.randf_range(-FIRED_SPREAD, FIRED_SPREAD))
+	effects.append({"kind": "fired", "pos": u.pos, "radius": u.radius, "tick": tick, "side": u.side})
+	u.air_kind = "fired"
+	u.air_from = u.pos
+	u.air_to = _clamp_to_field(goal, u.radius)
+	u.air_time = 0.4 + u.pos.distance_to(u.air_to) / FIRED_SPEED
+	u.air_left = u.air_time
+	u.landing = {"damage": float(cfg["damage"]) * u.power, "radius": float(cfg["radius"]), "knockback": float(cfg["knockback"]), "states": cfg["states"], "source": u.def_id}
+
+
+func _fired_goal(u: SimUnit) -> Vector2:
+	var forward := _forward(u.side)
+	var best: SimUnit = null
+	var best_score := -INF
+	for e: SimUnit in _armies[1 - u.side]:
+		var depth := (e.pos.x - front_x) * forward
+		if not e.is_exposed() or depth > FIRED_DEPTH or absf(e.pos.x - camps[e.side].pos.x) < FIRED_EDGE:
+			continue
+		var score := _crowd_around(e, 75.0) * 200.0 + depth
+		if score > best_score:
+			best_score = score
+			best = e
+	if best:
+		return best.pos
+	return Vector2(clampf(front_x + forward * 40.0, FIELD.position.x + FIRED_EDGE, FIELD.end.x - FIRED_EDGE), u.pos.y)
 
 
 ## Sends a card that was just played to a tunnel of its side, if there is one and the unit fights hand to hand.
@@ -1352,9 +1421,84 @@ func _change_side(u: SimUnit, side: int) -> void:
 	_sort_units()
 
 
+## Pulls a card out of the fight at the very moment it would die, if a cleric near it is ready. Those who are of use
+## when they die are left to it, and nobody gets pulled out of a block of ice.
+func _try_rescue(u: SimUnit) -> bool:
+	if u.owner_uid != 0 or u.fake or u.puppeteer or u.def.has("on_death") or u.def.has("boss") or _is_rooted(u) or u.states.has("frozen"):
+		return false
+	var savior: SimUnit = null
+	var best_dist := INF
+	for a: SimUnit in _armies[u.side]:
+		if a == u or not a.def.has("rescue") or not a.is_exposed() or a.trick_timer > 0.0 or a.cargo or a.hex_left > 0.0 or a.is_floored() or a.states.has("burning"):
+			continue
+		var dist := a.pos.distance_to(u.pos)
+		if dist <= float(a.def["rescue"]["range"]) and dist < best_dist:
+			best_dist = dist
+			savior = a
+	if savior == null:
+		return false
+	var cfg: Dictionary = savior.def["rescue"]
+	_let_go(u)
+	UnitStates.end_all(self, u)
+	savior.trick_timer = float(cfg["interval"])
+	savior.cargo = u
+	savior.facing = 1 if u.pos.x >= savior.pos.x else -1
+	u.hp = 1.0
+	u.poisons.clear()
+	u.planted = false
+	u.target = null
+	u.fear_left = 0.0
+	u.slow_left = 0.0
+	u.chills = 0
+	u.dive_left = 0.0
+	u.tunnel = null
+	u.carrier = savior
+	u.air_kind = "rescued"
+	u.air_from = u.pos
+	u.air_to = _clamp_to_field(savior.pos - Vector2(_forward(u.side) * (savior.radius + u.radius + 14.0), 0.0), u.radius)
+	u.air_time = float(cfg["drag"])
+	u.air_left = u.air_time
+	u.landing = {"patch": float(cfg["patch"])}
+	_add_effect("rescued", u.pos, u.radius)
+	return true
+
+
+## Returns true while a cleric hauls somebody in.
+func _think_rescue(u: SimUnit) -> bool:
+	u.trick_timer = maxf(0.0, u.trick_timer - DT)
+	if u.cargo == null:
+		return false
+	if u.cargo.carrier != u or u.cargo.air_left <= 0.0:
+		u.cargo = null
+		return false
+	u.state = SimUnit.State.IDLE
+	u.target = null
+	return true
+
+
+## A decoy on legs walks up to the nearest enemy and stays in front of it.
+func _march_decoy(u: SimUnit, speed: float) -> void:
+	var foe := _nearest_enemy_to(u.pos, u.side, INF)
+	var ahead := Vector2(_forward(u.side), 0.0)
+	var gap := FIELD.end.x - FIRED_EDGE - u.pos.x if u.side == 0 else u.pos.x - FIELD.position.x - FIRED_EDGE
+	if foe:
+		ahead = (foe.pos - u.pos).normalized()
+		gap = foe.pos.distance_to(u.pos) - foe.radius - u.radius - DECOY_GAP
+	if gap <= 0.0:
+		u.state = SimUnit.State.IDLE
+		return
+	u.state = SimUnit.State.MOVE
+	_move(u, ahead, speed)
+
+
+## Whether the unit stands where it was built, like every turret that has no legs.
+func _is_rooted(u: SimUnit) -> bool:
+	return u.def.get("temperament", "") == "turret" and not u.legs
+
+
 ## Bosses, turrets and giants can't be pushed, hooked or thrown.
 func _can_be_moved(u: SimUnit) -> bool:
-	return u.def.get("temperament", "") != "turret" and not u.def.has("boss") and not u.planted and not u.states.has("giant")
+	return not _is_rooted(u) and not u.def.has("boss") and not u.planted and not u.states.has("giant")
 
 
 ## A snatcher slips into the body of whoever it has just killed and is that unit from now on, until its next kill.
@@ -1668,7 +1812,7 @@ func _engage(u: SimUnit, target: SimUnit, speed: float) -> void:
 				_attack(u, target)
 			u.cooldown = _attack_cooldown(u)
 			u.run_up = 0.0
-	elif u.def.get("temperament", "") == "turret":
+	elif _is_rooted(u):
 		u.state = SimUnit.State.IDLE
 		u.facing = 1 if target.pos.x >= u.pos.x else -1
 	elif not _leap(u, target):
@@ -1972,6 +2116,7 @@ func aura_at(u: SimUnit) -> Dictionary:
 	var twin := 0.0
 	var reflect := 0.0
 	var crew := 0
+	var legs := false
 	for a: SimUnit in _aura_bearers[u.side]:
 		if a.side != u.side or not a.is_alive() or not a.def.has("aura") or a.hex_left > 0.0:
 			continue
@@ -1986,7 +2131,8 @@ func aura_at(u: SimUnit) -> Dictionary:
 		twin = maxf(twin, float(aura.get("twin", 0.0)))
 		crew = maxi(crew, int(aura.get("crew", 0)))
 		reflect = maxf(reflect, float(aura.get("reflect", 0.0)))
-	return {"damage_bonus": bonus, "fearless": fearless, "haste": haste, "twin": twin, "reflect": reflect, "crew": crew}
+		legs = legs or bool(aura.get("legs", false))
+	return {"damage_bonus": bonus, "fearless": fearless, "haste": haste, "twin": twin, "reflect": reflect, "crew": crew, "legs": legs}
 
 
 func _attack_cooldown(u: SimUnit) -> float:
@@ -2138,7 +2284,7 @@ func _count_mirrored(owner: SimUnit) -> int:
 func _hop_about(u: SimUnit, pace: float) -> void:
 	u.hex_left -= DT
 	u.state = SimUnit.State.MOVE
-	if u.def.get("temperament", "") != "turret":
+	if not _is_rooted(u):
 		_move(u, Vector2.from_angle(u.hex_left * 2.5 + u.uid), TOAD_SPEED * pace)
 
 
@@ -2589,7 +2735,7 @@ func _damage(target: SimUnit, amount: float, source_id: String, piercing := fals
 	target.hurt_count += 1
 	if not next.is_empty() and target.hp <= float(next["below"]) * target.max_hp + 0.001:
 		_begin_phase(target, next)
-	elif target.hp <= 0.0 and not _try_revive(target):
+	elif target.hp <= 0.0 and not _try_rescue(target) and not _try_revive(target):
 		_die(target)
 	# Set last, because a death can set off explosions that land here too.
 	_last_blocked = blocked
@@ -2807,8 +2953,8 @@ func _separate() -> void:
 			var push := Vector2(0.0, min_dist * 0.5)
 			if dist > 0.001:
 				push = delta / dist * (min_dist - dist) * 0.5
-			var a_fixed: bool = a.def.get("temperament", "") == "turret"
-			var b_fixed: bool = b.def.get("temperament", "") == "turret"
+			var a_fixed := _is_rooted(a)
+			var b_fixed := _is_rooted(b)
 			if a_fixed and b_fixed:
 				continue
 			if a_fixed:
@@ -2825,7 +2971,7 @@ func _keep_off_tower() -> void:
 	if tower == null:
 		return
 	for u in units:
-		if not u.is_alive() or u.air_left > 0.0 or u.def.get("temperament", "") == "turret":
+		if not u.is_alive() or u.air_left > 0.0 or _is_rooted(u):
 			continue
 		var offset := u.pos - tower.pos
 		var reach := EnergyTower.SIZE + u.radius

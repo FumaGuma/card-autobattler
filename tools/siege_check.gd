@@ -16,8 +16,8 @@ const HALFWAY := 30.0
 const WEAK := ["refugee", "deserter", "refugee", "deserter", "refugee", "kettle_toad"]
 const SWEEP_DECKS := {
 	"swarm": ["militia", "militia", "squire", "squire", "packmaster", "grave_digger", "bone_rattler", "plunderer"],
-	"shooters": ["hunter", "hunter", "archer", "frost_mage", "poisoner", "shieldbearer", "ballista", "bombardier"],
-	"champions": ["veteran", "veteran", "dread_knight", "vampire_lord", "shieldbearer", "cleric", "oathkeeper", "berserker"],
+	"shooters": ["archer", "archer", "archer", "frost_mage", "poisoner", "tower_shield", "ballista", "bombardier"],
+	"champions": ["veteran", "veteran", "dread_knight", "vampire_lord", "tower_shield", "cleric", "oathkeeper", "berserker"],
 }
 
 ## Each fast unit next to a plain one of the same cost.
@@ -68,7 +68,7 @@ func _init() -> void:
 			for pair: Array in FAST_PAIRS:
 				for id: String in pair:
 					if only.is_empty() or id in only:
-						_report(id, starter + ["veteran", "hunter", id, id, id], [], _all)
+						_report(id, starter + ["veteran", "archer", id, id, id], [], _all)
 		"sweep":
 			for id: String in SWEEP_DECKS:
 				_report(id, SWEEP_DECKS[id], [], _tests)

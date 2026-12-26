@@ -24,7 +24,7 @@ var _leave_note: LeaveNote
 ## The row of the battle that `--encounter` asks for, or -1.
 var _asked_row := -1
 ## What is chosen on the testing ground and how its battles went, see trial_screen.gd.
-var _trial := {"combo": "two_for_one", "battle": "goblin_flood", "deck": "combo", "rival": 1, "score": {}, "last": {}}
+var _trial := {"combo": "flying_zombies", "battle": "goblin_flood", "deck": "combo", "rival": 1, "score": {}, "last": {}}
 var _in_trial := false
 
 

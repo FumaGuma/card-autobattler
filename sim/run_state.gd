@@ -429,6 +429,8 @@ func make_relic_offers() -> Array[String]:
 func draw_relics(count: int, exclude: Array[String] = [], cursed := false) -> Array[String]:
 	var pool: Array[String] = []
 	for id: String in data["relics"]:
+		if is_unused(data["relics"][id]):
+			continue
 		if not relics.has(id) and not exclude.has(id) and data["relics"][id].get("cursed", false) == cursed:
 			pool.append(id)
 	var offers: Array[String] = []
@@ -478,12 +480,17 @@ func _roll_rarity(weights: Dictionary) -> String:
 	return weights.keys()[-1]
 
 
+## Cards, relics and combos marked "unused" stay in the data and still work, but the game never offers them.
+static func is_unused(def: Dictionary) -> bool:
+	return def.get("unused", false)
+
+
 ## Draftable card ids of a rarity ("" = any rarity) that pass `fits`, excluding ones already offered.
 func _pool(rarity: String, exclude: Array[String], fits: Callable) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in data["units"]:
 		var card_rarity: String = data["units"][id].get("rarity", "")
-		if card_rarity.is_empty() or exclude.has(id) or not fits.call(id):
+		if card_rarity.is_empty() or is_unused(data["units"][id]) or exclude.has(id) or not fits.call(id):
 			continue
 		if rarity.is_empty() or card_rarity == rarity:
 			out.append(id)

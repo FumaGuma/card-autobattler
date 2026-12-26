@@ -36,6 +36,12 @@ const HURL_HEIGHT := 120.0
 const HURL_SPINS := 2.0
 ## A rocket flies low over the map.
 const ROCKET_HEIGHT := 30.0
+## Shot from the camp, in a high arc.
+const FIRED_HEIGHT := 150.0
+const RESCUE_HEIGHT := 26.0
+## How far legs lift a turret, as a share of its size, and how long it takes to get up.
+const LEGS := 0.75
+const LEGS_TIME := 0.5
 const SHIELD_WOOD := Color(0.45, 0.28, 0.15)
 const SHIELD_TIME := 0.25
 const STAR := Color(1.0, 0.88, 0.4)
@@ -95,6 +101,8 @@ var _worn := 0
 ## How far a planted shield is up, from 0 to 1, and which way a rocket points.
 var _shield := 0.0
 var _heading := 0.0
+## How far a turret has stood up on its legs, from 0 to 1.
+var _legs := 0.0
 ## How high above the ground a carried unit is drawn, which outlasts the hold a little.
 var _lift := 0.0
 var _time := 0.0
@@ -168,6 +176,7 @@ func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	_fallen = move_toward(_fallen, 1.0 if unit.states.has("down") and unit.air_left <= 0.0 and unit.is_alive() else 0.0, effect_delta * 7.0)
 	_lift = _carried_height(alpha)
 	_shield = move_toward(_shield, 1.0 if unit.planted and unit.is_alive() else 0.0, delta / SHIELD_TIME)
+	_legs = move_toward(_legs, 1.0 if unit.legs and not unit.is_floored() else 0.0, delta / LEGS_TIME)
 	var step := unit.pos - unit.prev_pos
 	if unit.air_kind == "rocket" and step.length() > 0.5:
 		_heading = lerp_angle(_heading, step.angle(), 1.0 - exp(-14.0 * delta))
@@ -287,7 +296,9 @@ func _pose_body() -> void:
 			"launched", "tumbling":
 				var rolls := 1.0 if unit.air_kind == "tumbling" else HURL_SPINS
 				turn = 0.0 if unit.states.has("frozen") else (1.0 - unit.air_left / unit.air_time) * TAU * rolls * signf(unit.air_to.x - unit.air_from.x + 0.01)
-			"dragged":
+			"fired":
+				turn = (1.0 - unit.air_left / unit.air_time) * TAU * HURL_SPINS * unit.facing
+			"dragged", "rescued":
 				turn = signf(unit.air_from.x - unit.air_to.x) * 0.45
 	if _fallen > 0.0:
 		# Flat on its back.
@@ -321,6 +332,31 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if unit.states.has("burning") and unit.is_alive():
 		StateLook.flames(self, _body.position, size, _time, false)
+	if _legs > 0.0 and unit.is_alive() and unit.air_left <= 0.0 and unit.hex_left <= 0.0:
+		_draw_legs()
+
+
+## How high a turret stands on its legs, with a wobble as it gets up.
+func _stand() -> float:
+	return _girth * DRAW_SCALE * LEGS * (_legs + 0.3 * sin(_legs * TAU) * (1.0 - _legs))
+
+
+## Four wooden legs with big feet, which take turns.
+func _draw_legs() -> void:
+	var size := _girth * DRAW_SCALE
+	var hip_y := _body.position.y + size * 0.55
+	var walking := unit.state == SimUnit.State.MOVE
+	for i in 4:
+		var x := (i - 1.5) * size * 0.42
+		var swing := sin(_time * 13.0 + (PI if i % 2 == 0 else 0.0)) if walking else 0.0
+		var foot := Vector2(x * 1.25 + swing * size * 0.3, size * 1.0 - maxf(0.0, cos(_time * 13.0 + (PI if i % 2 == 0 else 0.0))) * size * 0.25 * float(walking))
+		var knee := Vector2((x * 1.1 + foot.x) * 0.5 + unit.look_dir() * size * 0.16, (hip_y + foot.y) * 0.5)
+		var leg := PackedVector2Array([Vector2(x, hip_y), knee, foot])
+		var toe := foot + Vector2(unit.look_dir() * size * 0.26, 0)
+		draw_polyline(leg, Palette.INK, size * 0.26, true)
+		draw_line(foot, toe, Palette.INK, size * 0.3, true)
+		draw_polyline(leg, SHIELD_WOOD.lightened(0.25), size * 0.14, true)
+		draw_line(foot, toe, SHIELD_WOOD.lightened(0.1), size * 0.17, true)
 
 
 func _draw_body() -> void:
@@ -553,6 +589,10 @@ func _carried_height(alpha: float) -> float:
 		return 0.0
 	# Smooth between two steps of the sim, like the position.
 	var done := clampf(1.0 - (unit.air_left - alpha * BattleSim.DT + BattleSim.DT) / unit.air_time, 0.0, 1.0)
+	if unit.air_kind == "fired":
+		return FIRED_HEIGHT * sin(PI * done)
+	if unit.air_kind == "rescued":
+		return RESCUE_HEIGHT * sin(PI * done)
 	if unit.air_kind == "rocket":
 		return ROCKET_HEIGHT * minf(1.0, sin(PI * done) * 2.0)
 	var top := 0.0
@@ -581,6 +621,7 @@ func _body_offset() -> Vector2:
 		offset.y -= DROP_HEIGHT * left * left
 	if not unit.is_alive():
 		return offset
+	offset.y -= _stand()
 	if _jolt > 0.0:
 		offset.y -= JOLT_HEIGHT * _jolt_strength * sin(PI * _jolt / JOLT_TIME)
 	if cheering:

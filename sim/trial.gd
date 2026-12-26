@@ -11,10 +11,10 @@ const STAND_IN := "veteran"
 const PLAIN := {
 	1: ["squire"],
 	2: ["swordsman", "pikeman"],
-	3: ["archer", "militia", "hunter", "shieldbearer", "berserker", "cleric"],
+	3: ["archer", "militia", "outrider", "berserker", "cleric"],
 	4: ["cavalry", "bombardier", "packmaster", "shadow_blade"],
 	5: ["veteran", "ballista", "vampire_lord", "dread_knight"],
-	6: ["lich"],
+	6: ["vampire_lord", "dread_knight"],
 }
 ## Relics that help any deck, for rival decks.
 const PLAIN_RELICS := ["bottled_storm", "battle_hymn", "phoenix_feather"]

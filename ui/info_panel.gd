@@ -115,6 +115,8 @@ static func status_line(unit: SimUnit, sim: BattleSim) -> String:
 		parts.append("%d bones" % unit.bones)
 	if unit.panic_left > 0.0:
 		parts.append("In panic")
+	if unit.legs:
+		parts.append("On legs")
 	if unit.puppeteer:
 		parts.append("On strings")
 	if unit.planted:

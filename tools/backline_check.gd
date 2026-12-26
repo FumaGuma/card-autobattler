@@ -12,7 +12,7 @@ func _init() -> void:
 	var args := Args.parse()
 	var data := GameData.load_data()
 	var id: String = args.get("unit", "shadow_blade")
-	var deck: Array = data["decks"]["player_starter"] + ["hunter", id, id, id]
+	var deck: Array = data["decks"]["player_starter"] + ["archer", id, id, id]
 	for guarded in [false, true]:
 		var alone := {"sent": 0, "kills": 0, "died": 0}
 		for seed in range(1, 9):

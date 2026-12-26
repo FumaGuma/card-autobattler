@@ -23,12 +23,14 @@ Rules for new cards:
 
 | Group | Common | Uncommon | Rare |
 |---|---|---|---|
-| Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord, Bone Colossus |
-| Kingdom | Militia Band, Phalanx | Shieldbearer, Tower Shield, Shield Priest, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
-| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter, Fire Breather | Warchief, Ogre Hurler, War Elephant |
+| Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Gravelord, Bone Colossus |
+| Kingdom | Militia Band, Phalanx | Tower Shield, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
+| Warband | | Berserker, Packmaster, Plunderer, Cavalry, Outrider, Fire Breather | Warchief, Ogre Hurler, War Elephant |
 | Workshop | | Bombardier, Engineer, Tunneler, Tar Slinger | Ballista, Demolitionist, Overseer |
 | Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher, Storm Witch, Puppeteer, Mirror Witch, Mushroom Cook |
-| Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | Ringleader |
+| Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | |
+
+Set aside for now, with `"unused": true` in the data: Shieldbearer, Hunter, Spotter, Shield Priest, Lich and Ringleader.
 
 | Bridge | Factions | Why |
 |---|---|---|

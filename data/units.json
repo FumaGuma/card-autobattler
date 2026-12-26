@@ -71,6 +71,7 @@
       "name": "Militia Band", "icon": "pitchfork", "factions": ["kingdom"], "rarity": "common", "cost": 3, "keywords": ["opener"],
       "hp": 90, "damage": 7, "attack_cooldown": 0.9, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
+      "fired": {"damage": 10, "radius": 45, "knockback": 20, "states": {"down": 0.8}},
       "on_deploy": {"summon": {"unit": "militiaman", "count": 2}},
       "shape": "circle", "glyph": "M", "accent": "#ffffff", "scale": 1.0
     },
@@ -88,7 +89,7 @@
       "shape": "circle", "glyph": "Z", "accent": "#9be36b", "scale": 1.0
     },
     "hunter": {
-      "name": "Hunter", "icon": "bowman", "factions": ["warband"], "rarity": "uncommon", "cost": 3,
+      "name": "Hunter", "icon": "bowman", "factions": ["warband"], "rarity": "uncommon", "unused": true, "cost": 3,
       "hp": 55, "damage": 11, "attack_cooldown": 1.4, "range": 180, "speed": 55, "aggro": 320,
       "targeting": "weakest", "temperament": "scared", "flee_radius": 110, "projectile": "arrow",
       "shape": "diamond", "glyph": "H", "accent": "#ffe27a", "scale": 1.0
@@ -100,7 +101,7 @@
       "shape": "square", "glyph": "V", "accent": "#ffe27a", "scale": 1.3
     },
     "shieldbearer": {
-      "name": "Shieldbearer", "icon": "checked-shield", "factions": ["kingdom"], "rarity": "uncommon", "cost": 3,
+      "name": "Shieldbearer", "icon": "checked-shield", "factions": ["kingdom"], "rarity": "uncommon", "unused": true, "cost": 3,
       "hp": 380, "damage": 9, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
       "targeting": "nearest", "temperament": "aggressive",
       "shape": "square", "glyph": "D", "accent": "#ffffff", "scale": 1.15
@@ -109,6 +110,7 @@
       "name": "Cleric", "icon": "holy-symbol", "rarity": "uncommon", "cost": 3,
       "hp": 80, "heal": 9, "attack_cooldown": 1.2, "range": 140, "speed": 55, "aggro": 300,
       "temperament": "scared", "flee_radius": 80,
+      "rescue": {"range": 280, "interval": 6, "drag": 0.5, "patch": 0.4},
       "shape": "pentagon", "glyph": "+", "accent": "#ffffff", "scale": 1.0
     },
     "bombardier": {
@@ -122,6 +124,7 @@
       "name": "Berserker", "icon": "barbarian", "factions": ["warband"], "rarity": "uncommon", "cost": 3,
       "hp": 180, "damage": 10, "attack_cooldown": 0.9, "range": 8, "speed": 70, "aggro": 240,
       "targeting": "nearest", "temperament": "berserker", "lifesteal": 0.3,
+      "fired": {"damage": 18, "radius": 55, "knockback": 30, "states": {"down": 0.8}},
       "shape": "circle", "glyph": "B", "accent": "#ffe27a", "scale": 1.05
     },
     "packmaster": {
@@ -242,7 +245,7 @@
       "shape": "triangle", "glyph": "F", "accent": "#a8ecff", "scale": 1.0
     },
     "shield_priest": {
-      "name": "Shield Priest", "icon": "healing-shield", "factions": ["kingdom"], "rarity": "uncommon", "cost": 3,
+      "name": "Shield Priest", "icon": "healing-shield", "factions": ["kingdom"], "rarity": "uncommon", "unused": true, "cost": 3,
       "hp": 150, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 55, "aggro": 200,
       "targeting": "nearest", "temperament": "aggressive",
       "pulse": {"interval": 5, "radius": 150, "shield": 18},
@@ -266,6 +269,7 @@
       "name": "Dread Knight", "icon": "black-knight-helm", "factions": ["undead", "coven"], "rarity": "rare", "cost": 5,
       "hp": 340, "damage": 16, "attack_cooldown": 1.1, "range": 10, "speed": 55, "aggro": 260,
       "targeting": "nearest", "temperament": "aggressive",
+      "fired": {"damage": 24, "radius": 75, "knockback": 45, "states": {"down": 1.1}},
       "pulse": {"interval": 5, "first": 5, "radius": 140, "fear": 1.5},
       "shape": "hexagon", "glyph": "D", "accent": "#c79bff", "scale": 1.3
     },
@@ -277,7 +281,7 @@
       "shape": "diamond", "glyph": "V", "accent": "#ff8fa3", "scale": 1.15
     },
     "lich": {
-      "name": "Lich", "icon": "crowned-skull", "factions": ["undead"], "rarity": "rare", "cost": 6,
+      "name": "Lich", "icon": "crowned-skull", "factions": ["undead"], "rarity": "rare", "unused": true, "cost": 6,
       "hp": 150, "damage": 15, "attack_cooldown": 1.5, "range": 180, "speed": 45, "aggro": 300,
       "targeting": "weakest", "temperament": "scared", "flee_radius": 80, "projectile": "bolt",
       "splash": 50, "on_kill": {"raise": {"unit": "skeleton", "count": 1}},
@@ -307,25 +311,25 @@
       "shape": "triangle", "glyph": "M", "accent": "#9be36b", "scale": 1.1
     },
     "ringleader": {
-      "name": "Ringleader", "icon": "hunting-horn", "rarity": "rare", "cost": 5, "keywords": ["opener"],
+      "name": "Ringleader", "icon": "hunting-horn", "rarity": "rare", "unused": true, "cost": 5, "keywords": ["opener"],
       "hp": 130, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 200,
       "targeting": "nearest", "temperament": "aggressive",
       "double_cheap": 2, "double_health": 0.5,
       "shape": "pentagon", "glyph": "R", "accent": "#ffe27a", "scale": 1.0
     },
     "spotter": {
-      "name": "Spotter", "icon": "high-shot", "factions": ["warband"], "rarity": "uncommon", "cost": 3, "keywords": ["opener"],
+      "name": "Spotter", "icon": "high-shot", "factions": ["warband"], "rarity": "uncommon", "unused": true, "cost": 3, "keywords": ["opener"],
       "hp": 150, "damage": 5, "attack_cooldown": 1.0, "range": 8, "speed": 60, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "aura": {"radius": 260, "twin": 1.0},
       "shape": "pentagon", "glyph": "S", "accent": "#ffe27a", "scale": 1.0
     },
     "overseer": {
-      "name": "Overseer", "icon": "stopwatch", "factions": ["workshop"], "rarity": "rare", "cost": 4, "keywords": ["opener"],
+      "name": "Overseer", "icon": "stopwatch", "factions": ["workshop"], "rarity": "rare", "cost": 4,
       "hp": 150, "damage": 6, "attack_cooldown": 1.0, "range": 8, "speed": 50, "aggro": 240,
       "targeting": "nearest", "temperament": "aggressive",
       "on_deploy": {"summon": {"unit": "bolt_thrower", "count": 2}},
-      "aura": {"radius": 260, "haste": 0.5, "crew": 1, "faction": "workshop"},
+      "aura": {"radius": 260, "haste": 0.5, "crew": 1, "legs": true, "faction": "workshop"},
       "shape": "pentagon", "glyph": "O", "accent": "#ffe27a", "scale": 1.0
     },
     "warchief": {
