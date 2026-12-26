@@ -61,6 +61,18 @@ const HOOK_MIN := 50.0
 const HOOK_CROWD := 130.0
 const HOOK_PULL := 55.0
 const HURL_SPEED := 480.0
+## A tunnel comes up this far beyond the front line, but not closer to the enemy's camp than TUNNEL_EDGE. With a shooter
+## near that spot it comes up TUNNEL_BEHIND it.
+const TUNNEL_DEPTH := 190.0
+const TUNNEL_EDGE := 130.0
+const TUNNEL_BEHIND := 48.0
+const TUNNEL_SEEK := 200.0
+## How long someone stands at a hole before jumping in, and how long an empty hole stays in sight.
+const DIVE_TIME := 0.5
+const HOLE_LINGER := 3.0
+## A ram knocks people over once it has rolled this far, and is at full speed after RAM_ROLL.
+const RAM_START := 30.0
+const RAM_ROLL := 240.0
 ## How close to a turret or the tower a unit starts to walk around it, and for how many ticks it remembers which way.
 const WALL_GAP := 3.0
 const DETOUR_MEMORY := 20
@@ -82,6 +94,18 @@ class Projectile:
 		return target.pos if spot == Vector2.INF else spot
 
 
+## A way under the fight. The next few melee cards of its side go through it.
+class Tunnel:
+	extends RefCounted
+	var side := 0
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	var uses := 0
+	var speed := 0.0
+	## Seconds that an empty one has left to be seen.
+	var fading := HOLE_LINGER
+
+
 var defs: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var sides: Array[SideState] = []
@@ -93,10 +117,11 @@ var _armies: Array = [[], []]
 var _turrets: Array[SimUnit] = []
 var _aura_bearers: Array = [[], []]
 var projectiles: Array[Projectile] = []
+var tunnels: Array[Tunnel] = []
 ## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
 ## shield, fear, plague, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
-## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side"), hurl, crash, hooked and
-## snatch (with "from").
+## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side"), hurl, crash, hooked,
+## snatch (with "from"), trample, dive, surface and chain (with "points").
 var effects: Array[Dictionary] = []
 ## Null in battles without one.
 var tower: EnergyTower
@@ -170,6 +195,7 @@ func step() -> void:
 	_separate()
 	_keep_off_tower()
 	_update_projectiles()
+	_update_tunnels()
 	_flush_spawns()
 	_cleanup()
 	_sort_units()
@@ -288,6 +314,7 @@ func dispose() -> void:
 		u.quarry = null
 		u.carrier = null
 		u.cargo = null
+		u.tunnel = null
 	for p in projectiles:
 		p.target = null
 		p.source = null
@@ -349,11 +376,12 @@ func _update_side(state: SideState) -> void:
 		copies += 1
 		state.note_relic("echo_cards")
 	for i in copies:
-		_spawn(id, state.side)
+		_use_tunnel(_spawn(id, state.side))
 	var ringleader := _ringleader_for(state.side, id)
 	if ringleader:
 		_add_effect("rally", ringleader.pos, ringleader.radius)
 		var double := _spawn(id, state.side)
+		_use_tunnel(double)
 		double.max_hp *= float(ringleader.def["double_health"])
 		double.hp = double.max_hp
 	if state.relic("haste_time") > 0.0:
@@ -475,6 +503,8 @@ func _start_timers(u: SimUnit) -> void:
 	for trick: String in ["hurl", "hook"]:
 		if u.def.has(trick):
 			u.trick_timer = float(u.def[trick]["first"])
+	if u.def.has("tunnel"):
+		u.dive_left = float(u.def["tunnel"]["first"])
 	var pulse: Dictionary = u.def.get("pulse", {})
 	u.pulse_timer = float(pulse.get("first", 0.0))
 
@@ -536,6 +566,12 @@ func _think(u: SimUnit) -> void:
 	var speed: float = u.def["speed"] * pace
 	var temperament: String = u.def.get("temperament", "aggressive")
 
+	if u.dive_left > 0.0:
+		u.state = SimUnit.State.IDLE
+		u.dive_left -= DT
+		if u.dive_left <= 0.0:
+			_dive(u)
+		return
 	if u.def.has("hurl") and _think_hurl(u, u.def["hurl"]):
 		return
 	if u.def.has("hook") and _think_hook(u, u.def["hook"]):
@@ -568,6 +604,9 @@ func _think(u: SimUnit) -> void:
 		return
 
 	if u.def.has("breath") and _think_breath(u):
+		return
+	if u.def.has("ram") and not siege.is_empty():
+		_ram(u, speed)
 		return
 	if _wants_tower(u):
 		u.target = null
@@ -797,19 +836,117 @@ func _be_carried(u: SimUnit) -> void:
 	if u.air_left > 0.0:
 		return
 	var landing_cfg := u.landing
+	var kind := u.air_kind
 	_come_down(u)
+	if kind == "dug":
+		_add_effect("surface", u.pos, u.radius)
+		(u.tunnel as Tunnel).uses += int(landing_cfg.get("uses", 0))
+		u.tunnel = null
 	u.stun_left = float(landing_cfg.get("stun", 0.0))
 	if not landing_cfg.has("radius"):
 		return
-	_add_effect("crash", u.pos, float(landing_cfg["radius"]))
+	if kind == "hurled":
+		_add_effect("crash", u.pos, float(landing_cfg["radius"]))
 	for e in units:
 		if e.side == u.side or not e.is_exposed() or e.pos.distance_to(u.pos) > float(landing_cfg["radius"]):
 			continue
 		_damage(e, float(landing_cfg["damage"]), landing_cfg["source"])
 		e.pos = _shove(e, (e.pos - u.pos).normalized() * float(landing_cfg["knockback"]))
 	# Whatever blows up when it dies doesn't survive the landing.
-	if u.def.get("on_death", {}).has("explode"):
+	if kind == "hurled" and u.def.get("on_death", {}).has("explode"):
 		_die(u)
+
+
+## Sends a card that was just played to a tunnel of its side, if there is one and the unit fights hand to hand.
+func _use_tunnel(u: SimUnit) -> void:
+	if not _is_fighter(u) or not _can_be_moved(u) or u.def.has("tunnel") or u.def.get("deploy_at", "") == "front":
+		return
+	for hole in tunnels:
+		if hole.side == u.side and hole.uses > 0:
+			hole.uses -= 1
+			u.tunnel = hole
+			u.pos = _clamp_to_field(hole.from, u.radius)
+			u.prev_pos = u.pos
+			u.dive_left = DIVE_TIME
+			return
+
+
+## Into the ground here, and out on the other side of the fight.
+func _dive(u: SimUnit) -> void:
+	u.dive_left = 0.0
+	_add_effect("dive", u.pos, u.radius)
+	var way: Tunnel = u.tunnel
+	if way == null:
+		var cfg: Dictionary = u.def["tunnel"]
+		way = Tunnel.new()
+		way.side = u.side
+		way.from = u.pos
+		way.to = _tunnel_exit(u)
+		way.speed = float(cfg["speed"])
+		tunnels.append(way)
+		u.landing = {"damage": float(cfg["damage"]) * u.power, "radius": float(cfg["radius"]), "knockback": float(cfg["knockback"]), "source": u.def_id, "uses": int(cfg["uses"])}
+	u.tunnel = way
+	u.target = null
+	u.air_kind = "dug"
+	u.air_from = u.pos
+	u.air_to = way.to
+	# The way is quicker once it has been dug.
+	u.air_time = 0.3 + u.pos.distance_to(way.to) / (way.speed * (1.5 if u.landing.is_empty() else 1.0))
+	u.air_left = u.air_time
+
+
+func _tunnel_exit(u: SimUnit) -> Vector2:
+	var forward := _forward(u.side)
+	var near := FIELD.position.x + TUNNEL_EDGE
+	var far := FIELD.end.x - TUNNEL_EDGE
+	var spot := Vector2(clampf(front_x + forward * TUNNEL_DEPTH, near, far), clampf(u.pos.y, FIELD.position.y + 60.0, FIELD.end.y - 60.0))
+	var best_dist := TUNNEL_SEEK
+	var prey: SimUnit = null
+	for e: SimUnit in _armies[1 - u.side]:
+		if e.is_exposed() and _is_ranged(e) and e.pos.distance_to(spot) < best_dist:
+			best_dist = e.pos.distance_to(spot)
+			prey = e
+	if prey:
+		spot = Vector2(clampf(prey.pos.x + forward * TUNNEL_BEHIND, near, far), prey.pos.y)
+	return _clamp_to_field(spot, u.radius)
+
+
+func _update_tunnels() -> void:
+	for hole in tunnels:
+		# One that is still being dug isn't open yet.
+		if hole.uses <= 0 and not _armies[hole.side].any(func(u: SimUnit) -> bool: return u.tunnel == hole):
+			hole.fading -= DT
+	tunnels = tunnels.filter(func(hole: Tunnel) -> bool: return hole.fading > 0.0)
+
+
+## Rolls straight at the enemy's camp, faster and faster. Whoever is in the way is thrown aside; only turrets and bosses
+## stop it, and it batters those down.
+func _ram(u: SimUnit, speed: float) -> void:
+	var cfg: Dictionary = u.def["ram"]
+	u.slips = true
+	u.target = null
+	var rolling := u.run_up > RAM_START
+	for e: SimUnit in _armies[1 - u.side]:
+		if not e.is_exposed():
+			continue
+		var offset := e.pos - u.pos
+		var touch := e.radius + u.radius + 4.0
+		if offset.length() > touch or offset.x * _forward(u.side) < -u.radius * 0.4:
+			continue
+		if not _can_be_moved(e):
+			if absf(offset.y) < touch * 0.8:
+				_engage(u, e, speed)
+				return
+			continue
+		if not rolling or e.stun_left > 0.0:
+			continue
+		var aside := signf(offset.y) if absf(offset.y) > 1.0 else (1.0 if e.uid % 2 == 0 else -1.0)
+		_add_effect("trample", e.pos, e.radius)
+		_hit(u, e, float(cfg["damage"]) * u.power)
+		if e.is_alive():
+			e.pos = _shove(e, Vector2(_forward(u.side) * 0.35, aside).normalized() * float(cfg["knockback"]))
+			e.stun_left = float(cfg["stun"])
+	_storm_camp(u, speed * (0.45 + 0.9 * minf(1.0, u.run_up / RAM_ROLL)))
 
 
 ## Bosses and turrets can't be pushed, hooked or thrown.
@@ -821,6 +958,8 @@ func _can_be_moved(u: SimUnit) -> bool:
 ## Its card is still its own, so that is what comes back with the next shuffle.
 func _wear_body(u: SimUnit) -> void:
 	_let_go(u)
+	u.tunnel = null
+	u.dive_left = 0.0
 	u.def = u.next_body
 	u.next_body = {}
 	u.bodies += 1
@@ -880,6 +1019,9 @@ func _storm_camp(u: SimUnit, speed: float) -> void:
 	if u.def.get("self_destruct", false):
 		_hurt_camp(camp, float(u.def["on_death"]["explode"]["damage"]), u.def_id)
 		_die(u)
+	elif u.def.has("chain"):
+		_add_bolt([u.pos, Vector2(camp.pos.x, u.pos.y)] as Array[Vector2])
+		_hurt_camp(camp, _camp_damage(u), u.def_id)
 	elif u.def.has("projectile"):
 		_shoot(u, camp, _camp_damage(u))
 		projectiles[-1].spot = Vector2(camp.pos.x, u.pos.y)
@@ -1836,7 +1978,36 @@ func _sweep(u: SimUnit, target: SimUnit, damage: float) -> void:
 			e.pos = _shove(e, offset.normalized() * float(cfg["knockback"]))
 
 
+## Lightning that jumps from the target to whoever stands closest to it, a little weaker every time.
+func _chain(u: SimUnit, target: SimUnit, damage: float) -> void:
+	var cfg: Dictionary = u.def["chain"]
+	var points: Array[Vector2] = [u.pos + Vector2(u.facing * 8.0, -10.0)]
+	var struck: Array[SimUnit] = []
+	var next := target
+	while next and struck.size() <= int(cfg["jumps"]):
+		struck.append(next)
+		points.append(next.pos)
+		var from := next.pos
+		next = null
+		var best_dist := float(cfg["radius"])
+		for e: SimUnit in _armies[1 - u.side]:
+			if e.is_exposed() and not struck.has(e) and e.pos.distance_to(from) <= best_dist:
+				best_dist = e.pos.distance_to(from)
+				next = e
+	_add_bolt(points)
+	for e in struck:
+		_hit(u, e, damage)
+		damage *= float(cfg["falloff"])
+
+
+func _add_bolt(points: Array[Vector2]) -> void:
+	effects.append({"kind": "chain", "pos": points[-1], "radius": 12.0, "tick": tick, "points": points})
+
+
 func _shoot(u: SimUnit, target: SimUnit, damage: float) -> void:
+	if u.def.has("chain"):
+		_chain(u, target, damage)
+		return
 	var p := Projectile.new()
 	p.pos = u.pos + Vector2(u.facing * 10.0, -6.0)
 	p.prev_pos = p.pos
@@ -2149,6 +2320,9 @@ func _separate() -> void:
 				continue
 			var dist_sq := delta.length_squared()
 			if dist_sq >= min_dist * min_dist:
+				continue
+			# A ram rolls through everyone but the turrets and bosses that stop it.
+			if (a.def.has("ram") and _can_be_moved(b)) or (b.def.has("ram") and _can_be_moved(a)):
 				continue
 			if a.side != b.side and ((a.slips and a.target != b) or (b.slips and b.target != a)):
 				continue

@@ -146,6 +146,8 @@ func _draw_details(view: UnitView, fade: float) -> void:
 		_draw_detail(at, float(def.get("flee_radius", 0.0)), "Flees", FLEE, -unit.look_dir(), fade)
 	if def.has("splash") and unit.target and unit.state == SimUnit.State.ATTACK and _views.has(unit.target.uid):
 		_draw_detail(_views[unit.target.uid].position, float(def["splash"]), "Splash", BLAST, unit.look_dir(), fade)
+	if def.has("chain") and unit.target and unit.state == SimUnit.State.ATTACK and _views.has(unit.target.uid):
+		_draw_detail(_views[unit.target.uid].position, float(def["chain"]["radius"]), "Jumps", BLAST, unit.look_dir(), fade)
 	if def.has("breath"):
 		_draw_detail(at, float(def["breath"]["range"]), "Fire breath", BLAST, unit.look_dir(), fade)
 	if def.has("hook"):

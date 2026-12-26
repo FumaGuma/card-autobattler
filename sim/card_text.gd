@@ -76,7 +76,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_keyword(out, "Shadowstep", "teleports behind the enemy the first time it meets a melee unit, then attacks ranged units")
 	elif def.get("raider", false):
 		_keyword(out, "Raider", "runs around the fight to attack the enemy camp")
-	elif float(def.get("damage", 0.0)) > 0.0:
+	elif float(def.get("damage", 0.0)) > 0.0 and not def.has("ram"):
 		_plain(out, TARGETING.get(def.get("targeting", "nearest"), ""))
 	if def.has("leap"):
 		_keyword(out, "Leap", "jumps over enemies that block its way")
@@ -145,6 +145,12 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_trigger(out, "kill", "turns into its victim at %d%% health, again and again" % _percent(def["snatch"]["health"]))
 	if def.has("hurl"):
 		_plain(out, "Throws nearby allies that cost 2 or less at the enemy back line, for %d damage where they land" % int(def["hurl"]["damage"]))
+	if def.has("ram"):
+		_plain(out, "Rolls straight at the enemy camp, throwing everyone in its way aside. Only turrets and bosses stop it")
+	if def.has("tunnel"):
+		_trigger(out, "deploy", "digs under the fight and comes up behind it. Your next %d melee cards take the same tunnel" % int(def["tunnel"]["uses"]))
+	if def.has("chain"):
+		_plain(out, "Its lightning jumps to %d more enemies standing close together" % int(def["chain"]["jumps"]))
 	if def.has("hook"):
 		_plain(out, "Hooks a ranged enemy every %ss and drags it into your army, dazed" % _number(def["hook"]["interval"]))
 	var on_death: Dictionary = def.get("on_death", {})

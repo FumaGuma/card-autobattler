@@ -5,9 +5,9 @@ extends SceneTree
 ## Each combo takes a while, so run them side by side with --only.
 
 const Trial := preload("res://sim/trial.gd")
-const COMBOS := ["flying_zombies", "hook_and_scythe", "stolen_faces"]
-const BATTLES := ["odd_company", "spear_rain", "goblin_flood", "warlord", "ashwing"]
-const KINDS := ["hurl", "crash", "hooked", "snatch"]
+const COMBOS := ["flying_zombies", "hook_and_scythe", "stolen_faces", "under_and_through", "rolling_thunder", "knock_knock"]
+const BATTLES := ["odd_company", "siege_party", "spear_rain", "goblin_flood", "warlord", "ashwing"]
+const KINDS := ["hurl", "crash", "hooked", "snatch", "trample", "surface", "chain"]
 ## No trick keeps a unit in the air for longer than this, in seconds.
 const LONGEST_FLIGHT := 4.0
 

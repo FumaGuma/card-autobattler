@@ -1,5 +1,20 @@
 {
   "combos": {
+    "under_and_through": {
+      "name": "Under and Through", "key": "tunneler",
+      "about": "Tunnelers open a way under the fight, and Reapers come out of it behind the archers.",
+      "cards": ["tunneler", "reaper", "reaper", "berserker", "berserker", "veteran"], "relics": ["battle_hymn"]
+    },
+    "rolling_thunder": {
+      "name": "Rolling Thunder", "key": "storm_witch",
+      "about": "Hookmen and Scarecrows pull enemies close together, and lightning jumps through all of them.",
+      "cards": ["storm_witch", "storm_witch", "hookman", "scarecrow", "scarecrow", "shieldbearer"], "relics": ["split_quiver"]
+    },
+    "knock_knock": {
+      "name": "Knock Knock", "key": "battering_ram",
+      "about": "Rams roll through the line and hit the camp while everyone else holds the middle.",
+      "cards": ["battering_ram", "battering_ram", "shieldbearer", "shieldbearer", "cavalry", "engineer"], "relics": ["battle_hymn"]
+    },
     "flying_zombies": {
       "name": "Flying Zombies", "key": "ogre_hurler",
       "about": "The Hurlers throw Plague Zombies over the front line, and they explode on the archers behind it.",
@@ -84,6 +99,8 @@
   "battles": {
     "odd_company": {"name": "Odd Company", "hint": "Hurlers, Hookmen and Body Snatchers. Watch your archers: they fly, or something flies at them.", "might": 0.0,
       "army": ["ogre_hurler", "ogre_hurler", "hookman", "hookman", "body_snatcher", "body_snatcher", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower"]},
+    "siege_party": {"name": "Siege Party", "hint": "Rams go through your line, Tunnelers go under it, and lightning jumps along it.", "might": 0.0,
+      "army": ["battering_ram", "battering_ram", "tunneler", "tunneler", "storm_witch", "storm_witch", "orc_grunt", "orc_grunt", "orc_grunt", "orc_brute"]},
     "harvest": {"name": "The Harvest", "hint": "Scythes, chains and fire cut through crowds. Shoot them, or send few and sturdy units.", "might": 0.2,
       "army": ["reaper", "reaper", "reaper", "chain_wrecker", "fire_breather", "fire_breather", "orc_grunt", "orc_grunt"]},
     "wolf_pack": {"name": "Wolf Pack", "hint": "Wolves leap over whoever stands in the way of the weakest. Guard your archers up close.", "might": 0.2,

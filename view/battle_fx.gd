@@ -26,6 +26,7 @@ const THRUST_RANGE := 20.0
 const HEAVY_SCALE := 1.3
 const BOMB_LOB := 0.22
 const DUST := Color(0.75, 0.68, 0.5, 0.7)
+const EARTH := Color(0.36, 0.25, 0.15)
 const LIGHTNING := Color(0.62, 0.86, 1.0)
 const BOLT := Color(0.72, 0.45, 1.0)
 const FROST := Color(0.6, 0.9, 1.0)
@@ -99,6 +100,7 @@ func sync(sim: BattleSim, alpha: float, delta: float) -> void:
 	_watch_projectiles(hit_dirs, delta)
 	_watch_hits(hit_dirs)
 	_watch_blasts()
+	_watch_rolling(delta)
 	_last_tick = sim.tick
 	if _hold > 0.0:
 		impact.emit(_hold)
@@ -297,6 +299,16 @@ func _number_point(number: Dictionary) -> Vector2:
 	return number["pos"] + Vector2(number["drift"] * t, -NUMBER_RISE * ease(t, 0.5))
 
 
+## Dust behind a ram, more the faster it goes, and earth thrown up over a digger.
+func _watch_rolling(delta: float) -> void:
+	for u in _sim.units:
+		if u.air_left > 0.0 and u.air_kind == "dug":
+			if randf() < delta * 40.0:
+				_emit(u.pos + Vector2(randf_range(-14, 14), 0), Vector2(randf_range(-50, 50), randf_range(-130, -50)), 0.45, randf_range(2.0, 4.5), EARTH, false, 420.0)
+		elif u.is_alive() and u.def.has("ram") and u.state == SimUnit.State.MOVE and randf() < delta * minf(1.0, u.run_up / BattleSim.RAM_ROLL) * 60.0:
+			_emit(u.pos + Vector2(-u.facing * u.radius * 1.4, u.radius + randf_range(-10, 6)), Vector2(-u.facing * randf_range(20, 90), randf_range(-40, -5)), randf_range(0.4, 0.8), randf_range(4.0, 8.0), DUST)
+
+
 func _watch_blasts() -> void:
 	for effect in _sim.effects:
 		if int(effect["tick"]) <= _last_tick:
@@ -384,6 +396,24 @@ func _watch_blasts() -> void:
 			"sweep":
 				_shots.append({"kind": "sweep", "pos": at, "dir": effect["dir"], "angle": effect["angle"], "size": radius + 14.0, "color": Palette.STEEL, "age": 0.0, "time": 0.4})
 				thumped.emit(at, 0.2, 140.0)
+				continue
+			"trample":
+				_shots.append({"kind": "ring", "pos": at, "size": radius * 3.0, "color": Color.WHITE, "age": 0.0, "time": 0.3})
+				for i in 10:
+					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(60, 190), 0.45, randf_range(3.0, 6.0), DUST)
+				_hold = maxf(_hold, HOLD_HIT)
+				thumped.emit(at, 0.4, 170.0)
+				continue
+			"dive", "surface":
+				var up: bool = effect["kind"] == "surface"
+				for i in 26 if up else 14:
+					_emit(at + Vector2(randf_range(-1, 1) * radius, 4), Vector2(randf_range(-130, 130), randf_range(-330, -90) * (1.0 if up else 0.6)), randf_range(0.5, 0.9), randf_range(3.0, 7.0), EARTH.lightened(randf() * 0.2), false, 620.0)
+				if up:
+					_shots.append({"kind": "ring", "pos": at, "size": radius * 3.5, "color": DUST, "age": 0.0, "time": 0.35})
+					thumped.emit(at, 0.55, 240.0)
+				continue
+			"chain":
+				_add_chain(effect["points"])
 				continue
 			"hurl":
 				_shots.append({"kind": "ring", "pos": at, "size": radius * 2.6, "color": DUST, "age": 0.0, "time": 0.3})
@@ -495,6 +525,25 @@ func _add_lightning(at: Vector2, radius: float) -> void:
 	_shots.append({"kind": "ring", "pos": at, "size": radius * 3.0, "color": LIGHTNING, "age": 0.0, "time": 0.35})
 	for i in 14:
 		_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(90, 260), randf_range(0.2, 0.4), 2.0, LIGHTNING.lightened(0.3), true, 200.0)
+
+
+## Lightning that runs from one unit to the next, quickly enough to be one bolt and slowly enough to follow.
+func _add_chain(points: Array) -> void:
+	_hold = maxf(_hold, HOLD_HIT)
+	for i in points.size() - 1:
+		var from: Vector2 = points[i]
+		var to: Vector2 = points[i + 1]
+		var steps := maxi(3, int(from.distance_to(to) / 16.0))
+		var normal := (to - from).normalized().orthogonal()
+		var path := PackedVector2Array([from])
+		for step in range(1, steps):
+			path.append(from.lerp(to, float(step) / steps) + normal * randf_range(-10, 10))
+		path.append(to)
+		_shots.append({"kind": "lightning", "pos": to, "points": path, "size": 12.0, "color": LIGHTNING, "age": -0.07 * i, "time": 0.4})
+		_shots.append({"kind": "ring", "pos": to, "size": 30.0, "color": LIGHTNING, "age": -0.07 * i, "time": 0.35})
+		lit.emit(to, 130.0, LIGHTNING, 0.4)
+		for spark in 5:
+			_emit(to, Vector2.from_angle(randf() * TAU) * randf_range(80, 210), randf_range(0.2, 0.4), 2.0, LIGHTNING.lightened(0.3), true, 200.0)
 
 
 ## A pillar of fire around a unit that refuses to die.
@@ -639,6 +688,8 @@ func _draw_number(number: Dictionary) -> void:
 
 func _draw_shot(shot: Dictionary) -> void:
 	var t: float = shot["age"] / shot["time"]
+	if t < 0.0:
+		return
 	var fade := 1.0 - t
 	var pos: Vector2 = shot["pos"]
 	var size: float = shot["size"]

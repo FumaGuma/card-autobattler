@@ -1,0 +1,80 @@
+extends Node2D
+## What units do to the ground itself, drawn under everyone: tunnels with their two holes, and the mound of earth
+## above whoever is on the way through. Only reads from the sim.
+
+const EARTH := Color(0.36, 0.25, 0.15)
+const PIT := Color(0.07, 0.04, 0.03)
+const HOLE := 24.0
+
+var _sim: BattleSim
+var _alpha := 0.0
+var _time := 0.0
+## Tunnel -> how open its far hole is, from 0 to 1.
+var _open: Dictionary = {}
+
+
+func sync(sim: BattleSim, alpha: float, delta: float) -> void:
+	_sim = sim
+	_alpha = alpha
+	_time += delta
+	for hole: BattleSim.Tunnel in _open.keys():
+		if not sim.tunnels.has(hole):
+			_open.erase(hole)
+	for hole in sim.tunnels:
+		var before: float = _open.get(hole, 0.0)
+		_open[hole] = move_toward(before, 1.0 if hole.uses > 0 or before > 0.0 else 0.0, delta * 5.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _sim == null:
+		return
+	for hole in _sim.tunnels:
+		var shown := clampf(hole.fading / BattleSim.HOLE_LINGER * 2.0, 0.0, 1.0)
+		_draw_way(hole, shown)
+		_draw_hole(hole.from, shown, hole.side, 0)
+		_draw_hole(hole.to, shown * float(_open.get(hole, 0.0)), hole.side, hole.uses)
+	for u in _sim.units:
+		if u.air_left > 0.0 and u.air_kind == "dug":
+			_draw_mound(u.prev_pos.lerp(u.pos, _alpha), u.radius)
+
+
+## Crumbs of earth along the tunnel, so it stays clear which holes belong together.
+func _draw_way(hole: BattleSim.Tunnel, shown: float) -> void:
+	var reach := hole.from.distance_to(hole.to)
+	if float(_open.get(hole, 0.0)) <= 0.0:
+		# Only as far as it has been dug.
+		for u in _sim.units:
+			if u.tunnel == hole and u.air_left > 0.0:
+				reach = hole.from.distance_to(u.pos)
+	var dir := (hole.to - hole.from).normalized()
+	var normal := dir.orthogonal()
+	for i in int(reach / 13.0):
+		var wobble := sin(i * 2.4) * 4.0
+		draw_circle(hole.from + dir * (i + 0.5) * 13.0 + normal * wobble, 2.6 + 1.6 * absf(sin(i * 1.7)), Color(EARTH, 0.45 * shown), true, -1.0, true)
+
+
+## `uses` shows as pips under the hole: how many more can go through.
+func _draw_hole(at: Vector2, shown: float, side: int, uses: int) -> void:
+	if shown <= 0.0:
+		return
+	var size := HOLE * (0.4 + 0.6 * shown)
+	for i in 14:
+		var out := Vector2.from_angle(TAU * i / 14.0)
+		draw_circle(at + Vector2(out.x, out.y * 0.5) * size * 1.08, 4.5 + 2.0 * absf(sin(i * 2.1)), Color(EARTH.lightened(0.12 * absf(sin(i * 1.3))), shown), true, -1.0, true)
+	draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
+	draw_circle(Vector2.ZERO, size, Color(PIT, shown), true, -1.0, true)
+	draw_set_transform(Vector2.ZERO)
+	for i in uses:
+		var pip := at + Vector2((i - (uses - 1) * 0.5) * 13.0, size * 0.5 + 15.0)
+		draw_circle(pip, 5.0, Color(Palette.INK, 0.9 * shown), true, -1.0, true)
+		draw_circle(pip, 3.5, Color(Palette.SIDE[side].lightened(0.25), shown), true, -1.0, true)
+
+
+func _draw_mound(at: Vector2, radius: float) -> void:
+	var size := radius * 1.5
+	for i in 9:
+		var spot := Vector2(cos(i * 2.4), sin(i * 2.4) * 0.45) * size * (0.35 + 0.65 * i / 9.0)
+		var bump := 6.0 + 3.0 * sin(_time * 16.0 + i * 1.9)
+		draw_circle(at + spot + Vector2(0, 2), bump + 1.5, Color(PIT, 0.7), true, -1.0, true)
+		draw_circle(at + spot, bump, EARTH.lightened(0.05 * (i % 4)), true, -1.0, true)

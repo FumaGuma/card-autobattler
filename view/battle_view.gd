@@ -11,6 +11,7 @@ const BattleMood := preload("res://view/battle_mood.gd")
 const BossEntrance := preload("res://view/boss_entrance.gd")
 const CampView := preload("res://view/camp_view.gd")
 const Battlefield := preload("res://view/battlefield.gd")
+const GroundView := preload("res://view/ground_view.gd")
 const HoverInfo := preload("res://ui/hover_info.gd")
 const InfoPanel := preload("res://ui/info_panel.gd")
 const MapLight := preload("res://view/map_light.gd")
@@ -61,6 +62,7 @@ var _ripple_layer := Node2D.new()
 var _marks: MapMarks
 var _light: MapLight
 var _entrance: BossEntrance
+var _ground: GroundView
 var _unit_layer: Node2D
 var _fx: BattleFx
 var _hud: BattleHud
@@ -118,6 +120,8 @@ func _ready() -> void:
 		add_child(_tower_view)
 	_radii = UnitRadii.new()
 	add_child(_radii)
+	_ground = GroundView.new()
+	add_child(_ground)
 	_unit_layer = Node2D.new()
 	add_child(_unit_layer)
 	_fx = BattleFx.new()
@@ -158,6 +162,7 @@ func _process(delta: float) -> void:
 	# Effects speed up less than the battle does, so they stay visible at 4x.
 	_fx.sync(_sim, _alpha(), delta * sqrt(_speed))
 	_light.sync(_fx.carried_lights(), delta * sqrt(_speed))
+	_ground.sync(_sim, _alpha(), delta * sqrt(_speed))
 	_camps.sync(delta * sqrt(_speed))
 	_marks.sync(_sim, delta * sqrt(_speed))
 	_entrance.sync(delta * sqrt(_speed))

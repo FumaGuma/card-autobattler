@@ -134,6 +134,8 @@ func _take_look() -> void:
 ## `effect_delta` is the time for things that should pass quicker when the battle is sped up.
 func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	position = unit.prev_pos.lerp(unit.pos, alpha)
+	# The ground view draws the mound above whoever is in a tunnel.
+	visible = not (unit.air_left > 0.0 and unit.air_kind == "dug")
 	z_index = int(position.y) + (1000 if unit.air_left > 0.0 else 0)
 	_time += delta
 	if _worn != unit.bodies:
@@ -395,7 +397,7 @@ func _height() -> float:
 
 ## Up onto the hurler's head, then along an arc from there to the ground.
 func _carried_height(alpha: float) -> float:
-	if unit.air_left <= 0.0 or unit.air_kind.is_empty() or unit.air_kind == "dragged":
+	if unit.air_left <= 0.0 or unit.air_kind.is_empty() or unit.air_kind in ["dragged", "dug"]:
 		return 0.0
 	# Smooth between two steps of the sim, like the position.
 	var done := clampf(1.0 - (unit.air_left - alpha * BattleSim.DT + BattleSim.DT) / unit.air_time, 0.0, 1.0)
@@ -411,6 +413,9 @@ func _body_offset() -> Vector2:
 	var offset := Vector2.ZERO
 	if unit.air_left > 0.0 and not unit.air_kind.is_empty():
 		return Vector2(0, -_lift)
+	if unit.dive_left > 0.0 and unit.dive_left < 0.22:
+		# A hop, and then down the hole.
+		return Vector2(0, -26.0 * sin(PI * minf(1.0, (1.0 - unit.dive_left / 0.22) * 1.3)))
 	if unit.air_left > 0.0:
 		return Vector2(0, -(LEAP_HEIGHT if unit.def.has("leap") else FLIGHT_HEIGHT) * _height())
 	if unit.hatch_left > 0.0 and unit.hatch_left < 2.0:

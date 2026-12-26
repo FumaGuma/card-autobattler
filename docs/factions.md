@@ -26,8 +26,8 @@ Rules for new cards:
 | Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord |
 | Kingdom | Militia Band, Phalanx | Shieldbearer, Shield Priest, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
 | Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter | Warchief, Ogre Hurler |
-| Workshop | | Bombardier, Engineer | Ballista, Demolitionist, Overseer |
-| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher |
+| Workshop | | Bombardier, Engineer, Tunneler | Ballista, Demolitionist, Overseer |
+| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher, Storm Witch |
 | Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | Ringleader |
 
 | Bridge | Factions | Why |
@@ -39,10 +39,11 @@ Rules for new cards:
 | Dread Knight | Undead, Coven | Fear |
 | Reaper | Undead, Warband | Cuts through crowds. Orc armies field it too |
 | Scarecrow | Workshop, Coven | Buys time for turrets and casters |
+| Battering Ram | Warband, Workshop | Rolls through the line to the camp |
 | Hookman | Kingdom, Workshop | Drags archers into the line, or in front of the turrets |
 | Shadow Blade | Coven, Warband | Teleports past the front line to hunt archers |
 
-Pairs still without a bridge: Kingdom and Coven, Warband and Workshop.
+Pairs still without a bridge: Kingdom and Coven.
 
 The Archer is neutral because the starter deck has two of them. It still serves as Kingdom's plain archer.
 
@@ -82,7 +83,6 @@ Warband, Workshop and Coven come first, since they have the fewest cards or no c
 - **Hexer** (common): cursed enemies take more damage from everything.
 - **Crow Swarm** (common): weak flock that spreads fear when it lands.
 - **Plague Doctor** (uncommon): poison jumps to a neighbor when its victim dies.
-- **Storm Witch** (rare): lightning that hits harder on chilled enemies.
 - *Payoff:* **Coven Mother**: with 4 Coven cards, poisoned enemies take double damage.
 
 **Undead and Kingdom**
