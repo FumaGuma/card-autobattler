@@ -2,13 +2,13 @@ extends SceneTree
 ## Fights a few battles with the units that throw, hook and steal bodies, counts how often each trick goes off, and
 ## checks the rules around them.
 ## Usage: godot --headless --path . --script res://tools/tricks_check.gd -- --games=2 --only=stolen_faces
-## Each combo takes a while, so run them side by side with --only.
+## Each combo takes about a minute, so run them side by side with --only, and split them with --battles=ashwing,warlord.
 
 const Trial := preload("res://sim/trial.gd")
 const COMBOS := ["flying_zombies", "hook_and_scythe", "stolen_faces", "under_and_through", "rolling_thunder", "knock_knock",
-	"rocket_day", "behind_the_wall", "puppet_show"]
-const BATTLES := ["odd_company", "siege_party", "puppet_theater", "spear_rain", "goblin_flood", "warlord", "ashwing"]
-const KINDS := ["hurl", "crash", "hooked", "snatch", "trample", "surface", "chain", "launch", "plant", "block", "strings"]
+	"rocket_day", "behind_the_wall", "puppet_show", "hall_of_mirrors", "bone_harvest", "stampede"]
+const BATTLES := ["odd_company", "siege_party", "puppet_theater", "wild_parade", "spear_rain", "goblin_flood", "warlord", "ashwing"]
+const KINDS := ["hurl", "crash", "hooked", "snatch", "trample", "surface", "chain", "launch", "plant", "block", "strings", "copies", "shatter", "bones", "panic"]
 ## No trick keeps a unit in the air for longer than this, in seconds.
 const LONGEST_FLIGHT := 4.0
 
@@ -19,13 +19,14 @@ func _init() -> void:
 	var data := GameData.load_data()
 	var games := int(Args.parse().get("games", "2"))
 	var only := String(Args.parse().get("only", "")).split(",", false)
+	var fights := String(Args.parse().get("battles", "")).split(",", false)
 	for combo_id: String in COMBOS:
 		if not only.is_empty() and combo_id not in only:
 			continue
 		var combo: Dictionary = data["combos"]["combos"][combo_id]
 		var deck := Trial.deck_of(data, combo)
 		for battle in Trial.battles(data, deck):
-			if battle["id"] not in BATTLES:
+			if battle["id"] not in BATTLES or (not fights.is_empty() and battle["id"] not in fights):
 				continue
 			var won := 0
 			var counts := {}
@@ -45,6 +46,7 @@ func _init() -> void:
 
 func _fight(sim: BattleSim, counts: Dictionary) -> int:
 	var airborne := {}
+	var shielded := {}
 	var most := 0
 	while not sim.is_finished():
 		sim.step()
@@ -62,6 +64,10 @@ func _fight(sim: BattleSim, counts: Dictionary) -> int:
 			_check(BattleSim.FIELD.has_point(u.pos), "everyone stays on the field")
 			_check(u.side == u.home_side or (u.puppeteer and u.puppeteer.side == u.side) or not u.is_alive(), "nobody stays on the other side without strings")
 			_check(u.puppeteer == null or not u.def.has("boss"), "bosses can't be puppets")
+			_check(not u.fake or not u.is_alive() or (u.owner_uid != 0 and not u.def.has("copies")), "copies come from a witch and never make copies")
+			_check(not u.fake or u.hurt_count == 0 or not u.is_alive() or u.shield > 0.0 or shielded.has(u.uid), "glass breaks at the first hit")
+			if u.fake and u.shield > 0.0:
+				shielded[u.uid] = true
 			if u.bodies > 0:
 				_check(u.def_id == "body_snatcher", "a snatcher keeps its own card")
 	for state in sim.sides:

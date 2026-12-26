@@ -1,10 +1,12 @@
 extends Node2D
 ## What units do to the ground itself, drawn under everyone: tunnels with their two holes, and the mound of earth
-## above whoever is on the way through. Only reads from the sim.
+## above whoever is on the way through. While a Bone Colossus is about, also the bones it can pick up. Only reads from the sim.
 
 const EARTH := Color(0.36, 0.25, 0.15)
 const PIT := Color(0.07, 0.04, 0.03)
 const HOLE := 24.0
+const BONES := preload("res://assets/icons/crossed-bones.svg")
+const BONES_SIZE := 24.0
 
 var _sim: BattleSim
 var _alpha := 0.0
@@ -29,6 +31,13 @@ func sync(sim: BattleSim, alpha: float, delta: float) -> void:
 func _draw() -> void:
 	if _sim == null:
 		return
+	if _sim.units.any(func(u: SimUnit) -> bool: return u.is_alive() and u.def.has("bones")):
+		for fallen in _sim.remains:
+			var age := (_sim.tick - int(fallen["tick"])) * BattleSim.DT
+			var solid := clampf(age * 2.0, 0.0, 1.0) * clampf((BattleSim.REMAINS_TIME - age) / 3.0, 0.0, 1.0)
+			var spot := Rect2(fallen["pos"] + Vector2(-0.5, -0.1) * BONES_SIZE, Vector2.ONE * BONES_SIZE)
+			draw_texture_rect(BONES, Rect2(spot.position + Vector2(1, 2), spot.size), false, Color(PIT, 0.7 * solid))
+			draw_texture_rect(BONES, spot, false, Color(UnitView.BONE, solid))
 	for hole in _sim.tunnels:
 		var shown := clampf(hole.fading / BattleSim.HOLE_LINGER * 2.0, 0.0, 1.0)
 		_draw_way(hole, shown)

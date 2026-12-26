@@ -23,11 +23,11 @@ Rules for new cards:
 
 | Group | Common | Uncommon | Rare |
 |---|---|---|---|
-| Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord |
+| Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord, Bone Colossus |
 | Kingdom | Militia Band, Phalanx | Shieldbearer, Tower Shield, Shield Priest, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
-| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter | Warchief, Ogre Hurler |
+| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter | Warchief, Ogre Hurler, War Elephant |
 | Workshop | | Bombardier, Engineer, Tunneler | Ballista, Demolitionist, Overseer |
-| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher, Storm Witch, Puppeteer |
+| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher, Storm Witch, Puppeteer, Mirror Witch |
 | Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | Ringleader |
 
 | Bridge | Factions | Why |

@@ -40,6 +40,8 @@ const SHIELD_TIME := 0.25
 const STAR := Color(1.0, 0.88, 0.4)
 const STOLEN := Color(0.75, 0.45, 1.0)
 const MIRROR_ALPHA := 0.72
+const GLASS := Color(0.75, 0.95, 1.0)
+const BONE := Color(0.93, 0.89, 0.76)
 ## How thick the piece looks, as a share of its size.
 const THICKNESS := 0.13
 ## Walking pieces rock from side to side by this angle, big ones less.
@@ -142,7 +144,8 @@ func _take_look() -> void:
 func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	position = unit.prev_pos.lerp(unit.pos, alpha)
 	# The ground view draws the mound above whoever is in a tunnel.
-	visible = not (unit.air_left > 0.0 and unit.air_kind == "dug")
+	# Glass doesn't fall over: it is gone in shards.
+	visible = not (unit.air_left > 0.0 and unit.air_kind == "dug") and (unit.is_alive() or not unit.fake)
 	z_index = int(position.y) + (1000 if unit.air_left > 0.0 else 0)
 	_time += delta
 	if _worn != unit.forms:
@@ -276,7 +279,7 @@ func _burnt() -> float:
 
 ## For the shadow, which goes as the piece burns.
 func _fade() -> float:
-	return (1.0 - _burnt()) * (MIRROR_ALPHA if unit.mirrored else 1.0)
+	return (1.0 - _burnt()) * (MIRROR_ALPHA if unit.mirrored or unit.fake else 1.0)
 
 
 func _draw() -> void:
@@ -289,7 +292,7 @@ func _draw() -> void:
 
 func _draw_body() -> void:
 	var alive := unit.is_alive()
-	var alpha := MIRROR_ALPHA if unit.mirrored else 1.0
+	var alpha := 0.55 if unit.fake else (MIRROR_ALPHA if unit.mirrored else 1.0)
 	var r := unit.radius * DRAW_SCALE * _arrive_scale()
 
 	var side_color: Color = Palette.SIDE[unit.side]
@@ -298,6 +301,8 @@ func _draw_body() -> void:
 		fill = fill.lerp(CHILL, 0.3)
 	if not unit.poisons.is_empty():
 		fill = fill.lerp(VENOM, 0.25)
+	if unit.fake:
+		fill = fill.lerp(GLASS, 0.45)
 	if unit.hex_left > 0.0:
 		fill = TOAD
 	if _flash > 0.0:
@@ -312,6 +317,8 @@ func _draw_body() -> void:
 
 	if unit.def.has("rocket") and alive:
 		_draw_rocket(r)
+	if unit.bones > 0:
+		_draw_bones(r, alpha)
 	var side := outline.darkened(0.25)
 	var edge := Vector2(0, r * THICKNESS).rotated(-_body.rotation)
 	if unit.hex_left > 0.0 and alive:
@@ -324,6 +331,19 @@ func _draw_body() -> void:
 	var emblem_color := _accent
 	emblem_color.a = alpha
 	UnitShape.draw_emblem(_body, unit.def, Vector2.ZERO, r, unit.look_dir(), emblem_color)
+
+
+## Everything it has picked up sticks out on all sides, longer the more there is.
+func _draw_bones(r: float, alpha: float) -> void:
+	for i in unit.bones:
+		var out := Vector2.from_angle(i * 2.4 - PI * 0.5)
+		var tip := out * r * (1.28 + 0.12 * sin(i * 1.7))
+		var knob := out.orthogonal() * r * 0.085
+		for pass_width: float in [0.2, 0.12]:
+			var color := Color(Palette.INK if pass_width > 0.15 else BONE, alpha)
+			_body.draw_line(out * r * 0.6, tip, color, r * pass_width, true)
+			for end: Vector2 in [tip + knob, tip - knob]:
+				_body.draw_circle(end, r * (pass_width * 0.5 + 0.045), color, true, -1.0, true)
 
 
 ## The rocket under its pilot, nose first.
@@ -406,6 +426,13 @@ func _draw_marks() -> void:
 		for i in 14:
 			var stitch := Vector2.from_angle(TAU * i / 14.0 + _time * 0.3)
 			_marks.draw_line(center + stitch * r * 1.12, center + stitch.rotated(0.12) * r * 1.34, Color(STOLEN, 0.9), 2.0, true)
+	if unit.fake:
+		# A gleam that runs over the glass.
+		_marks.draw_arc(center, r * 1.08, 0.0, TAU, 32, Color(GLASS, 0.85), 2.0, true)
+		var sweep := fmod(_time * 0.9, 1.6) * 2.0 - 1.0
+		if absf(sweep) < 0.9:
+			var half := sqrt(1.0 - sweep * sweep) * r * 0.85
+			_marks.draw_line(center + Vector2(sweep * r - half * 0.3, half * 0.9), center + Vector2(sweep * r + half * 0.3, -half * 0.9), Color(1, 1, 1, 0.6), 4.0, true)
 	if unit.stun_left > 0.0:
 		for i in 3:
 			var spin := _time * 6.0 + TAU * i / 3.0

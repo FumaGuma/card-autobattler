@@ -79,6 +79,13 @@ const SHIELD_WAIT := 2.0
 ## A ram knocks people over once it has rolled this far, and is at full speed after RAM_ROLL.
 const RAM_START := 30.0
 const RAM_ROLL := 240.0
+## Glass copies hit this hard, compared to the real one.
+const FAKE_POWER := 0.5
+## The fallen lie around for this many seconds, for those who can use their bones.
+const REMAINS_TIME := 16.0
+## A panicking elephant runs this much faster, at friends within PANIC_SEEK.
+const PANIC_SPEED := 1.7
+const PANIC_SEEK := 280.0
 ## How close to a turret or the tower a unit starts to walk around it, and for how many ticks it remembers which way.
 const WALL_GAP := 3.0
 const DETOUR_MEMORY := 20
@@ -124,11 +131,13 @@ var _turrets: Array[SimUnit] = []
 var _aura_bearers: Array = [[], []]
 var projectiles: Array[Projectile] = []
 var tunnels: Array[Tunnel] = []
+## Where units fell: {"pos": Vector2, "tick": int, "side": int}.
+var remains: Array[Dictionary] = []
 ## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
 ## shield, fear, plague, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
 ## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side"), hurl, crash, hooked,
 ## snatch (with "from"), trample, dive, surface, chain (with "points"),
-## launch, plant, block and strings.
+## launch, plant, block, strings, copies, shatter, bones (with "from") and panic.
 var effects: Array[Dictionary] = []
 ## Null in battles without one.
 var tower: EnergyTower
@@ -244,7 +253,7 @@ func alive_count(side: int) -> int:
 func army_value(side: int) -> int:
 	var total := 0.0
 	for u in units:
-		if u.side == side and u.is_alive():
+		if u.side == side and u.is_alive() and not u.fake:
 			total += float(u.def.get("cost", 0))
 	for id in sides[side].draw_pile:
 		total += float(defs[id].get("cost", 0))
@@ -453,10 +462,14 @@ func _apply_relic_stats(u: SimUnit) -> void:
 	bonus += state.relic("crowd_bonus") * state.deck_size
 	u.power = 1.0 + bonus + state.relic("glass_power")
 	u.max_hp *= (1.0 + bonus) * (1.0 - state.relic("glass_frailty"))
+	if u.fake:
+		u.power *= FAKE_POWER
+		u.max_hp = 1.0
 	u.hp = u.max_hp
 
 
-func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit:
+## `original` is the unit that this one is a glass copy of. Copies weren't played, so nothing happens "on deploy".
+func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0, original: SimUnit = null) -> SimUnit:
 	var u := SimUnit.new()
 	u.uid = _take_uid()
 	u.def_id = id
@@ -467,7 +480,14 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 	u.max_hp = u.def["hp"]
 	u.hp = u.max_hp
 	u.radius = 12.0 * float(u.def.get("scale", 1.0))
+	if original:
+		u.fake = true
+		u.def = original.def
+		u.bones = original.bones
+		u.bonus_damage = original.bonus_damage
 	_apply_relic_stats(u)
+	if original:
+		u.radius = original.radius
 	if at == Vector2.INF:
 		var x: float = FIELD.position.x + 30.0 if side == 0 else FIELD.end.x - 30.0
 		if u.def.get("deploy_at", "") == "front":
@@ -485,6 +505,8 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 	u.cooldown = 0.3
 	_start_timers(u)
 	units.append(u)
+	if u.fake:
+		return u
 	_stat(id, "deployed", 1.0)
 	var on_deploy: Dictionary = u.def.get("on_deploy", {})
 	if on_deploy.has("summon"):
@@ -509,11 +531,9 @@ func _start_timers(u: SimUnit) -> void:
 		u.hatch_left = float(u.def["hatch"]["time"])
 	if u.def.has("breath"):
 		u.breath_timer = float(u.def["breath"]["first"])
-	for trick: String in ["hurl", "hook"]:
+	for trick: String in ["hurl", "hook", "puppets", "copies"]:
 		if u.def.has(trick):
 			u.trick_timer = float(u.def[trick]["first"])
-	if u.def.has("puppets"):
-		u.trick_timer = float(u.def["puppets"]["first"])
 	if u.def.has("tunnel"):
 		u.dive_left = float(u.def["tunnel"]["first"])
 	var pulse: Dictionary = u.def.get("pulse", {})
@@ -538,7 +558,7 @@ func _flush_spawns() -> void:
 		var batch := _pending_spawns.duplicate()
 		_pending_spawns.clear()
 		for spawn: Dictionary in batch:
-			var u := _spawn(spawn["id"], spawn["side"], spawn["pos"], spawn["owner"])
+			var u := _spawn(spawn["id"], spawn["side"], spawn["pos"], spawn["owner"], spawn.get("original"))
 			if spawn.has("mirror_hp"):
 				u.mirrored = true
 				u.max_hp *= float(spawn["mirror_hp"])
@@ -558,6 +578,8 @@ func _think(u: SimUnit) -> void:
 		u.puppet_left -= DT
 		if u.puppet_left <= 0.0 or not u.puppeteer.is_alive() or u.puppeteer.cargo != u:
 			_cut_strings(u)
+	if u.def.has("bones"):
+		_gather_bones(u, u.def["bones"])
 	if u.warded and tick > u.warded_at and _count_summons(u, _ward_unit(u)) == 0:
 		u.warded = false
 	var pace := _tick_slow(u)
@@ -593,9 +615,13 @@ func _think(u: SimUnit) -> void:
 		return
 	if u.def.has("puppets") and _think_puppets(u, u.def["puppets"]):
 		return
+	if u.def.has("copies") and _think_copies(u, u.def["copies"]):
+		return
 	if u.def.has("bulwark") and _think_bulwark(u, u.def["bulwark"]):
 		return
 	if u.def.has("hook") and _think_hook(u, u.def["hook"]):
+		return
+	if u.def.has("stampede") and _run_wild(u, speed):
 		return
 	if u.fear_left > 0.0:
 		u.fear_left -= DT
@@ -628,6 +654,9 @@ func _think(u: SimUnit) -> void:
 		return
 	if u.def.has("ram") and not siege.is_empty():
 		_ram(u, speed)
+		return
+	if u.def.has("stampede") and not siege.is_empty():
+		_stampede(u, speed)
 		return
 	if _wants_tower(u):
 		u.target = null
@@ -954,31 +983,186 @@ func _update_tunnels() -> void:
 ## Rolls straight at the enemy's camp, faster and faster. Whoever is in the way is thrown aside; only turrets and bosses
 ## stop it, and it batters those down.
 func _ram(u: SimUnit, speed: float) -> void:
-	var cfg: Dictionary = u.def["ram"]
 	u.slips = true
 	u.target = null
+	var wall := _trample(u, 1 - u.side, u.def["ram"], Vector2(_forward(u.side), 0.0))
+	if wall:
+		_engage(u, wall, speed)
+		return
+	_storm_camp(u, speed * (0.45 + 0.9 * minf(1.0, u.run_up / RAM_ROLL)))
+
+
+## Knocks over everyone of a side who stands in the way. Returns whoever doesn't budge, or null.
+func _trample(u: SimUnit, side: int, cfg: Dictionary, heading: Vector2) -> SimUnit:
 	var rolling := u.run_up > RAM_START
-	for e: SimUnit in _armies[1 - u.side]:
-		if not e.is_exposed():
+	var across := Vector2(-heading.y, heading.x)
+	for e: SimUnit in _armies[side].duplicate():
+		if e == u or not e.is_exposed():
 			continue
 		var offset := e.pos - u.pos
 		var touch := e.radius + u.radius + 4.0
-		if offset.length() > touch or offset.x * _forward(u.side) < -u.radius * 0.4:
+		if offset.length() > touch or offset.dot(heading) < -u.radius * 0.4:
 			continue
-		if not _can_be_moved(e):
-			if absf(offset.y) < touch * 0.8:
-				_engage(u, e, speed)
-				return
+		var off := offset.dot(across)
+		if not _rolls_over(u, e):
+			if absf(off) < touch * 0.8:
+				return e
 			continue
 		if not rolling or e.stun_left > 0.0:
 			continue
-		var aside := signf(offset.y) if absf(offset.y) > 1.0 else (1.0 if e.uid % 2 == 0 else -1.0)
+		var aside := signf(off) if absf(off) > 1.0 else (1.0 if e.uid % 2 == 0 else -1.0)
 		_add_effect("trample", e.pos, e.radius)
-		_hit(u, e, float(cfg["damage"]) * u.power)
+		if side == u.side:
+			_damage(e, float(cfg["own_damage"]) * u.power, u.def_id, false, true)
+		else:
+			_hit(u, e, float(cfg["damage"]) * u.power)
 		if e.is_alive():
-			e.pos = _shove(e, Vector2(_forward(u.side) * 0.35, aside).normalized() * float(cfg["knockback"]))
+			e.pos = _shove(e, (heading * 0.35 + across * aside).normalized() * float(cfg["knockback"]))
 			e.stun_left = float(cfg["stun"])
-	_storm_camp(u, speed * (0.45 + 0.9 * minf(1.0, u.run_up / RAM_ROLL)))
+	return null
+
+
+## Whether a unit walks right over another one instead of bumping into it. A ram does that to everyone who can be moved,
+## an elephant only to those who are small enough.
+func _rolls_over(u: SimUnit, other: SimUnit) -> bool:
+	if not _can_be_moved(other):
+		return false
+	return u.def.has("ram") or (u.def.has("stampede") and other.radius <= float(u.def["stampede"]["small"]))
+
+
+## Marches at the nearest enemy ahead and right over the small ones. Big ones have to be fought.
+func _stampede(u: SimUnit, speed: float) -> void:
+	u.slips = true
+	u.target = null
+	var ahead := Vector2(_forward(u.side), 0.0)
+	var best_dist := float(u.def["aggro"])
+	for e: SimUnit in _armies[1 - u.side]:
+		var offset := e.pos - u.pos
+		# Whoever lies on the ground or stands off to the side doesn't make it turn around.
+		if not e.is_exposed() or e.stun_left > 0.0 or offset.length() >= best_dist or offset.x * _forward(u.side) < absf(offset.y) * 0.6:
+			continue
+		best_dist = offset.length()
+		ahead = offset.normalized()
+	var wall := _trample(u, 1 - u.side, u.def["stampede"], ahead)
+	if wall:
+		_engage(u, wall, speed)
+	elif best_dist < float(u.def["aggro"]):
+		u.state = SimUnit.State.MOVE
+		_move(u, ahead, speed)
+	else:
+		_storm_camp(u, speed)
+
+
+## Badly hurt or scared, an elephant turns around and runs through its own army for a while.
+## A banner that keeps units from fleeing keeps it calm too. Returns true while it runs.
+func _run_wild(u: SimUnit, speed: float) -> bool:
+	var cfg: Dictionary = u.def["stampede"]
+	if u.panic_left <= 0.0:
+		var hurt := not u.panicked and u.hp <= u.max_hp * float(cfg["panic_at"])
+		if (not hurt and u.fear_left <= 0.0) or aura_at(u)["fearless"]:
+			return false
+		u.panicked = u.panicked or hurt
+		u.panic_left = float(cfg["panic"])
+		u.run_up = 0.0
+		_add_effect("panic", u.pos, u.radius)
+	u.fear_left = 0.0
+	u.panic_left -= DT
+	u.slips = true
+	u.target = null
+	u.planted = false
+	var friend: SimUnit = null
+	var best_dist := PANIC_SEEK
+	for a: SimUnit in _armies[u.side]:
+		if a != u and a.is_exposed() and a.stun_left <= 0.0 and _rolls_over(u, a) and a.pos.distance_to(u.pos) < best_dist:
+			best_dist = a.pos.distance_to(u.pos)
+			friend = a
+	var heading := (friend.pos - u.pos).normalized() if friend and best_dist > 1.0 else Vector2(-_forward(u.side), 0.0)
+	_trample(u, u.side, cfg, heading)
+	_trample(u, 1 - u.side, cfg, heading)
+	u.state = SimUnit.State.FLEE
+	_move(u, heading, speed * PANIC_SPEED)
+	if u.panic_left <= 0.0:
+		u.run_up = 0.0
+	return true
+
+
+## Holds a mirror up to the priciest ally near, and then two copies of it step out of the glass.
+func _think_copies(u: SimUnit, cfg: Dictionary) -> bool:
+	if u.trick_windup > 0.0:
+		u.state = SimUnit.State.IDLE
+		u.target = null
+		if u.cargo == null or not u.cargo.is_exposed():
+			u.cargo = null
+			u.trick_windup = 0.0
+			u.trick_timer = 1.0
+			return false
+		u.facing = 1 if u.cargo.pos.x >= u.pos.x else -1
+		u.trick_windup -= DT
+		if u.trick_windup <= 0.0:
+			_make_copies(u, u.cargo, int(cfg["count"]))
+			u.cargo = null
+			u.trick_timer = float(cfg["interval"])
+		return true
+	u.trick_timer -= DT
+	if u.trick_timer > 0.0 or u.fear_left > 0.0 or _count_fakes(u) > 0:
+		return false
+	var best: SimUnit = null
+	for a: SimUnit in _armies[u.side]:
+		if a == u or not _can_be_copied(a) or a.pos.distance_to(u.pos) > float(cfg["range"]):
+			continue
+		if best == null or float(a.def["cost"]) > float(best.def["cost"]):
+			best = a
+	if best == null:
+		return false
+	u.cargo = best
+	u.trick_windup = float(cfg["windup"])
+	return true
+
+
+func _make_copies(u: SimUnit, original: SimUnit, count: int) -> void:
+	_add_effect("copies", original.pos, original.radius)
+	for i in count:
+		var angle := PI * 0.5 + TAU * i / count
+		_pending_spawns.append({
+			"id": original.def_id, "side": u.side, "owner": u.uid, "original": original,
+			"pos": original.pos + Vector2.from_angle(angle) * (original.radius * 2.0 + 10.0),
+		})
+
+
+## No copies of copies, of other witches, or of anything that would hatch into something real.
+func _can_be_copied(a: SimUnit) -> bool:
+	return a.is_exposed() and not a.fake and a.hex_left <= 0.0 and float(a.def.get("cost", 0)) > 0.0 \
+		and not a.def.has("copies") and not a.def.has("boss") and not a.def.has("hatch")
+
+
+func _count_fakes(owner: SimUnit) -> int:
+	var count := 0
+	for u in units:
+		if u.fake and u.owner_uid == owner.uid and u.is_alive():
+			count += 1
+	return count
+
+
+## The bones of everyone who fell near fly to the colossus and become a part of it. With enough of them it is a giant.
+func _gather_bones(u: SimUnit, cfg: Dictionary) -> void:
+	for i in range(remains.size() - 1, -1, -1):
+		if u.bones >= int(cfg["max"]):
+			return
+		var at: Vector2 = remains[i]["pos"]
+		if at.distance_to(u.pos) > u.radius + float(cfg["reach"]):
+			continue
+		remains.remove_at(i)
+		u.bones += 1
+		u.max_hp += float(cfg["hp"])
+		u.hp += float(cfg["hp"])
+		u.bonus_damage += float(cfg["damage"])
+		u.radius = 12.0 * float(u.def.get("scale", 1.0)) * (1.0 + float(cfg["size"]) * u.bones)
+		effects.append({"kind": "bones", "pos": u.pos, "radius": u.radius, "tick": tick, "from": at})
+		if cfg.has("giant") and u.bones >= int(cfg["giant_at"]):
+			u.def = defs[cfg["giant"]]
+			u.forms += 1
+			effects.append({"kind": "shout", "pos": u.pos, "radius": u.radius, "tick": tick, "text": "It towers!"})
+			return
 
 
 ## Lights the fuse once there is somebody to fly at, and then rides the rocket into the thickest crowd in reach.
@@ -1076,7 +1260,7 @@ func _think_puppets(u: SimUnit, cfg: Dictionary) -> bool:
 	var best: SimUnit = null
 	var best_score := -INF
 	for e: SimUnit in _armies[1 - u.side]:
-		if not e.is_exposed() or not _can_be_moved(e) or not _can_fight(e) or e.puppeteer or e.hex_left > 0.0:
+		if not e.is_exposed() or not _can_be_moved(e) or not _can_fight(e) or e.fake or e.puppeteer or e.hex_left > 0.0:
 			continue
 		var dist := e.pos.distance_to(u.pos)
 		var score := float(e.def.get("cost", 0)) * 1000.0 - dist
@@ -1088,7 +1272,7 @@ func _think_puppets(u: SimUnit, cfg: Dictionary) -> bool:
 	u.trick_timer = float(cfg["interval"])
 	u.cargo = best
 	best.puppeteer = u
-	best.puppet_left = float(cfg["time"])
+	best.puppet_left = float(cfg["time"]) * (FAKE_POWER if u.fake else 1.0)
 	_add_effect("strings", best.pos, best.radius)
 	_change_side(best, u.side)
 	return true
@@ -1141,6 +1325,9 @@ func _wear_body(u: SimUnit) -> void:
 	u.bodies += 1
 	u.forms += 1
 	u.planted = false
+	u.bones = 0
+	u.panicked = false
+	u.panic_left = 0.0
 	u.bonus_damage = 0.0
 	u.radius = 12.0 * float(u.def.get("scale", 1.0))
 	u.max_hp = u.def["hp"]
@@ -1162,7 +1349,7 @@ func _wear_body(u: SimUnit) -> void:
 
 ## Bosses, turrets and decoys are no bodies to wear. Everybody else is, down to the smallest goblin.
 func _is_body(victim: SimUnit) -> bool:
-	return not victim.def.has("boss") and victim.def.get("temperament", "") != "turret" and _can_fight(victim)
+	return not victim.fake and not victim.def.has("boss") and victim.def.get("temperament", "") != "turret" and _can_fight(victim)
 
 
 ## The camp stands behind the whole edge of the field, in place of a unit so that shots can fly at it.
@@ -1881,7 +2068,7 @@ func _least_ally(u: SimUnit, radius: float) -> SimUnit:
 	var best_score := INF
 	for a in units:
 		var cost := float(a.def.get("cost", 0))
-		if a == u or a.side != u.side or not a.is_alive() or a.air_left > 0.0 or cost > 2.0 or a.pos.distance_to(u.pos) > radius:
+		if a == u or a.side != u.side or not a.is_alive() or a.fake or a.air_left > 0.0 or cost > 2.0 or a.pos.distance_to(u.pos) > radius:
 			continue
 		var score := cost * 10000.0 + a.hp
 		if score < best_score:
@@ -2053,7 +2240,7 @@ func _tick_energy(u: SimUnit) -> void:
 		return
 	u.energy_timer -= DT
 	var state := sides[u.side]
-	if u.energy_timer > 0.0 or state.draw_pile.is_empty():
+	if u.energy_timer > 0.0 or u.fake or state.draw_pile.is_empty():
 		return
 	u.energy_timer = float(cfg["interval"])
 	state.energy = minf(state.max_energy, state.energy + float(cfg["amount"]))
@@ -2259,7 +2446,7 @@ func _apply_on_hit(source: SimUnit, target: SimUnit) -> void:
 		target.slow_left = float(cfg["slow"]["duration"])
 	if cfg.has("poison"):
 		_poison(source, target, cfg["poison"])
-	if cfg.has("steal") and not source.has_stolen:
+	if cfg.has("steal") and not source.has_stolen and not source.fake:
 		source.has_stolen = true
 		var victim := sides[target.side]
 		var thief := sides[source.side]
@@ -2271,6 +2458,8 @@ func _apply_on_hit(source: SimUnit, target: SimUnit) -> void:
 
 
 func _on_kill(source: SimUnit, victim: SimUnit) -> void:
+	if victim.fake:
+		return
 	var cfg: Dictionary = source.def.get("on_kill", {})
 	if cfg.has("grow") and source.is_alive():
 		_grow(source, cfg["grow"])
@@ -2295,8 +2484,8 @@ func _block_of(u: SimUnit) -> float:
 	return minf(float(cfg["max"]), neighbors * float(cfg["per_ally"]))
 
 
-## `piercing` damage ignores armor.
-func _damage(target: SimUnit, amount: float, source_id: String, piercing := false) -> float:
+## `piercing` damage ignores armor. `own` is damage from its own side, which nobody gets credit for.
+func _damage(target: SimUnit, amount: float, source_id: String, piercing := false, own := false) -> float:
 	_last_blocked = 0.0
 	if not target.is_exposed():
 		return 0.0
@@ -2309,14 +2498,17 @@ func _damage(target: SimUnit, amount: float, source_id: String, piercing := fals
 	target.shield -= absorbed
 	blocked += absorbed
 	amount -= absorbed
+	if target.fake and amount > 0.0:
+		amount = target.hp
 	var next := _next_phase(target)
 	if not next.is_empty():
 		# One huge hit can't skip a phase.
 		amount = minf(amount, target.hp - float(next["below"]) * target.max_hp)
 	var dealt := minf(amount, target.hp)
-	_stat(source_id, "damage", dealt)
-	var tally := damage_by[1 - target.side]
-	tally[source_id] = float(tally.get(source_id, 0.0)) + dealt
+	if not own:
+		_stat(source_id, "damage", dealt)
+		var tally := damage_by[1 - target.side]
+		tally[source_id] = float(tally.get(source_id, 0.0)) + dealt
 	target.hp -= amount
 	target.hurt_count += 1
 	if not next.is_empty() and target.hp <= float(next["below"]) * target.max_hp + 0.001:
@@ -2340,9 +2532,14 @@ func _die(u: SimUnit) -> void:
 	u.death_tick = tick
 	u.target = null
 	_let_go(u)
-	_stat(u.def_id, "deaths", 1.0)
-	sides[u.home_side].fallen += 1
-	_add_frenzy(1 - u.side)
+	if u.fake:
+		# Only glass: nobody counts it among the fallen.
+		_add_effect("shatter", u.pos, u.radius)
+	else:
+		_stat(u.def_id, "deaths", 1.0)
+		sides[u.home_side].fallen += 1
+		_add_frenzy(1 - u.side)
+		remains.append({"pos": u.pos, "tick": tick, "side": u.home_side})
 	if u.def.has("rampage") and _chief_of(u.side) == null:
 		sides[u.side].frenzy_bonus = 0.0
 	_on_death(u)
@@ -2385,21 +2582,22 @@ func _heal(healer: SimUnit, patient: SimUnit, amount: float) -> void:
 
 func _on_death(u: SimUnit) -> void:
 	var cfg: Dictionary = u.def.get("on_death", {})
+	var strength := FAKE_POWER if u.fake else 1.0
 	if cfg.has("explode"):
 		var boom: Dictionary = cfg["explode"]
 		var radius := float(boom["radius"])
 		_add_effect("explosion", u.pos, radius)
 		for e in units:
 			if e.side != u.side and e.is_alive() and e.pos.distance_to(u.pos) <= radius:
-				_damage(e, float(boom["damage"]), u.def_id)
-	if cfg.has("summon"):
+				_damage(e, float(boom["damage"]) * strength, u.def_id)
+	if cfg.has("summon") and not u.fake:
 		_summon(u, cfg["summon"])
 	if cfg.has("bless"):
-		_bless_around(u, cfg["bless"])
+		_bless_around(u, cfg["bless"], strength)
 	_blow_up_with_demolitionist(u)
 	_relics_on_death(u)
 	for e in units:
-		if e.side != u.side and e.is_alive() and e.def.has("raise_foes"):
+		if not u.fake and e.side != u.side and e.is_alive() and e.def.has("raise_foes"):
 			var raise: Dictionary = e.def["raise_foes"]
 			if _count_summons(e, raise["unit"]) < int(raise["max"]):
 				_summon(e, raise, u.pos)
@@ -2441,13 +2639,13 @@ func _poison(source: SimUnit, target: SimUnit, cfg: Dictionary) -> void:
 
 
 ## Heals nearby allies and raises their damage for the rest of the battle.
-func _bless_around(u: SimUnit, cfg: Dictionary) -> void:
+func _bless_around(u: SimUnit, cfg: Dictionary, strength := 1.0) -> void:
 	var radius := float(cfg["radius"])
 	_add_effect("bless", u.pos, radius)
 	for a in units:
 		if a.side == u.side and a.is_alive() and a.pos.distance_to(u.pos) <= radius:
-			_heal(u, a, float(cfg["heal"]))
-			a.bless += float(cfg["damage_bonus"])
+			_heal(u, a, float(cfg["heal"]) * strength)
+			a.bless += float(cfg["damage_bonus"]) * strength
 
 
 ## Where a unit ends up when pushed. Turrets are bolted down and bosses stand firm.
@@ -2501,8 +2699,7 @@ func _separate() -> void:
 			var dist_sq := delta.length_squared()
 			if dist_sq >= min_dist * min_dist:
 				continue
-			# A ram rolls through everyone but the turrets and bosses that stop it.
-			if (a.def.has("ram") and _can_be_moved(b)) or (b.def.has("ram") and _can_be_moved(a)):
+			if _rolls_over(a, b) or _rolls_over(b, a):
 				continue
 			if a.side != b.side and ((a.slips and a.target != b) or (b.slips and b.target != a)):
 				continue
@@ -2581,6 +2778,8 @@ func _cleanup() -> void:
 			u.target = null
 		if u.quarry and not u.quarry.is_alive():
 			u.quarry = null
+	while not remains.is_empty() and tick - int(remains[0]["tick"]) > REMAINS_TIME * TICK_RATE:
+		remains.pop_front()
 	for i in range(effects.size() - 1, -1, -1):
 		if tick - int(effects[i]["tick"]) > EFFECT_TICKS:
 			effects.remove_at(i)

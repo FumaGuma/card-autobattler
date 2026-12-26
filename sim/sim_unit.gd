@@ -105,6 +105,13 @@ var quiet_time := 0.0
 var home_side := 0
 var puppeteer: SimUnit
 var puppet_left := 0.0
+## A Mirror Witch's copy made of glass: half as strong, and it breaks at the first scratch.
+var fake := false
+## How many fallen units a Bone Colossus has picked up.
+var bones := 0
+## Seconds that an elephant still runs through its own army, and whether it has done so because of its wounds.
+var panic_left := 0.0
+var panicked := false
 ## Seconds until the unit can leap again.
 var leap_wait := 0.0
 

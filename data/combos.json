@@ -1,5 +1,20 @@
 {
   "combos": {
+    "hall_of_mirrors": {
+      "name": "Hall of Mirrors", "key": "mirror_witch",
+      "about": "Three Hookmen where there was one. The glass ones break easily, but their hooks are real.",
+      "cards": ["mirror_witch", "mirror_witch", "hookman", "hookman", "rocket_goblin", "storm_witch"], "relics": ["battle_hymn"]
+    },
+    "bone_harvest": {
+      "name": "Bone Harvest", "key": "bone_colossus",
+      "about": "Cheap units die in heaps, and the Colossus puts them all to use.",
+      "cards": ["bone_colossus", "bone_colossus", "militia", "militia", "plague_zombie", "plague_zombie", "grave_digger"], "relics": ["echo_horn"]
+    },
+    "stampede": {
+      "name": "Stampede", "key": "war_elephant",
+      "about": "Elephants flatten the small ones. The Banner Bearer keeps them from running over your own.",
+      "cards": ["war_elephant", "war_elephant", "banner_bearer", "banner_bearer", "hunter", "hunter"], "relics": ["battle_hymn"]
+    },
     "rocket_day": {
       "name": "Rocket Day", "key": "rocket_goblin",
       "about": "Rockets fly into every crowd, and the Hurlers throw their pilots a second time.",
@@ -114,6 +129,8 @@
   "battles": {
     "odd_company": {"name": "Odd Company", "hint": "Hurlers, Hookmen and Body Snatchers. Watch your archers: they fly, or something flies at them.", "might": 0.0,
       "army": ["ogre_hurler", "ogre_hurler", "hookman", "hookman", "body_snatcher", "body_snatcher", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower"]},
+    "wild_parade": {"name": "Wild Parade", "hint": "Elephants trample small units, and a Colossus grows from everyone who falls. Wound an elephant, and it turns on its own army.", "might": 0.0,
+      "army": ["war_elephant", "war_elephant", "bone_colossus", "bone_colossus", "mirror_witch", "orc_grunt", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower"]},
     "puppet_theater": {"name": "Puppet Theater", "hint": "Puppeteers borrow your best unit while Tower Shields stop your arrows. Kill a Puppeteer to cut the strings.", "might": 0.0,
       "army": ["puppeteer", "puppeteer", "tower_shield", "tower_shield", "rocket_goblin", "rocket_goblin", "rocket_goblin", "orc_grunt", "orc_grunt", "orc_thrower"]},
     "siege_party": {"name": "Siege Party", "hint": "Rams go through your line, Tunnelers go under it, and lightning jumps along it.", "might": 0.0,

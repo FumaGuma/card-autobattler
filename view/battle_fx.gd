@@ -315,7 +315,7 @@ func _watch_rolling(delta: float) -> void:
 		elif u.is_alive() and u.trick_windup > 0.0 and u.def.has("rocket"):
 			if randf() < delta * 60.0:
 				_emit(u.pos + Vector2(-u.facing * u.radius * 3.0, u.radius * 0.8), Vector2(-u.facing * randf_range(40, 140), randf_range(-70, 20)), 0.3, 2.0, FIRE.lightened(0.4), true, 160.0)
-		elif u.is_alive() and u.def.has("ram") and u.state == SimUnit.State.MOVE and randf() < delta * minf(1.0, u.run_up / BattleSim.RAM_ROLL) * 60.0:
+		elif u.is_alive() and (u.panic_left > 0.0 or ((u.def.has("ram") or u.def.has("stampede")) and u.state == SimUnit.State.MOVE)) and randf() < delta * minf(1.0, u.run_up / BattleSim.RAM_ROLL) * 60.0:
 			_emit(u.pos + Vector2(-u.facing * u.radius * 1.4, u.radius + randf_range(-10, 6)), Vector2(-u.facing * randf_range(20, 90), randf_range(-40, -5)), randf_range(0.4, 0.8), randf_range(4.0, 8.0), DUST)
 
 
@@ -427,6 +427,36 @@ func _watch_blasts() -> void:
 				continue
 			"strings":
 				_add_wave(at, radius * 3.5, UnitView.STOLEN, -70.0)
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"copies":
+				_add_burst(Burst.Kind.WAVE, at, radius * 5.0, UnitView.GLASS, 0.6)
+				lit.emit(at, 200.0, UnitView.GLASS, 0.6)
+				for i in 16:
+					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(60, 200), randf_range(0.3, 0.6), 2.0, Color.WHITE, true)
+				_hold = maxf(_hold, HOLD_BIG)
+				continue
+			"shatter":
+				for i in 14:
+					_shots.append({
+						"kind": "shard", "pos": at + Vector2.from_angle(randf() * TAU) * radius * randf(), "dir": Vector2(randf_range(-150, 150), randf_range(-210, -40)),
+						"spin": randf_range(-14, 14), "size": randf_range(5.0, 12.0), "color": UnitView.GLASS.lerp(Color.WHITE, randf() * 0.7), "age": 0.0, "time": randf_range(0.5, 0.8),
+					})
+				_shots.append({"kind": "flash", "pos": at, "size": 26.0, "color": Color.WHITE, "spin": randf() * PI, "age": 0.0, "time": 0.2})
+				lit.emit(at, 110.0, UnitView.GLASS, 0.3)
+				_hold = maxf(_hold, HOLD_HIT)
+				continue
+			"bones":
+				for i in 4:
+					_shots.append({"kind": "bone", "pos": effect["from"] + Vector2(randf_range(-9, 9), randf_range(-9, 9)), "end": at, "spin": randf_range(-16, 16), "size": randf_range(8.0, 13.0), "color": UnitView.BONE, "age": -0.05 * i, "time": 0.4})
+				for i in 6:
+					_emit(at + Vector2(randf_range(-1, 1), 1) * radius, Vector2(randf_range(-60, 60), randf_range(-70, -20)), 0.45, randf_range(2.0, 4.0), UnitView.BONE.darkened(0.2))
+				continue
+			"panic":
+				_shots.append({"kind": "shout", "pos": at + Vector2(0, -radius * UnitView.DRAW_SCALE - 26.0), "text": "Panic!", "size": 26.0, "color": Palette.FLEE_MARK.lightened(0.25), "age": 0.0, "time": 1.5})
+				for i in 3:
+					_shots.append({"kind": "ring", "pos": at, "size": radius * (3.0 + i * 1.4), "color": Palette.CREAM, "age": -0.12 * i, "time": 0.45})
+				thumped.emit(at, 0.8, 380.0)
 				_hold = maxf(_hold, HOLD_BIG)
 				continue
 			"trample":
@@ -615,7 +645,9 @@ func _draw() -> void:
 		if u.is_alive() and u.cargo:
 			if u.def.has("hook"):
 				_draw_hook(u, u.cargo)
-			elif u.trick_windup > 0.0:
+			elif u.trick_windup > 0.0 and u.def.has("copies"):
+				_draw_mirror(u, u.cargo)
+			elif u.trick_windup > 0.0 and u.def.has("hurl"):
 				_draw_hurl_warning(u)
 	for shot in _shots:
 		_draw_shot(shot)
@@ -712,6 +744,18 @@ func _draw_hurl_warning(u: SimUnit) -> void:
 	_draw_ground_ring(mark.pos + Vector2(0, mark.radius), float(u.def["hurl"]["radius"]), Color(color, 0.8), 2.5)
 
 
+## A tall mirror beside the ally that is about to be copied, and the light that the witch throws on it.
+func _draw_mirror(u: SimUnit, ally: SimUnit) -> void:
+	var done := 1.0 - u.trick_windup / float(u.def["copies"]["windup"])
+	var size := ally.radius * UnitView.DRAW_SCALE * 1.7
+	draw_colored_polygon(PackedVector2Array([u.pos + Vector2(0, -8), ally.pos + Vector2(0, -size), ally.pos + Vector2(0, size)]), Color(UnitView.GLASS, 0.22))
+	draw_set_transform(ally.pos, 0.0, Vector2(maxf(0.05, 0.75 * ease(done, 0.4)), 1.0))
+	draw_circle(Vector2.ZERO, size, Color(UnitView.GLASS, 0.3), true, -1.0, true)
+	draw_arc(Vector2.ZERO, size, 0.0, TAU, 48, Palette.INK, 8.0, true)
+	draw_arc(Vector2.ZERO, size, 0.0, TAU, 48, HOLY, 4.0, true)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _cone(at: Vector2, dir: Vector2, half: float, reach: float) -> PackedVector2Array:
 	var points := PackedVector2Array([at])
 	for i in 13:
@@ -775,6 +819,21 @@ func _draw_shot(shot: Dictionary) -> void:
 				_draw_taper(path, behind, size, Color(color, 0.45))
 				draw_circle(path, size * 1.8, Color(color, 0.3), true, -1.0, true)
 				draw_circle(path, size * 0.8, color.lightened(0.55), true, -1.0, true)
+		"shard":
+			var spot: Vector2 = pos + shot["dir"] * shot["age"] + Vector2(0, 460.0 * shot["age"] * shot["age"])
+			var turn: float = shot["spin"] * shot["age"]
+			var glass := PackedVector2Array([spot + Vector2(-0.6, 0.5).rotated(turn) * size, spot + Vector2(0.9, 0.2).rotated(turn) * size, spot + Vector2(-0.1, -0.9).rotated(turn) * size])
+			draw_colored_polygon(glass, Color(color, 0.85 * minf(1.0, fade * 2.0)))
+			glass.append(glass[0])
+			draw_polyline(glass, Color(1, 1, 1, minf(1.0, fade * 2.0)), 1.0, true)
+		"bone":
+			var at := pos.lerp(shot["end"], ease(t, 1.8)) - Vector2(0, 45.0 * sin(PI * t))
+			var half := Vector2.from_angle(shot["spin"] * shot["age"]) * size * 0.5
+			for thick: float in [7.0, 4.0]:
+				var tint := Palette.INK if thick > 5.0 else color
+				draw_line(at - half, at + half, tint, thick, true)
+				draw_circle(at - half, thick * 0.75, tint, true, -1.0, true)
+				draw_circle(at + half, thick * 0.75, tint, true, -1.0, true)
 		"flash":
 			for i in 2:
 				var arm := Vector2.from_angle(shot["spin"] + i * PI * 0.5) * size * (0.6 + 0.4 * t)

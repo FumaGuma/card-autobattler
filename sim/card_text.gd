@@ -76,7 +76,7 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_keyword(out, "Shadowstep", "teleports behind the enemy the first time it meets a melee unit, then attacks ranged units")
 	elif def.get("raider", false):
 		_keyword(out, "Raider", "runs around the fight to attack the enemy camp")
-	elif float(def.get("damage", 0.0)) > 0.0 and not def.has("ram"):
+	elif float(def.get("damage", 0.0)) > 0.0 and not def.has("ram") and not def.has("stampede"):
 		_plain(out, TARGETING.get(def.get("targeting", "nearest"), ""))
 	if def.has("leap"):
 		_keyword(out, "Leap", "jumps over enemies that block its way")
@@ -151,6 +151,16 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_plain(out, "Plants a huge shield when enemies come near. It stops all shots at everyone behind it")
 	if def.has("puppets"):
 		_plain(out, "Every %ss takes over the priciest enemy near it for %ss" % [_number(def["puppets"]["interval"]), _number(def["puppets"]["time"])])
+	if def.has("copies"):
+		_plain(out, "Makes %d glass copies of the priciest ally near it. They do all it does at half damage, and break at the first hit" % int(def["copies"]["count"]))
+	if def.has("bones"):
+		var bones: Dictionary = def["bones"]
+		_plain(out, "Picks up the bones of all who fall near it: %s each" % _growth_text(bones))
+		if bones.has("giant"):
+			_plain(out, "At %d bones its blows hit everyone in front of it" % int(bones["giant_at"]))
+	if def.has("stampede"):
+		_plain(out, "Tramples small enemies on its way to the camp. Big ones stop it")
+		_plain(out, "Panics at %d%% HP and runs through your own army, unless a Banner Bearer is near" % _percent(def["stampede"]["panic_at"]))
 	if def.has("ram"):
 		_plain(out, "Rolls straight at the enemy camp, throwing everyone in its way aside. Only turrets and bosses stop it")
 	if def.has("tunnel"):
