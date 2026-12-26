@@ -43,31 +43,31 @@
       "theme": "summons", "relics": 1
     },
     "undead": {
-      "name": "Open Graves", "icon": "faction-undead", "about": "Undead units only.",
+      "name": "Open Graves", "icon": "tombstone", "about": "Undead units only.",
       "slots": ["any", "any", "any", "any"],
       "weights": {"common": 45, "uncommon": 37, "rare": 18},
       "factions": ["undead"], "relics": 1
     },
     "kingdom": {
-      "name": "Royal Armory", "icon": "faction-kingdom", "about": "Kingdom units only.",
+      "name": "Royal Armory", "icon": "queen-crown", "about": "Kingdom units only.",
       "slots": ["any", "any", "any", "any"],
       "weights": {"common": 45, "uncommon": 37, "rare": 18},
       "factions": ["kingdom"], "relics": 1
     },
     "warband": {
-      "name": "Raiders' Spoils", "icon": "faction-warband", "about": "Warband units only.",
+      "name": "Raiders' Spoils", "icon": "triple-scratches", "about": "Warband units only.",
       "slots": ["any", "any", "any", "any"],
       "weights": {"common": 45, "uncommon": 37, "rare": 18},
       "factions": ["warband"], "relics": 1
     },
     "workshop": {
-      "name": "Tinker's Yard", "icon": "faction-workshop", "about": "Workshop units only.",
+      "name": "Tinker's Yard", "icon": "cog", "about": "Workshop units only.",
       "slots": ["any", "any", "any", "any"],
       "weights": {"common": 45, "uncommon": 37, "rare": 18},
       "factions": ["workshop"], "relics": 1
     },
     "coven": {
-      "name": "Witches' Hut", "icon": "faction-coven", "about": "Coven units only.",
+      "name": "Witches' Hut", "icon": "moon", "about": "Coven units only.",
       "slots": ["any", "any", "any", "any"],
       "weights": {"common": 45, "uncommon": 37, "rare": 18},
       "factions": ["coven"], "relics": 1

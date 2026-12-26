@@ -15,6 +15,10 @@ var _time := 0.0
 var _open: Dictionary = {}
 
 
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func sync(sim: BattleSim, alpha: float, delta: float) -> void:
 	_sim = sim
 	_alpha = alpha

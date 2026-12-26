@@ -1,6 +1,6 @@
 # Icon credits
 
-Unit, relic and stat icons are from [game-icons.net](https://game-icons.net), licensed under
+All icons are from [game-icons.net](https://game-icons.net), licensed under
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The black background was removed;
 icons are tinted in-game.
 
@@ -74,5 +74,27 @@ icons are tinted in-game.
 | high-shot.svg | Lorc |
 | stopwatch.svg | Lorc |
 | run.svg | Lorc |
-
-`scythe.svg`, `chain-ball.svg`, `torch-breath.svg`, `ogre-hurl.svg`, `grapple.svg`, `two-faced-mask.svg`, `ram.svg`, `shovel.svg`, `storm-cloud.svg`, `puppet-cross.svg`, `hand-mirror.svg`, `bone-colossus.svg` and `war-elephant.svg` are simple shapes written as code for this game.
+| ogre.svg | Delapouite |
+| siege-ram.svg | Skoll |
+| dig-dug.svg | Lorc |
+| lightning-storm.svg | Lorc |
+| puppet.svg | Lorc |
+| witch-face.svg | Cathelineau |
+| ribcage.svg | Lorc |
+| elephant.svg | Delapouite |
+| hook.svg | Delapouite |
+| duality-mask.svg | Lorc |
+| campfire.svg | Lorc |
+| rolling-dices.svg | Delapouite |
+| dragon-head.svg | Lorc |
+| dinosaur-egg.svg | Lorc |
+| frog.svg | Lorc |
+| pointy-hat.svg | Lorc |
+| scythe.svg | Lorc |
+| flail.svg | Delapouite |
+| fire-breath.svg | Lorc |
+| tombstone.svg | Lorc |
+| queen-crown.svg | Lorc |
+| triple-scratches.svg | Lorc |
+| cog.svg | Lorc |
+| moon.svg | Lorc |

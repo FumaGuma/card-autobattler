@@ -51,7 +51,7 @@
       "effect": {"storm_interval": 6, "storm_damage": 35}
     },
     "witching_moon": {
-      "name": "Witching Moon", "icon": "faction-coven", "accent": "#7fe0a8",
+      "name": "Witching Moon", "icon": "moon", "accent": "#7fe0a8",
       "text": "Every {moon_interval} seconds, lightning strikes the healthiest enemy for {moon_damage} damage, plus {moon_per_card} for each Coven card in your deck.",
       "effect": {"moon_interval": 6, "moon_damage": 5, "moon_per_card": 5, "moon_faction": "coven"}
     },
