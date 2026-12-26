@@ -25,9 +25,9 @@ Rules for new cards:
 |---|---|---|---|
 | Undead | Grave Digger | Bone Rattler | Necromancer, Vampire Lord, Lich, Gravelord, Bone Colossus |
 | Kingdom | Militia Band, Phalanx | Shieldbearer, Tower Shield, Shield Priest, Rearguard Captain | Banner Bearer, Herald, Oathkeeper |
-| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter | Warchief, Ogre Hurler, War Elephant |
-| Workshop | | Bombardier, Engineer, Tunneler | Ballista, Demolitionist, Overseer |
-| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher, Storm Witch, Puppeteer, Mirror Witch |
+| Warband | | Hunter, Berserker, Packmaster, Plunderer, Cavalry, Outrider, Spotter, Fire Breather | Warchief, Ogre Hurler, War Elephant |
+| Workshop | | Bombardier, Engineer, Tunneler, Tar Slinger | Ballista, Demolitionist, Overseer |
+| Coven | Poisoner | Frost Mage, Frost Reaper | Coven Mother, Body Snatcher, Storm Witch, Puppeteer, Mirror Witch, Mushroom Cook |
 | Neutral | Swordsman, Archer, Pikeman | Veteran, Cleric | Ringleader |
 
 | Bridge | Factions | Why |
@@ -43,8 +43,9 @@ Rules for new cards:
 | Battering Ram | Warband, Workshop | Rolls through the line to the camp |
 | Hookman | Kingdom, Workshop | Drags archers into the line, or in front of the turrets |
 | Shadow Blade | Coven, Warband | Teleports past the front line to hunt archers |
+| Brewer | Kingdom, Coven | Beer for the front line, and trouble for everyone near it |
 
-Pairs still without a bridge: Kingdom and Coven.
+Every pair of factions has a bridge now.
 
 The Archer is neutral because the starter deck has two of them. It still serves as Kingdom's plain archer.
 
