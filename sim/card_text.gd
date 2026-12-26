@@ -145,6 +145,12 @@ static func rules(def: Dictionary, defs: Dictionary) -> Array[Dictionary]:
 		_trigger(out, "kill", "turns into its victim at %d%% health, again and again" % _percent(def["snatch"]["health"]))
 	if def.has("hurl"):
 		_plain(out, "Throws nearby allies that cost 2 or less at the enemy back line, for %d damage where they land" % int(def["hurl"]["damage"]))
+	if def.has("rocket"):
+		_trigger(out, "deploy", "rides a rocket into the biggest crowd and explodes for %d, then fights on as a small goblin" % int(def["rocket"]["damage"]))
+	if def.has("bulwark"):
+		_plain(out, "Plants a huge shield when enemies come near. It stops all shots at everyone behind it")
+	if def.has("puppets"):
+		_plain(out, "Every %ss takes over the priciest enemy near it for %ss" % [_number(def["puppets"]["interval"]), _number(def["puppets"]["time"])])
 	if def.has("ram"):
 		_plain(out, "Rolls straight at the enemy camp, throwing everyone in its way aside. Only turrets and bosses stop it")
 	if def.has("tunnel"):

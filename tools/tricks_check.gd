@@ -5,9 +5,10 @@ extends SceneTree
 ## Each combo takes a while, so run them side by side with --only.
 
 const Trial := preload("res://sim/trial.gd")
-const COMBOS := ["flying_zombies", "hook_and_scythe", "stolen_faces", "under_and_through", "rolling_thunder", "knock_knock"]
-const BATTLES := ["odd_company", "siege_party", "spear_rain", "goblin_flood", "warlord", "ashwing"]
-const KINDS := ["hurl", "crash", "hooked", "snatch", "trample", "surface", "chain"]
+const COMBOS := ["flying_zombies", "hook_and_scythe", "stolen_faces", "under_and_through", "rolling_thunder", "knock_knock",
+	"rocket_day", "behind_the_wall", "puppet_show"]
+const BATTLES := ["odd_company", "siege_party", "puppet_theater", "spear_rain", "goblin_flood", "warlord", "ashwing"]
+const KINDS := ["hurl", "crash", "hooked", "snatch", "trample", "surface", "chain", "launch", "plant", "block", "strings"]
 ## No trick keeps a unit in the air for longer than this, in seconds.
 const LONGEST_FLIGHT := 4.0
 
@@ -59,6 +60,8 @@ func _fight(sim: BattleSim, counts: Dictionary) -> int:
 			_check(u.is_alive() or u.air_left <= 0.0, "nobody dies in the air")
 			_check(u.bodies == 0 or not u.def.has("boss"), "nobody steals a boss's body")
 			_check(BattleSim.FIELD.has_point(u.pos), "everyone stays on the field")
+			_check(u.side == u.home_side or (u.puppeteer and u.puppeteer.side == u.side) or not u.is_alive(), "nobody stays on the other side without strings")
+			_check(u.puppeteer == null or not u.def.has("boss"), "bosses can't be puppets")
 			if u.bodies > 0:
 				_check(u.def_id == "body_snatcher", "a snatcher keeps its own card")
 	for state in sim.sides:

@@ -33,6 +33,10 @@ const LEAP_HEIGHT := 44.0
 const HELD_GAP := 6.0
 const HURL_HEIGHT := 120.0
 const HURL_SPINS := 2.0
+## A rocket flies low over the map.
+const ROCKET_HEIGHT := 30.0
+const SHIELD_WOOD := Color(0.45, 0.28, 0.15)
+const SHIELD_TIME := 0.25
 const STAR := Color(1.0, 0.88, 0.4)
 const STOLEN := Color(0.75, 0.45, 1.0)
 const MIRROR_ALPHA := 0.72
@@ -78,8 +82,11 @@ var _accent := Color.WHITE
 var _ranged := false
 var _healer := false
 var _name_tag: NameTag
-## How many bodies the unit had worn when its look was last set.
+## The unit's `forms` when its look was last set.
 var _worn := 0
+## How far a planted shield is up, from 0 to 1, and which way a rocket points.
+var _shield := 0.0
+var _heading := 0.0
 ## How high above the ground a carried unit is drawn, which outlasts the hold a little.
 var _lift := 0.0
 var _time := 0.0
@@ -111,7 +118,7 @@ func setup(u: SimUnit) -> void:
 
 ## The looks that come from the unit's def, which changes when it steals a body.
 func _take_look() -> void:
-	_worn = unit.bodies
+	_worn = unit.forms
 	_shape = unit.def.get("shape", "circle")
 	var accent_code: String = unit.def.get("accent", "#ffffff")
 	_accent = Color(accent_code)
@@ -138,10 +145,16 @@ func sync(alpha: float, delta: float, effect_delta: float) -> void:
 	visible = not (unit.air_left > 0.0 and unit.air_kind == "dug")
 	z_index = int(position.y) + (1000 if unit.air_left > 0.0 else 0)
 	_time += delta
-	if _worn != unit.bodies:
+	if _worn != unit.forms:
 		_take_look()
 		_squash = SQUASH_TIME
 	_lift = _carried_height(alpha)
+	_shield = move_toward(_shield, 1.0 if unit.planted and unit.is_alive() else 0.0, delta / SHIELD_TIME)
+	var step := unit.pos - unit.prev_pos
+	if unit.air_kind == "rocket" and step.length() > 0.5:
+		_heading = lerp_angle(_heading, step.angle(), 1.0 - exp(-14.0 * delta))
+	elif unit.air_kind != "rocket":
+		_heading = 0.0 if unit.side == 0 else PI
 	if _was_leaping and unit.air_left <= 0.0:
 		_squash = SQUASH_TIME
 	_was_leaping = unit.air_left > 0.0
@@ -214,9 +227,14 @@ func jolt(strength: float) -> void:
 func _wanted_tilt() -> float:
 	if not unit.is_alive() or unit.air_left > 0.0:
 		return 0.0
+	if unit.trick_windup > 0.0 and unit.def.has("rocket"):
+		return sin(_time * 55.0) * 0.07
 	if unit.trick_windup > 0.0 and unit.cargo:
 		# Leans back before the throw.
 		return -unit.look_dir() * LEAN * (1.0 if unit.def.has("hurl") else 0.5)
+	if unit.puppeteer:
+		# Jerked about.
+		return signf(sin(_time * 9.0)) * 0.26 * absf(sin(_time * 4.5))
 	if unit.stun_left > 0.0:
 		return sin(_time * 7.0) * ROCK * 1.4
 	if _lunge > 0.0 and not _healer:
@@ -292,6 +310,8 @@ func _draw_body() -> void:
 	var outline := side_color.darkened(0.55)
 	outline.a = alpha
 
+	if unit.def.has("rocket") and alive:
+		_draw_rocket(r)
 	var side := outline.darkened(0.25)
 	var edge := Vector2(0, r * THICKNESS).rotated(-_body.rotation)
 	if unit.hex_left > 0.0 and alive:
@@ -306,7 +326,61 @@ func _draw_body() -> void:
 	UnitShape.draw_emblem(_body, unit.def, Vector2.ZERO, r, unit.look_dir(), emblem_color)
 
 
+## The rocket under its pilot, nose first.
+func _draw_rocket(r: float) -> void:
+	_body.draw_set_transform(Vector2(0, r * 0.55), _heading - _body.rotation, Vector2.ONE)
+	var shell := PackedVector2Array([
+		Vector2(-1.9, -0.42), Vector2(1.2, -0.42), Vector2(1.75, -0.2), Vector2(2.2, 0.0),
+		Vector2(1.75, 0.2), Vector2(1.2, 0.42), Vector2(-1.9, 0.42)])
+	var fin := PackedVector2Array([Vector2(-1.1, 0.0), Vector2(-2.3, -1.0), Vector2(-1.9, 0.0), Vector2(-2.3, 1.0)])
+	for i in shell.size():
+		shell[i] *= r
+	for i in fin.size():
+		fin[i] *= r
+	_body.draw_colored_polygon(fin, Color(0.55, 0.16, 0.12))
+	_body.draw_colored_polygon(shell, Color(0.78, 0.27, 0.18))
+	_body.draw_line(Vector2(1.2, -0.42) * r, Vector2(1.2, 0.42) * r, Palette.CREAM, 3.0, true)
+	_body.draw_line(Vector2(-0.9, -0.42) * r, Vector2(-0.9, 0.42) * r, Palette.CREAM, 3.0, true)
+	shell.append(shell[0])
+	_body.draw_polyline(shell, Palette.INK, 2.0, true)
+	_body.draw_set_transform(Vector2.ZERO)
+
+
+## A wall of planks as wide as what it covers, bulging toward the enemy.
+func _draw_shield(center: Vector2) -> void:
+	var half: float = float(unit.def["bulwark"]["width"]) * 0.5 * ease(_shield, 0.5)
+	var ahead := 1.0 if unit.side == 0 else -1.0
+	var from := center + Vector2(ahead * (unit.radius + 6.0), 0.0)
+	var planks := 6
+	var front := PackedVector2Array()
+	var back := PackedVector2Array()
+	for i in 13:
+		var s := i / 6.0 - 1.0
+		var bulge := (1.0 - s * s) * 12.0 - 6.0
+		front.append(from + Vector2(ahead * (bulge + 8.0), s * half))
+		back.append(from + Vector2(ahead * (bulge - 8.0), s * half))
+	var outline := front.duplicate()
+	var reversed_back := back.duplicate()
+	reversed_back.reverse()
+	outline.append_array(reversed_back)
+	var shade := PackedVector2Array()
+	for point in outline:
+		shade.append(point + Vector2(3, 8))
+	_marks.draw_colored_polygon(shade, Color(0, 0, 0, 0.3))
+	_marks.draw_colored_polygon(outline, SHIELD_WOOD)
+	for i in range(1, planks):
+		_marks.draw_line(front[i * 2], back[i * 2], SHIELD_WOOD.darkened(0.45), 2.0, true)
+	_marks.draw_polyline(front, Palette.STEEL, 5.0, true)
+	outline.append(outline[0])
+	_marks.draw_polyline(outline, Palette.INK, 2.0, true)
+	for i: int in [2, 6, 10]:
+		_marks.draw_circle((front[i] + back[i]) * 0.5, 5.0, Palette.INK, true, -1.0, true)
+		_marks.draw_circle((front[i] + back[i]) * 0.5, 3.6, Palette.SIDE[unit.side].lightened(0.2), true, -1.0, true)
+
+
 func _draw_marks() -> void:
+	if _shield > 0.0 and unit.def.has("bulwark"):
+		_draw_shield(Vector2.ZERO)
 	if not unit.is_alive() or _arrive < ARRIVE_TIME or unit.air_left > 0.0:
 		return
 	var center := _body.position
@@ -401,6 +475,8 @@ func _carried_height(alpha: float) -> float:
 		return 0.0
 	# Smooth between two steps of the sim, like the position.
 	var done := clampf(1.0 - (unit.air_left - alpha * BattleSim.DT + BattleSim.DT) / unit.air_time, 0.0, 1.0)
+	if unit.air_kind == "rocket":
+		return ROCKET_HEIGHT * minf(1.0, sin(PI * done) * 2.0)
 	var top := 0.0
 	if unit.carrier:
 		top = (unit.carrier.radius + unit.radius) * DRAW_SCALE + HELD_GAP

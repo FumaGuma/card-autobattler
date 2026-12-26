@@ -1,5 +1,20 @@
 {
   "combos": {
+    "rocket_day": {
+      "name": "Rocket Day", "key": "rocket_goblin",
+      "about": "Rockets fly into every crowd, and the Hurlers throw their pilots a second time.",
+      "cards": ["rocket_goblin", "rocket_goblin", "rocket_goblin", "ogre_hurler", "ogre_hurler", "herald"], "relics": ["echo_horn"]
+    },
+    "behind_the_wall": {
+      "name": "Behind the Wall", "key": "tower_shield",
+      "about": "Planted shields stop every arrow while your own shooters fire over them.",
+      "cards": ["tower_shield", "tower_shield", "hunter", "hunter", "bombardier", "storm_witch"], "relics": ["split_quiver"]
+    },
+    "puppet_show": {
+      "name": "Puppet Show", "key": "puppeteer",
+      "about": "Puppeteers turn the best enemies around behind a wall of shields.",
+      "cards": ["puppeteer", "puppeteer", "tower_shield", "tower_shield", "dread_knight", "frost_mage"], "relics": ["battle_hymn"]
+    },
     "under_and_through": {
       "name": "Under and Through", "key": "tunneler",
       "about": "Tunnelers open a way under the fight, and Reapers come out of it behind the archers.",
@@ -99,6 +114,8 @@
   "battles": {
     "odd_company": {"name": "Odd Company", "hint": "Hurlers, Hookmen and Body Snatchers. Watch your archers: they fly, or something flies at them.", "might": 0.0,
       "army": ["ogre_hurler", "ogre_hurler", "hookman", "hookman", "body_snatcher", "body_snatcher", "orc_grunt", "orc_grunt", "orc_thrower", "orc_thrower"]},
+    "puppet_theater": {"name": "Puppet Theater", "hint": "Puppeteers borrow your best unit while Tower Shields stop your arrows. Kill a Puppeteer to cut the strings.", "might": 0.0,
+      "army": ["puppeteer", "puppeteer", "tower_shield", "tower_shield", "rocket_goblin", "rocket_goblin", "rocket_goblin", "orc_grunt", "orc_grunt", "orc_thrower"]},
     "siege_party": {"name": "Siege Party", "hint": "Rams go through your line, Tunnelers go under it, and lightning jumps along it.", "might": 0.0,
       "army": ["battering_ram", "battering_ram", "tunneler", "tunneler", "storm_witch", "storm_witch", "orc_grunt", "orc_grunt", "orc_grunt", "orc_brute"]},
     "harvest": {"name": "The Harvest", "hint": "Scythes, chains and fire cut through crowds. Shoot them, or send few and sturdy units.", "might": 0.2,

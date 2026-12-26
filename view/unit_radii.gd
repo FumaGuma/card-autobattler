@@ -150,6 +150,8 @@ func _draw_details(view: UnitView, fade: float) -> void:
 		_draw_detail(_views[unit.target.uid].position, float(def["chain"]["radius"]), "Jumps", BLAST, unit.look_dir(), fade)
 	if def.has("breath"):
 		_draw_detail(at, float(def["breath"]["range"]), "Fire breath", BLAST, unit.look_dir(), fade)
+	if def.has("puppets"):
+		_draw_detail(at, float(def["puppets"]["range"]), "Strings", REACH, unit.look_dir(), fade)
 	if def.has("hook"):
 		_draw_detail(at, float(def["hook"]["range"]), "Hook", REACH, unit.look_dir(), fade)
 	if def.has("hurl"):

@@ -75,7 +75,7 @@ var air_left := 0.0
 var air_from := Vector2.ZERO
 var air_to := Vector2.ZERO
 ## Why the unit is off the ground: "" for a leap or flight of its own, or what another unit does to it: "held" over
-## a hurler's head, "hurled" or "dragged" on a hook. "dug" is on its way through a tunnel. `air_time` is how long such a flight takes in all.
+## a hurler's head, "hurled" or "dragged" on a hook. "dug" is on its way through a tunnel, "rocket" is riding one. `air_time` is how long such a flight takes in all.
 var air_kind := ""
 var air_time := 0.0
 ## Who holds, threw or drags the unit, and what it does where it lands: {"damage", "radius", "knockback", "source"}.
@@ -96,6 +96,15 @@ var tunnel: RefCounted
 var next_body: Dictionary = {}
 var body_from := Vector2.ZERO
 var bodies := 0
+## Goes up whenever `def` changes, so that the view knows to look again.
+var forms := 0
+## Behind a shield that is stuck in the ground, and seconds that nobody has come near it.
+var planted := false
+var quiet_time := 0.0
+## The side the unit's card belongs to, which stays the same while a puppeteer has it fight for the other one.
+var home_side := 0
+var puppeteer: SimUnit
+var puppet_left := 0.0
 ## Seconds until the unit can leap again.
 var leap_wait := 0.0
 

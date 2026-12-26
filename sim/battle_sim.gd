@@ -70,6 +70,12 @@ const TUNNEL_SEEK := 200.0
 ## How long someone stands at a hole before jumping in, and how long an empty hole stays in sight.
 const DIVE_TIME := 0.5
 const HOLE_LINGER := 3.0
+## A rocket needs this much room to fly, and swings from side to side ROCKET_SWINGS times on the way.
+const ROCKET_MIN := 180.0
+const ROCKET_SPEED := 340.0
+const ROCKET_SWINGS := 2.5
+## A shield comes out of the ground again after this many seconds with nobody near.
+const SHIELD_WAIT := 2.0
 ## A ram knocks people over once it has rolled this far, and is at full speed after RAM_ROLL.
 const RAM_START := 30.0
 const RAM_ROLL := 240.0
@@ -121,7 +127,8 @@ var tunnels: Array[Tunnel] = []
 ## {"kind", "pos": Vector2, "radius": float, "tick": int}. Visual only. Kinds: explosion, splash, bless,
 ## shield, fear, plague, charge, grow, energy, lightning, rally, revive, steal, hex, breath (with "dir" and "angle"),
 ## slam, ward, mirror, shout (with "text"), capture and tower_energy (both with "side"), hurl, crash, hooked,
-## snatch (with "from"), trample, dive, surface and chain (with "points").
+## snatch (with "from"), trample, dive, surface, chain (with "points"),
+## launch, plant, block and strings.
 var effects: Array[Dictionary] = []
 ## Null in battles without one.
 var tower: EnergyTower
@@ -315,6 +322,7 @@ func dispose() -> void:
 		u.carrier = null
 		u.cargo = null
 		u.tunnel = null
+		u.puppeteer = null
 	for p in projectiles:
 		p.target = null
 		p.source = null
@@ -454,6 +462,7 @@ func _spawn(id: String, side: int, at := Vector2.INF, owner_uid := 0) -> SimUnit
 	u.def_id = id
 	u.def = defs[id]
 	u.side = side
+	u.home_side = side
 	u.owner_uid = owner_uid
 	u.max_hp = u.def["hp"]
 	u.hp = u.max_hp
@@ -503,6 +512,8 @@ func _start_timers(u: SimUnit) -> void:
 	for trick: String in ["hurl", "hook"]:
 		if u.def.has(trick):
 			u.trick_timer = float(u.def[trick]["first"])
+	if u.def.has("puppets"):
+		u.trick_timer = float(u.def["puppets"]["first"])
 	if u.def.has("tunnel"):
 		u.dive_left = float(u.def["tunnel"]["first"])
 	var pulse: Dictionary = u.def.get("pulse", {})
@@ -543,6 +554,10 @@ func _think(u: SimUnit) -> void:
 		return
 	if not u.next_body.is_empty():
 		_wear_body(u)
+	if u.puppeteer:
+		u.puppet_left -= DT
+		if u.puppet_left <= 0.0 or not u.puppeteer.is_alive() or u.puppeteer.cargo != u:
+			_cut_strings(u)
 	if u.warded and tick > u.warded_at and _count_summons(u, _ward_unit(u)) == 0:
 		u.warded = false
 	var pace := _tick_slow(u)
@@ -573,6 +588,12 @@ func _think(u: SimUnit) -> void:
 			_dive(u)
 		return
 	if u.def.has("hurl") and _think_hurl(u, u.def["hurl"]):
+		return
+	if u.def.has("rocket") and _think_rocket(u, u.def["rocket"]):
+		return
+	if u.def.has("puppets") and _think_puppets(u, u.def["puppets"]):
+		return
+	if u.def.has("bulwark") and _think_bulwark(u, u.def["bulwark"]):
 		return
 	if u.def.has("hook") and _think_hook(u, u.def["hook"]):
 		return
@@ -805,6 +826,8 @@ func _let_go(u: SimUnit) -> void:
 		return
 	if u.cargo.carrier == u and u.cargo.air_kind == "held":
 		_come_down(u.cargo)
+	if u.cargo.puppeteer == u:
+		_cut_strings(u.cargo)
 	u.cargo = null
 	u.trick_windup = 0.0
 
@@ -832,7 +855,10 @@ func _be_carried(u: SimUnit) -> void:
 		return
 	u.air_left = maxf(0.0, u.air_left - DT)
 	var done := 1.0 - u.air_left / u.air_time
-	u.pos = u.air_from.lerp(u.air_to, ease(done, 1.6) if u.air_kind == "dragged" else done)
+	u.pos = u.air_from.lerp(u.air_to, ease(done, 1.6) if u.air_kind in ["dragged", "rocket"] else done)
+	if u.air_kind == "rocket":
+		var swing := sin(done * TAU * ROCKET_SWINGS) * sin(PI * done) * float(u.def["rocket"]["wobble"])
+		u.pos = _clamp_to_field(u.pos + (u.air_to - u.air_from).normalized().orthogonal() * swing, u.radius)
 	if u.air_left > 0.0:
 		return
 	var landing_cfg := u.landing
@@ -843,6 +869,12 @@ func _be_carried(u: SimUnit) -> void:
 		(u.tunnel as Tunnel).uses += int(landing_cfg.get("uses", 0))
 		u.tunnel = null
 	u.stun_left = float(landing_cfg.get("stun", 0.0))
+	if kind == "rocket":
+		# The rocket is gone, and its pilot fights on as somebody small.
+		_add_effect("explosion", u.pos, float(landing_cfg["radius"]))
+		u.def = defs[u.def["rocket"]["pilot"]]
+		u.radius = 12.0 * float(u.def.get("scale", 1.0))
+		u.forms += 1
 	if not landing_cfg.has("radius"):
 		return
 	if kind == "hurled":
@@ -949,9 +981,152 @@ func _ram(u: SimUnit, speed: float) -> void:
 	_storm_camp(u, speed * (0.45 + 0.9 * minf(1.0, u.run_up / RAM_ROLL)))
 
 
+## Lights the fuse once there is somebody to fly at, and then rides the rocket into the thickest crowd in reach.
+func _think_rocket(u: SimUnit, cfg: Dictionary) -> bool:
+	if u.trick_windup > 0.0:
+		u.state = SimUnit.State.IDLE
+		u.target = null
+		u.trick_windup -= DT
+		if u.trick_windup <= 0.0:
+			_launch(u, cfg)
+		return true
+	if u.fear_left > 0.0 or _rocket_mark(u, float(cfg["distance"])) == null:
+		return false
+	u.trick_windup = float(cfg["windup"])
+	return true
+
+
+func _rocket_mark(u: SimUnit, distance: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_score := -INF
+	for e: SimUnit in _armies[1 - u.side]:
+		var dist := e.pos.distance_to(u.pos)
+		if not e.is_exposed() or dist < ROCKET_MIN or dist > distance:
+			continue
+		var score := _crowd_around(e, 75.0) * 200.0 + dist
+		if score > best_score:
+			best_score = score
+			best = e
+	return best
+
+
+func _launch(u: SimUnit, cfg: Dictionary) -> void:
+	var mark := _rocket_mark(u, float(cfg["distance"]))
+	var goal := mark.pos if mark else u.pos + Vector2(_forward(u.side) * float(cfg["distance"]) * 0.7, 0.0)
+	_add_effect("launch", u.pos, u.radius)
+	u.air_kind = "rocket"
+	u.air_from = u.pos
+	u.air_to = _clamp_to_field(goal, u.radius)
+	u.air_time = 0.3 + u.pos.distance_to(u.air_to) / ROCKET_SPEED
+	u.air_left = u.air_time
+	u.landing = {"damage": float(cfg["damage"]) * u.power * (1.0 + u.bless), "radius": float(cfg["radius"]), "knockback": float(cfg["knockback"]), "source": u.def_id}
+
+
+## Sticks the shield into the ground when enemies come near. From then on the unit only fights those who come to it,
+## until nobody has been near for a while.
+func _think_bulwark(u: SimUnit, cfg: Dictionary) -> bool:
+	var near := _nearest_enemy_to(u.pos, u.side, float(cfg["range"]))
+	if not u.planted:
+		if near == null:
+			return false
+		u.planted = true
+		u.quiet_time = 0.0
+		_add_effect("plant", u.pos + Vector2(_forward(u.side) * u.radius, 0.0), float(cfg["width"]) * 0.5)
+	u.quiet_time = 0.0 if near else u.quiet_time + DT
+	if u.quiet_time > SHIELD_WAIT:
+		u.planted = false
+		return false
+	u.run_up = 0.0
+	if near and _in_range(u, near):
+		_engage(u, near, 0.0)
+	else:
+		u.target = null
+		u.state = SimUnit.State.IDLE
+		u.facing = int(_forward(u.side))
+	return true
+
+
+## The planted shield that a shot runs into on its way from one point to another, or null.
+func _shield_between(from: Vector2, to: Vector2, side: int) -> SimUnit:
+	for u: SimUnit in _armies[1 - side]:
+		if not u.planted or not u.is_exposed():
+			continue
+		var x := u.pos.x + _forward(u.side) * (u.radius + 6.0)
+		if (from.x - x) * _forward(u.side) < 0.0 or (to.x - x) * _forward(u.side) > 0.0 or is_equal_approx(from.x, to.x):
+			continue
+		var y := lerpf(from.y, to.y, (x - from.x) / (to.x - from.x))
+		if absf(y - u.pos.y) <= float(u.def["bulwark"]["width"]) * 0.5:
+			return u
+	return null
+
+
+## Takes the strings of the most expensive enemy near and stands still while that one fights for its side.
+func _think_puppets(u: SimUnit, cfg: Dictionary) -> bool:
+	if u.cargo:
+		if u.cargo.puppeteer != u:
+			u.cargo = null
+			return false
+		u.state = SimUnit.State.IDLE
+		u.target = null
+		u.facing = 1 if u.cargo.pos.x >= u.pos.x else -1
+		return true
+	u.trick_timer -= DT
+	if u.trick_timer > 0.0 or u.fear_left > 0.0:
+		return false
+	var best: SimUnit = null
+	var best_score := -INF
+	for e: SimUnit in _armies[1 - u.side]:
+		if not e.is_exposed() or not _can_be_moved(e) or not _can_fight(e) or e.puppeteer or e.hex_left > 0.0:
+			continue
+		var dist := e.pos.distance_to(u.pos)
+		var score := float(e.def.get("cost", 0)) * 1000.0 - dist
+		if dist <= float(cfg["range"]) and score > best_score:
+			best_score = score
+			best = e
+	if best == null:
+		return false
+	u.trick_timer = float(cfg["interval"])
+	u.cargo = best
+	best.puppeteer = u
+	best.puppet_left = float(cfg["time"])
+	_add_effect("strings", best.pos, best.radius)
+	_change_side(best, u.side)
+	return true
+
+
+func _cut_strings(u: SimUnit) -> void:
+	var master := u.puppeteer
+	u.puppeteer = null
+	u.puppet_left = 0.0
+	if master.cargo == u:
+		master.cargo = null
+	if u.is_alive():
+		_change_side(u, u.home_side)
+
+
+## Everybody forgets what they had planned with or against the unit.
+func _change_side(u: SimUnit, side: int) -> void:
+	_let_go(u)
+	u.side = side
+	u.target = null
+	u.quarry = null
+	u.wing = 0
+	u.planted = false
+	u.trick_windup = 0.0
+	for other in units:
+		if other.target == u:
+			other.target = null
+		if other.quarry == u:
+			other.quarry = null
+		if other.cargo == u and u.puppeteer != other:
+			other.cargo = null
+			other.trick_windup = 0.0
+	_sort_units()
+
+
 ## Bosses and turrets can't be pushed, hooked or thrown.
 func _can_be_moved(u: SimUnit) -> bool:
-	return u.def.get("temperament", "") != "turret" and not u.def.has("boss")
+	return u.def.get("temperament", "") != "turret" and not u.def.has("boss") and not u.planted
 
 
 ## A snatcher slips into the body of whoever it has just killed and is that unit from now on, until its next kill.
@@ -963,6 +1138,8 @@ func _wear_body(u: SimUnit) -> void:
 	u.def = u.next_body
 	u.next_body = {}
 	u.bodies += 1
+	u.forms += 1
+	u.planted = false
 	u.bonus_damage = 0.0
 	u.radius = 12.0 * float(u.def.get("scale", 1.0))
 	u.max_hp = u.def["hp"]
@@ -2161,7 +2338,7 @@ func _die(u: SimUnit) -> void:
 	u.target = null
 	_let_go(u)
 	_stat(u.def_id, "deaths", 1.0)
-	sides[u.side].fallen += 1
+	sides[u.home_side].fallen += 1
 	_add_frenzy(1 - u.side)
 	if u.def.has("rampage") and _chief_of(u.side) == null:
 		sides[u.side].frenzy_bonus = 0.0
@@ -2364,7 +2541,18 @@ func _update_projectiles() -> void:
 		if not p.target.is_alive():
 			p.done = true
 			continue
+		# Someone on strings changed sides while this was in the air.
+		if p.source.side == p.target.side:
+			p.done = true
+			continue
 		var to_target := p.goal() - p.pos
+		var shield := _shield_between(p.pos, p.pos + to_target.limit_length(step_len), p.source.side)
+		if shield:
+			_add_effect("block", Vector2(shield.pos.x + _forward(shield.side) * (shield.radius + 6.0), p.pos.y), 8.0)
+			_damage(shield, p.damage * float(shield.def["bulwark"]["share"]), p.source.def_id)
+			p.pos += to_target.limit_length(step_len)
+			p.done = true
+			continue
 		if to_target.length() <= step_len:
 			if p.spot == Vector2.INF:
 				_hit(p.source, p.target, p.damage)

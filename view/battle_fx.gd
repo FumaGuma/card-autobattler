@@ -305,6 +305,16 @@ func _watch_rolling(delta: float) -> void:
 		if u.air_left > 0.0 and u.air_kind == "dug":
 			if randf() < delta * 40.0:
 				_emit(u.pos + Vector2(randf_range(-14, 14), 0), Vector2(randf_range(-50, 50), randf_range(-130, -50)), 0.45, randf_range(2.0, 4.5), EARTH, false, 420.0)
+		elif u.air_left > 0.0 and u.air_kind == "rocket":
+			var back := (u.prev_pos - u.pos).normalized()
+			var tail := u.pos + back * u.radius * 2.6 - Vector2(0, UnitView.ROCKET_HEIGHT * 0.7)
+			for i in int(ceilf(delta * 90.0)):
+				_emit(tail, back.rotated(randf_range(-0.35, 0.35)) * randf_range(60, 200), randf_range(0.2, 0.4), randf_range(3.0, 6.0), FIRE.lerp(Color(1.0, 0.9, 0.4), randf()))
+			if randf() < delta * 45.0:
+				_emit(tail, back * 30.0 + Vector2(randf_range(-20, 20), -25), randf_range(0.7, 1.3), randf_range(6.0, 11.0), Color(0.75, 0.72, 0.66, 0.5))
+		elif u.is_alive() and u.trick_windup > 0.0 and u.def.has("rocket"):
+			if randf() < delta * 60.0:
+				_emit(u.pos + Vector2(-u.facing * u.radius * 3.0, u.radius * 0.8), Vector2(-u.facing * randf_range(40, 140), randf_range(-70, 20)), 0.3, 2.0, FIRE.lightened(0.4), true, 160.0)
 		elif u.is_alive() and u.def.has("ram") and u.state == SimUnit.State.MOVE and randf() < delta * minf(1.0, u.run_up / BattleSim.RAM_ROLL) * 60.0:
 			_emit(u.pos + Vector2(-u.facing * u.radius * 1.4, u.radius + randf_range(-10, 6)), Vector2(-u.facing * randf_range(20, 90), randf_range(-40, -5)), randf_range(0.4, 0.8), randf_range(4.0, 8.0), DUST)
 
@@ -396,6 +406,28 @@ func _watch_blasts() -> void:
 			"sweep":
 				_shots.append({"kind": "sweep", "pos": at, "dir": effect["dir"], "angle": effect["angle"], "size": radius + 14.0, "color": Palette.STEEL, "age": 0.0, "time": 0.4})
 				thumped.emit(at, 0.2, 140.0)
+				continue
+			"launch":
+				_add_burst(Burst.Kind.WAVE, at, 60.0, DUST, 0.5)
+				for i in 16:
+					_emit(at, Vector2.from_angle(randf() * TAU) * randf_range(40, 140), randf_range(0.5, 0.9), randf_range(5.0, 10.0), Color(0.75, 0.72, 0.66, 0.6))
+				lit.emit(at, 150.0, FIRE, 0.4)
+				thumped.emit(at, 0.35, 170.0)
+				continue
+			"plant":
+				for i in 14:
+					_emit(at + Vector2(0, randf_range(-radius, radius)), Vector2(randf_range(-70, 70), randf_range(-80, -20)), 0.5, randf_range(3.0, 6.0), DUST)
+				_hold = maxf(_hold, HOLD_HIT)
+				thumped.emit(at, 0.6, 240.0)
+				continue
+			"block":
+				_shots.append({"kind": "flash", "pos": at, "size": 14.0, "color": Palette.STEEL.lightened(0.3), "spin": randf() * PI, "age": 0.0, "time": 0.15})
+				for i in 5:
+					_emit(at, Vector2(randf_range(-120, 120), randf_range(-140, 20)), 0.3, 2.0, Color(1.0, 0.85, 0.45), true, 300.0)
+				continue
+			"strings":
+				_add_wave(at, radius * 3.5, UnitView.STOLEN, -70.0)
+				_hold = maxf(_hold, HOLD_BIG)
 				continue
 			"trample":
 				_shots.append({"kind": "ring", "pos": at, "size": radius * 3.0, "color": Color.WHITE, "age": 0.0, "time": 0.3})
@@ -577,6 +609,8 @@ func _draw() -> void:
 			_draw_breath_warning(u)
 		if u.is_alive() and u.warded:
 			_draw_tethers(u)
+		if u.is_alive() and u.puppeteer:
+			_draw_strings(u, u.puppeteer)
 		if u.is_alive() and u.cargo:
 			if u.def.has("hook"):
 				_draw_hook(u, u.cargo)
@@ -635,6 +669,32 @@ func _draw_hook(u: SimUnit, prey: SimUnit) -> void:
 		barb.append(to + dir * 5.0 + dir.rotated(-1.3 + 4.0 * i / 12.0) * 11.0)
 	draw_polyline(barb, Palette.INK, 7.0, true)
 	draw_polyline(barb, Palette.STEEL.lightened(0.25), 4.0, true)
+
+
+## A puppet hangs from a wooden cross above its head, and the cross follows the puppeteer's hands.
+func _draw_strings(u: SimUnit, master: SimUnit) -> void:
+	var at := u.prev_pos.lerp(u.pos, _alpha)
+	var size := u.radius * UnitView.DRAW_SCALE
+	var time := _sim.elapsed() + _alpha * BattleSim.DT
+	var cross := at + Vector2(sin(time * 5.0) * 7.0, -size * 1.2 - 48.0 + sin(time * 9.0) * 4.0)
+	var turn := sin(time * 7.0) * 0.22
+	var arm := Vector2.from_angle(turn) * 24.0
+	var depth := Vector2.from_angle(turn + 0.9) * 13.0
+	for pair: Array in [[-arm, Vector2(-0.85, -0.1)], [arm, Vector2(0.85, -0.1)], [-depth, Vector2(-0.4, 0.6)], [depth, Vector2(0.4, 0.6)]]:
+		draw_line(cross + pair[0], at + pair[1] * size, Color(Palette.INK, 0.5), 3.0, true)
+		draw_line(cross + pair[0], at + pair[1] * size, Color(Palette.CREAM, 0.95), 1.3, true)
+	var hands := master.prev_pos.lerp(master.pos, _alpha) + Vector2(master.facing * master.radius, -master.radius * 1.6)
+	var middle := (hands + cross) * 0.5 - Vector2(0, 40)
+	for strand in 2:
+		var points := PackedVector2Array()
+		for i in 21:
+			var s := i / 20.0
+			points.append(hands.lerp(middle, s).lerp(middle.lerp(cross, s), s) + Vector2(0, sin(s * 9.0 + time * 6.0 + strand * 2.0) * 3.0 * sin(PI * s)))
+		draw_polyline(points, Color(UnitView.STOLEN, 0.3), 5.0, true)
+		draw_polyline(points, Color(UnitView.STOLEN.lightened(0.4), 0.9), 1.4, true)
+	for bar: Vector2 in [depth, arm]:
+		draw_line(cross - bar, cross + bar, Palette.INK, 8.0, true)
+		draw_line(cross - bar, cross + bar, UnitView.SHIELD_WOOD.lightened(0.15), 5.0, true)
 
 
 ## A dashed arc to where the unit held overhead is about to land.
